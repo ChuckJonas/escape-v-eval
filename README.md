@@ -30,6 +30,7 @@ AI agents built the same 2D space game from [one prompt](prompt.md). Each agent 
 | [Claude Opus 4.5](games/claude-opus-4.5--claude-code) | Claude Code 2.1.354 | high | [`escape-v/index.html`](games/claude-opus-4.5--claude-code/escape-v/index.html) | `./run.sh claude claude-opus-4-5-20251101 high` |
 | [Claude Haiku 4.5](games/claude-haiku-4.5--claude-code) | Claude Code 2.1.354 | default | [`dist/index.html`](games/claude-haiku-4.5--claude-code/dist/index.html) | `./run.sh claude claude-haiku-4-5-20251001 default` |
 | [GPT-5](games/gpt-5--pi--high) | pi 1.10.0 | high | [`index.html`](games/gpt-5--pi--high/index.html) | `./run.sh pi openrouter/openai/gpt-5 high` |
+| [GPT-5](games/gpt-5--codex--high) | Codex CLI 0.80.0 | high | [`index.html`](games/gpt-5--codex--high/index.html) | `IMAGE=escape-v:codex-0.80.0 ./run.sh codex openai/gpt-5 high` |
 
 Installed packages, hidden folders and the logs of the agents are not here. Everything else in `games/` is unchanged.
 
@@ -77,3 +78,7 @@ docker build -t escape-v:codex-0.80.0 --build-arg CODEX=0.80.0 container
 - The agent has full rights in its container and can use the internet. It sees only its own folder, the prompt and one key.
 - The agent can read this key. Look for it before you publish a game that you built.
 - Never publish the `session` folder of a run. It holds the full log of the agent.
+
+## License
+
+[MIT](LICENSE). Some games contain fonts. The fonts keep their own licenses.

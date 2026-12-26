@@ -1,0 +1,45 @@
+:root{
+  --bg:#05070b; --fg:#cfe7ff; --dim:#7fa2c2; --accent:#62e0ff; --warn:#ffcc66; --bad:#ff6b6b; --good:#7dffb0;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--fg);font-family:"IBM Plex Sans",system-ui,Segoe UI,Roboto,Helvetica,Arial,sans-serif;height:100%;overflow:hidden}
+#game{position:absolute;inset:0;display:block;width:100vw;height:100vh;background:radial-gradient(circle at 50% 50%, #0a0f19 0%, #05070b 60%)}
+
+#hud{position:absolute;inset:0;pointer-events:none}
+.panel{position:absolute;font-size:14px;line-height:1.2;letter-spacing:.2px;text-shadow:0 0 8px #000a}
+#top-left{top:8px;left:8px;max-width:40vw;white-space:pre}
+#top-center{top:8px;left:50%;transform:translateX(-50%);text-align:center}
+#bottom{bottom:8px;left:8px;right:8px;display:flex;gap:12px;justify-content:space-between;align-items:flex-end}
+#messages{left:0;right:0;bottom:72px;text-align:center}
+
+.menu{position:absolute;inset:0;background:#000a;display:flex;align-items:center;justify-content:center}
+.menu>.card{background:#0b1220;border:1px solid #1e2a3c;border-radius:12px;box-shadow:0 10px 40px #0009;color:var(--fg);padding:24px;min-width:300px;max-width:min(90vw,900px)}
+.hidden{display:none}
+
+.row{display:flex;gap:8px}
+
+#touch-controls{position:absolute;left:0;right:0;bottom:0;padding:8px;display:flex;justify-content:space-between;gap:12px}
+#touch-controls .ctl{pointer-events:auto;border:none;background:#102038;color:var(--fg);border:1px solid #223a5c;border-radius:10px;padding:10px 12px;font-weight:600;min-width:64px}
+#touch-controls .primary{background:linear-gradient(#16406b,#102038)}
+#touch-controls .left-cluster{display:flex;flex-direction:column;gap:8px}
+#touch-controls .right-cluster{display:flex;flex-direction:column;gap:8px;align-items:flex-end}
+
+.bar{height:8px;background:#0e1a2b;border-radius:6px;overflow:hidden;border:1px solid #1e2a3c}
+.bar>span{display:block;height:100%;background:linear-gradient(90deg,var(--accent),#77ffd1)}
+.bar.bad>span{background:linear-gradient(90deg,var(--bad),#ff9b9b)}
+.bar.warn>span{background:linear-gradient(90deg,var(--warn),#ffe3a3)}
+
+.legend{color:var(--dim)}
+.value{color:var(--fg)}
+.accent{color:var(--accent)}
+.good{color:var(--good)}
+.warn-text{color:var(--warn)}
+.bad-text{color:var(--bad)}
+
+@media (max-width: 700px){
+  #top-left{font-size:12px}
+  #top-center{font-size:12px}
+  #bottom{font-size:12px}
+  #touch-controls{display:flex}
+}
+

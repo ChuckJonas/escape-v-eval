@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+    <title>Escape‑V</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <canvas id="game"></canvas>
+
+    <!-- Overlay UI -->
+    <div id="hud">
+      <div id="top-left" class="panel"></div>
+      <div id="top-center" class="panel"></div>
+      <div id="bottom" class="panel"></div>
+      <div id="messages" class="panel"></div>
+    </div>
+
+    <!-- Menus -->
+    <div id="pauseMenu" class="menu hidden"></div>
+    <div id="mapMenu" class="menu hidden"></div>
+    <div id="stationMenu" class="menu hidden"></div>
+    <div id="runEnd" class="menu hidden"></div>
+
+    <!-- Touch controls -->
+    <div id="touch-controls" class="hidden">
+      <div class="left-cluster">
+        <button id="btn-left" class="ctl">⟲</button>
+        <button id="btn-right" class="ctl">⟳</button>
+        <button id="btn-pro" class="ctl">↠</button>
+        <button id="btn-retro" class="ctl">↞</button>
+      </div>
+      <div class="right-cluster">
+        <button id="btn-engine" class="ctl primary">THRUST</button>
+        <div class="row">
+          <button id="btn-stab" class="ctl">STAB</button>
+          <button id="btn-warp" class="ctl">WARP</button>
+          <button id="btn-v" class="ctl">SYS</button>
+        </div>
+        <div class="row">
+          <button id="btn-tab" class="ctl">NEXT</button>
+          <button id="btn-map" class="ctl">MAP</button>
+          <button id="btn-enter" class="ctl">ENTER</button>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="main.js"></script>
+  </body>
+  </html>
+
