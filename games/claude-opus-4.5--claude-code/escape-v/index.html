@@ -1,0 +1,2409 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Escape-V</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            touch-action: none;
+        }
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: #000;
+            font-family: 'Courier New', monospace;
+        }
+        #game-container {
+            width: 100%;
+            height: 100%;
+            position: relative;
+        }
+        #game-canvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+        #ui-layer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            color: #0ff;
+            font-size: 14px;
+        }
+        .ui-panel {
+            pointer-events: auto;
+        }
+        #flight-info {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            text-align: left;
+            line-height: 1.4;
+        }
+        #objective {
+            position: absolute;
+            top: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            text-align: center;
+            max-width: 60%;
+        }
+        #ship-status {
+            position: absolute;
+            bottom: 10px;
+            left: 10px;
+            right: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            padding-bottom: env(safe-area-inset-bottom, 0);
+        }
+        #messages {
+            position: absolute;
+            bottom: 120px;
+            left: 50%;
+            transform: translateX(-50%);
+            text-align: center;
+            max-width: 80%;
+        }
+        .touch-controls {
+            display: none;
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 180px;
+            padding-bottom: env(safe-area-inset-bottom, 0);
+        }
+        .touch-controls.active {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            padding: 10px;
+        }
+        .touch-btn {
+            width: 60px;
+            height: 60px;
+            border: 2px solid #0ff;
+            border-radius: 50%;
+            background: rgba(0, 255, 255, 0.1);
+            color: #0ff;
+            font-size: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            pointer-events: auto;
+            user-select: none;
+        }
+        .touch-btn.large {
+            width: 90px;
+            height: 90px;
+            font-size: 14px;
+        }
+        .touch-btn.active {
+            background: rgba(0, 255, 255, 0.4);
+        }
+        .touch-btn-group {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .touch-btn-row {
+            display: flex;
+            gap: 10px;
+        }
+        #menu-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.9);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            pointer-events: auto;
+        }
+        #menu-overlay.active {
+            display: flex;
+        }
+        .menu-btn {
+            padding: 15px 40px;
+            margin: 10px;
+            border: 2px solid #0ff;
+            background: transparent;
+            color: #0ff;
+            font-family: 'Courier New', monospace;
+            font-size: 18px;
+            cursor: pointer;
+        }
+        .menu-btn:hover {
+            background: rgba(0, 255, 255, 0.2);
+        }
+        .menu-title {
+            font-size: 48px;
+            margin-bottom: 30px;
+            color: #0ff;
+            text-shadow: 0 0 20px #0ff;
+        }
+        .menu-subtitle {
+            font-size: 16px;
+            margin-bottom: 20px;
+            color: #088;
+        }
+        #targets-menu {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 20, 40, 0.95);
+            border: 2px solid #0ff;
+            padding: 20px;
+            max-width: 90%;
+            max-height: 80%;
+            overflow-y: auto;
+            display: none;
+            pointer-events: auto;
+        }
+        #targets-menu.active {
+            display: block;
+        }
+        .target-item {
+            padding: 10px;
+            border-bottom: 1px solid #044;
+            cursor: pointer;
+        }
+        .target-item:hover {
+            background: rgba(0, 255, 255, 0.1);
+        }
+        .target-item.mission {
+            border-left: 3px solid #ff0;
+        }
+        #station-menu {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 20, 40, 0.95);
+            border: 2px solid #0ff;
+            padding: 20px;
+            min-width: 300px;
+            max-width: 90%;
+            max-height: 80%;
+            overflow-y: auto;
+            display: none;
+            pointer-events: auto;
+        }
+        #station-menu.active {
+            display: block;
+        }
+        .station-section {
+            margin-bottom: 20px;
+        }
+        .station-title {
+            font-size: 20px;
+            margin-bottom: 15px;
+            color: #ff0;
+        }
+        .station-item {
+            padding: 8px 12px;
+            margin: 5px 0;
+            border: 1px solid #066;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+        }
+        .station-item:hover {
+            background: rgba(0, 255, 255, 0.1);
+        }
+        .station-item.disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        .bar-container {
+            width: 100px;
+            height: 8px;
+            background: #033;
+            margin-top: 3px;
+        }
+        .bar-fill {
+            height: 100%;
+            transition: width 0.3s;
+        }
+        .bar-fuel { background: #0f0; }
+        .bar-hull { background: #f80; }
+        .bar-engine { background: #f0f; }
+        #pause-menu {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 20, 40, 0.95);
+            border: 2px solid #0ff;
+            padding: 30px;
+            display: none;
+            text-align: center;
+            pointer-events: auto;
+        }
+        #pause-menu.active {
+            display: block;
+        }
+        .controls-help {
+            text-align: left;
+            margin: 20px 0;
+            line-height: 1.8;
+            font-size: 13px;
+            color: #0aa;
+        }
+        .close-btn {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            width: 30px;
+            height: 30px;
+            border: 1px solid #0ff;
+            background: transparent;
+            color: #0ff;
+            cursor: pointer;
+            font-size: 18px;
+        }
+        #inset-view {
+            position: absolute;
+            bottom: 70px;
+            right: 10px;
+            width: 120px;
+            height: 120px;
+            border: 1px solid #066;
+            background: rgba(0, 0, 0, 0.5);
+        }
+        @media (max-width: 600px) {
+            #ui-layer { font-size: 12px; }
+            #flight-info { top: 5px; left: 5px; }
+            #objective { font-size: 11px; max-width: 50%; }
+            #ship-status { bottom: 190px; }
+            #inset-view { bottom: 200px; width: 80px; height: 80px; }
+            .touch-controls { height: 180px; }
+            .menu-title { font-size: 32px; }
+        }
+    </style>
+</head>
+<body>
+    <div id="game-container">
+        <canvas id="game-canvas"></canvas>
+        <div id="ui-layer">
+            <div id="flight-info"></div>
+            <div id="objective"></div>
+            <div id="ship-status">
+                <div id="status-left"></div>
+                <div id="status-center"></div>
+                <div id="status-right"></div>
+            </div>
+            <div id="messages"></div>
+            <canvas id="inset-view"></canvas>
+            <div class="touch-controls" id="touch-controls">
+                <div class="touch-btn-group">
+                    <div class="touch-btn-row">
+                        <div class="touch-btn" data-action="prograde">PRO</div>
+                        <div class="touch-btn" data-action="retrograde">RET</div>
+                    </div>
+                    <div class="touch-btn-row">
+                        <div class="touch-btn" data-action="left">◀</div>
+                        <div class="touch-btn" data-action="right">▶</div>
+                    </div>
+                </div>
+                <div class="touch-btn-group" style="align-items: center;">
+                    <div class="touch-btn" data-action="stabilizer">STB</div>
+                    <div class="touch-btn" data-action="warp">WARP</div>
+                </div>
+                <div class="touch-btn-group" style="align-items: center;">
+                    <div class="touch-btn" data-action="tab">TAB</div>
+                    <div class="touch-btn" data-action="map">MAP</div>
+                </div>
+                <div class="touch-btn-group" style="align-items: center;">
+                    <div class="touch-btn" data-action="enter">DOCK</div>
+                    <div class="touch-btn" data-action="pause">☰</div>
+                </div>
+                <div class="touch-btn-group" style="align-items: flex-end;">
+                    <div class="touch-btn" data-action="systemView">SYS</div>
+                    <div class="touch-btn large" data-action="engine">BURN</div>
+                </div>
+            </div>
+            <div id="targets-menu">
+                <button class="close-btn" onclick="game.closeTargetsMenu()">×</button>
+                <h2 style="margin-bottom: 15px;">NAVIGATION</h2>
+                <div id="targets-list"></div>
+            </div>
+            <div id="station-menu">
+                <button class="close-btn" onclick="game.closeStationMenu()">×</button>
+                <div id="station-content"></div>
+            </div>
+            <div id="pause-menu">
+                <h2 style="margin-bottom: 20px;">PAUSED</h2>
+                <div class="controls-help" id="controls-help"></div>
+                <div style="margin: 15px 0;">
+                    <label><input type="checkbox" id="sound-toggle"> Sound</label>
+                </div>
+                <button class="menu-btn" onclick="game.resume()">RESUME</button>
+            </div>
+            <div id="menu-overlay" class="active">
+                <div class="menu-title">ESCAPE-V</div>
+                <div class="menu-subtitle">A Space Roguelike</div>
+                <button class="menu-btn" id="start-btn">START</button>
+                <div id="high-score" style="margin-top: 20px; color: #088;"></div>
+            </div>
+            <div id="gameover-overlay" style="display:none; position:absolute; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.9); align-items:center; justify-content:center; flex-direction:column; pointer-events:auto;">
+                <div class="menu-title" style="color: #f44;">SHIP LOST</div>
+                <div id="final-stats" style="margin: 20px 0; line-height: 2;"></div>
+                <button class="menu-btn" id="restart-btn">NEW RUN</button>
+            </div>
+        </div>
+    </div>
+    <script>
+// Escape-V - A Space Roguelike
+// Complete game implementation
+
+'use strict';
+
+// ============================================================================
+// CONSTANTS & CONFIG
+// ============================================================================
+
+const CONFIG = {
+    G: 2e-3,                    // Gravitational constant (tuned for fun)
+    TIME_WARP: 8,               // Time warp multiplier
+    SAFE_LANDING_SPEED: 25,     // m/s
+    RISKY_LANDING_SPEED: 50,    // m/s
+    FATAL_LANDING_SPEED: 80,    // m/s
+    PREDICTION_STEPS: 400,      // Path prediction steps
+    PREDICTION_DT: 0.4,         // Seconds per prediction step
+    SHIP_MASS: 1,               // Ship mass
+    BASE_THRUST: 400,           // Base engine thrust
+    BASE_RCS: 4,                // Base RCS turning power
+    FUEL_CONSUMPTION: 0.08,     // Fuel per second at full power
+    STARTING_MONEY: 150,        // Starting credits
+    STARTING_FUEL: 100,
+    STARTING_HULL: 100
+};
+
+// ============================================================================
+// MATH UTILITIES
+// ============================================================================
+
+const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+const lerp = (a, b, t) => a + (b - a) * clamp(t, 0, 1);
+const smoothstep = (a, b, t) => {
+    t = clamp((t - a) / (b - a), 0, 1);
+    return t * t * (3 - 2 * t);
+};
+
+function seededRandom(seed) {
+    const x = Math.sin(seed * 9999) * 10000;
+    return x - Math.floor(x);
+}
+
+function formatNum(n) {
+    if (Math.abs(n) >= 1e9) return (n / 1e9).toFixed(1) + 'G';
+    if (Math.abs(n) >= 1e6) return (n / 1e6).toFixed(1) + 'M';
+    if (Math.abs(n) >= 1e3) return (n / 1e3).toFixed(1) + 'K';
+    return Math.round(n).toString();
+}
+
+function formatDist(d) {
+    if (d >= 1e6) return (d / 1e6).toFixed(2) + ' Mm';
+    if (d >= 1e3) return (d / 1e3).toFixed(1) + ' km';
+    return Math.round(d) + ' m';
+}
+
+function formatTime(s) {
+    if (s < 0) return '--';
+    if (s < 60) return Math.round(s) + 's';
+    if (s < 3600) return Math.floor(s / 60) + 'm' + Math.round(s % 60) + 's';
+    return Math.floor(s / 3600) + 'h' + Math.floor((s % 3600) / 60) + 'm';
+}
+
+// ============================================================================
+// VECTOR2 CLASS
+// ============================================================================
+
+class V2 {
+    constructor(x = 0, y = 0) { this.x = x; this.y = y; }
+    static fromAngle(a) { return new V2(Math.cos(a), Math.sin(a)); }
+
+    add(v) { return new V2(this.x + v.x, this.y + v.y); }
+    sub(v) { return new V2(this.x - v.x, this.y - v.y); }
+    mul(s) { return new V2(this.x * s, this.y * s); }
+    div(s) { return s !== 0 ? new V2(this.x / s, this.y / s) : new V2(); }
+    dot(v) { return this.x * v.x + this.y * v.y; }
+    cross(v) { return this.x * v.y - this.y * v.x; }
+
+    len() { return Math.sqrt(this.x * this.x + this.y * this.y); }
+    lenSq() { return this.x * this.x + this.y * this.y; }
+
+    norm() {
+        const l = this.len();
+        return l > 1e-10 ? this.div(l) : new V2();
+    }
+
+    angle() { return Math.atan2(this.y, this.x); }
+
+    rotate(a) {
+        const c = Math.cos(a), s = Math.sin(a);
+        return new V2(this.x * c - this.y * s, this.x * s + this.y * c);
+    }
+
+    clone() { return new V2(this.x, this.y); }
+    set(x, y) { this.x = x; this.y = y; return this; }
+    copy(v) { this.x = v.x; this.y = v.y; return this; }
+}
+
+// ============================================================================
+// CELESTIAL BODY
+// ============================================================================
+
+class Body {
+    constructor(opts) {
+        this.id = opts.id || Math.random().toString(36).substr(2, 9);
+        this.name = opts.name || 'Unknown';
+        this.type = opts.type || 'planet';
+        this.pos = opts.pos ? opts.pos.clone() : new V2();
+        this.vel = opts.vel ? opts.vel.clone() : new V2();
+        this.mass = opts.mass || 1e10;
+        this.radius = opts.radius || 1000;
+        this.color = opts.color || '#888';
+        this.parent = opts.parent || null;
+        this.orbitRadius = opts.orbitRadius || 0;
+        this.orbitAngle = opts.orbitAngle || 0;
+        this.orbitSpeed = opts.orbitSpeed || 0;
+        this.rotAngle = 0;
+        this.rotSpeed = opts.rotSpeed || 0.005;
+        this.atmosphere = opts.atmosphere || null;
+        this.station = opts.station || null;
+        this.dangerous = opts.dangerous || false;
+        this.dangerType = opts.dangerType || null;
+        this.children = [];
+        this.rings = opts.rings || null;
+    }
+
+    update(dt) {
+        if (this.parent) {
+            this.orbitAngle += this.orbitSpeed * dt;
+            this.pos.x = this.parent.pos.x + Math.cos(this.orbitAngle) * this.orbitRadius;
+            this.pos.y = this.parent.pos.y + Math.sin(this.orbitAngle) * this.orbitRadius;
+
+            const tangent = this.orbitAngle + Math.PI / 2;
+            const orbSpeed = this.orbitSpeed * this.orbitRadius;
+            this.vel.x = this.parent.vel.x + Math.cos(tangent) * orbSpeed;
+            this.vel.y = this.parent.vel.y + Math.sin(tangent) * orbSpeed;
+        }
+        this.rotAngle += this.rotSpeed * dt;
+    }
+
+    getSurfaceGravity() {
+        return CONFIG.G * this.mass / (this.radius * this.radius);
+    }
+
+    getOrbitalVel(alt = 0) {
+        return Math.sqrt(CONFIG.G * this.mass / (this.radius + alt));
+    }
+
+    getEscapeVel() {
+        return Math.sqrt(2 * CONFIG.G * this.mass / this.radius);
+    }
+
+    posAt(dt) {
+        if (!this.parent) return this.pos.clone();
+        const parentPos = this.parent.posAt(dt);
+        const angle = this.orbitAngle + this.orbitSpeed * dt;
+        return new V2(
+            parentPos.x + Math.cos(angle) * this.orbitRadius,
+            parentPos.y + Math.sin(angle) * this.orbitRadius
+        );
+    }
+
+    velAt(dt) {
+        if (!this.parent) return this.vel.clone();
+        const parentVel = this.parent.velAt(dt);
+        const angle = this.orbitAngle + this.orbitSpeed * dt;
+        const tangent = angle + Math.PI / 2;
+        const speed = this.orbitSpeed * this.orbitRadius;
+        return new V2(
+            parentVel.x + Math.cos(tangent) * speed,
+            parentVel.y + Math.sin(tangent) * speed
+        );
+    }
+}
+
+// ============================================================================
+// SHIP
+// ============================================================================
+
+class Ship {
+    constructor() {
+        this.reset();
+    }
+
+    reset() {
+        this.pos = new V2();
+        this.vel = new V2();
+        this.angle = -Math.PI / 2;
+        this.angVel = 0;
+
+        this.fuel = CONFIG.STARTING_FUEL;
+        this.maxFuel = CONFIG.STARTING_FUEL;
+        this.hull = CONFIG.STARTING_HULL;
+        this.maxHull = CONFIG.STARTING_HULL;
+
+        this.power = 0;
+        this.maxPower = 100;
+        this.thrust = CONFIG.BASE_THRUST;
+        this.rcsThrust = CONFIG.BASE_RCS;
+
+        this.landed = false;
+        this.landedOn = null;
+        this.landedAngle = 0;
+        this.destroyed = false;
+        this.stabilizer = true;
+
+        this.rcsL = false;
+        this.rcsR = false;
+        this.flame = 0;
+
+        this.upgrades = { engine: 0, fuel: 0, hull: 0, rcs: 0, scanner: 0 };
+    }
+
+    getThrust() { return this.thrust * (1 + this.upgrades.engine * 0.35); }
+    getRcs() { return this.rcsThrust * (1 + this.upgrades.rcs * 0.35); }
+    getMaxFuel() { return this.maxFuel * (1 + this.upgrades.fuel * 0.35); }
+    getMaxHull() { return this.maxHull * (1 + this.upgrades.hull * 0.35); }
+
+    upgrade(type) {
+        if (this.upgrades[type] !== undefined && this.upgrades[type] < 5) {
+            this.upgrades[type]++;
+            return true;
+        }
+        return false;
+    }
+
+    update(dt, input, bodies, warp) {
+        if (this.destroyed) return;
+
+        const timeScale = warp ? CONFIG.TIME_WARP : 1;
+        const effDt = dt * timeScale;
+
+        this.rcsL = false;
+        this.rcsR = false;
+
+        if (this.landed && this.landedOn) {
+            const bodyAngle = this.landedAngle + this.landedOn.rotAngle;
+            const dist = this.landedOn.radius + 12;
+            this.pos.x = this.landedOn.pos.x + Math.cos(bodyAngle) * dist;
+            this.pos.y = this.landedOn.pos.y + Math.sin(bodyAngle) * dist;
+            this.vel.copy(this.landedOn.vel);
+            this.angle = bodyAngle + Math.PI / 2;
+            this.angVel = 0;
+
+            if (input.engine && this.fuel > 0) {
+                this.landed = false;
+                const away = V2.fromAngle(bodyAngle);
+                this.vel = this.vel.add(away.mul(40));
+                this.landedOn = null;
+            }
+            return;
+        }
+
+        // Rotation
+        if (input.left) {
+            this.angVel -= this.getRcs() * dt;
+            this.rcsR = true;
+        }
+        if (input.right) {
+            this.angVel += this.getRcs() * dt;
+            this.rcsL = true;
+        }
+
+        // Auto-pointing
+        if ((input.prograde || input.retrograde) && this.vel.len() > 1) {
+            let target = this.vel.angle();
+            if (input.retrograde) target += Math.PI;
+            this.turnTowards(target, dt);
+        } else if (this.stabilizer && !input.left && !input.right) {
+            const damp = 3 * dt;
+            if (Math.abs(this.angVel) < damp) {
+                this.angVel = 0;
+            } else {
+                const sign = Math.sign(this.angVel);
+                this.angVel -= sign * damp;
+                if (sign > 0) this.rcsR = true;
+                else this.rcsL = true;
+            }
+        }
+
+        this.angle += this.angVel * effDt;
+
+        // Engine
+        if (input.engine && this.fuel > 0) {
+            this.power = Math.min(this.maxPower, this.power + 250 * dt);
+            const pwr = this.power / this.maxPower;
+            const thrustVec = V2.fromAngle(this.angle).mul(this.getThrust() * pwr);
+            this.vel = this.vel.add(thrustVec.mul(effDt / CONFIG.SHIP_MASS));
+            this.fuel -= CONFIG.FUEL_CONSUMPTION * pwr * dt;
+            this.flame = pwr;
+        } else {
+            this.power = Math.max(0, this.power - 500 * dt);
+            this.flame = this.power / this.maxPower;
+        }
+
+        this.fuel = Math.max(0, this.fuel);
+
+        // Gravity
+        for (const body of bodies) {
+            const delta = body.pos.sub(this.pos);
+            const distSq = delta.lenSq();
+            const dist = Math.sqrt(distSq);
+
+            if (dist < body.radius + 5) {
+                this.collide(body);
+                return;
+            }
+
+            const accel = CONFIG.G * body.mass / distSq;
+            this.vel = this.vel.add(delta.norm().mul(accel * effDt));
+
+            // Atmosphere drag
+            if (body.atmosphere && dist < body.radius + body.atmosphere.height) {
+                const depth = 1 - (dist - body.radius) / body.atmosphere.height;
+                const drag = depth * body.atmosphere.density * 0.01;
+                const relVel = this.vel.sub(body.vel);
+                this.vel = this.vel.sub(relVel.mul(drag * effDt));
+
+                // Heat damage
+                if (depth > 0.5 && relVel.len() > 200) {
+                    this.hull -= depth * relVel.len() * 0.0001 * dt;
+                }
+            }
+        }
+
+        this.pos = this.pos.add(this.vel.mul(effDt));
+
+        if (this.hull <= 0) this.destroy();
+    }
+
+    turnTowards(target, dt) {
+        let diff = target - this.angle;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+
+        const rate = this.getRcs() * 2;
+        if (Math.abs(diff) < 0.03 && Math.abs(this.angVel) < 0.05) {
+            this.angle = target;
+            this.angVel = 0;
+        } else {
+            const desired = diff * 4;
+            const error = desired - this.angVel;
+            this.angVel += clamp(error * rate * dt, -rate * dt, rate * dt);
+            if (diff > 0) this.rcsL = true;
+            else this.rcsR = true;
+        }
+    }
+
+    collide(body) {
+        const relVel = this.vel.sub(body.vel);
+        const toBody = body.pos.sub(this.pos).norm();
+        const impact = Math.abs(relVel.dot(toBody));
+
+        const surfaceNorm = this.pos.sub(body.pos).norm();
+        const shipUp = V2.fromAngle(this.angle);
+        const upright = surfaceNorm.dot(shipUp) > 0.65;
+
+        if (impact < CONFIG.SAFE_LANDING_SPEED && upright) {
+            this.land(body);
+        } else if (impact < CONFIG.RISKY_LANDING_SPEED && upright) {
+            const dmg = ((impact - CONFIG.SAFE_LANDING_SPEED) /
+                        (CONFIG.RISKY_LANDING_SPEED - CONFIG.SAFE_LANDING_SPEED)) * 25;
+            this.hull -= dmg;
+            if (this.hull > 0) this.land(body);
+            else this.destroy();
+        } else if (impact < CONFIG.FATAL_LANDING_SPEED && upright) {
+            const dmg = 25 + ((impact - CONFIG.RISKY_LANDING_SPEED) /
+                            (CONFIG.FATAL_LANDING_SPEED - CONFIG.RISKY_LANDING_SPEED)) * 50;
+            this.hull -= dmg;
+            if (this.hull > 0) this.land(body);
+            else this.destroy();
+        } else {
+            this.destroy();
+        }
+    }
+
+    land(body) {
+        this.landed = true;
+        this.landedOn = body;
+        this.landedAngle = this.pos.sub(body.pos).angle() - body.rotAngle;
+        this.vel.copy(body.vel);
+        this.angVel = 0;
+    }
+
+    destroy() {
+        this.destroyed = true;
+        this.hull = 0;
+    }
+
+    refuel(amt) {
+        const max = this.getMaxFuel();
+        const added = Math.min(amt, max - this.fuel);
+        this.fuel += added;
+        return added;
+    }
+
+    repair(amt) {
+        const max = this.getMaxHull();
+        const added = Math.min(amt, max - this.hull);
+        this.hull += added;
+        return added;
+    }
+}
+
+// ============================================================================
+// SYSTEM GENERATOR
+// ============================================================================
+
+class SystemGenerator {
+    generate(seed, difficulty = 1) {
+        const rng = s => seededRandom(seed + s);
+
+        const system = {
+            id: 'sys_' + seed,
+            seed,
+            difficulty,
+            bodies: [],
+            center: new V2(0, 0)
+        };
+
+        // Star
+        const starMass = 5e13 * (1 + difficulty * 0.5 + rng(0) * 0.5);
+        const starRadius = 6000 + rng(1) * 3000;
+        const star = new Body({
+            id: 'star_' + seed,
+            name: this.starName(seed),
+            type: 'star',
+            mass: starMass,
+            radius: starRadius,
+            color: this.starColor(rng(2)),
+            dangerous: true,
+            dangerType: 'heat'
+        });
+        system.bodies.push(star);
+
+        // Planets
+        const numPlanets = 3 + Math.floor(rng(3) * 3 * Math.min(difficulty, 3));
+        let orbitR = starRadius * 2.5 + rng(4) * 8000;
+
+        for (let i = 0; i < numPlanets; i++) {
+            orbitR += 12000 + rng(10 + i) * 18000 * (1 + difficulty * 0.3);
+            const planet = this.genPlanet(seed + i * 100, star, orbitR, difficulty, i);
+            system.bodies.push(planet);
+            star.children.push(planet);
+
+            // Moons
+            const numMoons = Math.floor(rng(20 + i) * 3 * (planet.radius / 2000));
+            let moonOrbit = planet.radius * 2.5;
+            for (let j = 0; j < numMoons; j++) {
+                moonOrbit += planet.radius * (1.2 + rng(30 + i * 10 + j) * 1.5);
+                const moon = this.genMoon(seed + i * 100 + j * 10, planet, moonOrbit, difficulty);
+                system.bodies.push(moon);
+                planet.children.push(moon);
+            }
+        }
+
+        // Asteroids
+        if (rng(100) > 0.4) {
+            const beltR = orbitR * 0.6 + rng(101) * orbitR * 0.3;
+            const numAst = 8 + Math.floor(rng(102) * 12);
+            for (let i = 0; i < numAst; i++) {
+                const ast = this.genAsteroid(seed + 500 + i, star, beltR, rng(103 + i));
+                system.bodies.push(ast);
+            }
+        }
+
+        return system;
+    }
+
+    genPlanet(seed, parent, orbitR, diff, idx) {
+        const rng = s => seededRandom(seed + s);
+
+        const mass = 5e10 * (0.3 + rng(0) * 2);
+        const radius = 1200 + rng(1) * 2500;
+        const hasAtmo = rng(2) > 0.4;
+        const hasStation = rng(3) > 0.25;
+
+        const period = 2 * Math.PI * Math.sqrt(Math.pow(orbitR, 3) / (CONFIG.G * parent.mass));
+        const speed = 2 * Math.PI / period;
+
+        const planet = new Body({
+            id: 'planet_' + seed,
+            name: this.planetName(seed),
+            type: 'planet',
+            mass,
+            radius,
+            color: this.planetColor(rng(4)),
+            parent,
+            orbitRadius: orbitR,
+            orbitAngle: rng(5) * Math.PI * 2,
+            orbitSpeed: speed,
+            rotSpeed: 0.002 + rng(6) * 0.008,
+            atmosphere: hasAtmo ? {
+                color: this.atmoColor(rng(7)),
+                height: radius * (0.15 + rng(8) * 0.25),
+                density: 0.3 + rng(9) * 0.7
+            } : null,
+            station: hasStation ? this.genStation(seed, diff) : null,
+            rings: rng(10) > 0.85 ? { inner: radius * 1.5, outer: radius * 2.2, color: 'rgba(180,160,140,0.3)' } : null
+        });
+
+        planet.pos.x = parent.pos.x + Math.cos(planet.orbitAngle) * orbitR;
+        planet.pos.y = parent.pos.y + Math.sin(planet.orbitAngle) * orbitR;
+
+        return planet;
+    }
+
+    genMoon(seed, parent, orbitR, diff) {
+        const rng = s => seededRandom(seed + s);
+
+        const mass = 5e8 * (0.2 + rng(0) * 0.8);
+        const radius = 200 + rng(1) * 600;
+        const hasStation = rng(2) > 0.6;
+
+        const period = 2 * Math.PI * Math.sqrt(Math.pow(orbitR, 3) / (CONFIG.G * parent.mass));
+        const speed = 2 * Math.PI / period * (rng(3) > 0.3 ? 1 : -1);
+
+        const moon = new Body({
+            id: 'moon_' + seed,
+            name: this.moonName(seed),
+            type: 'moon',
+            mass,
+            radius,
+            color: this.moonColor(rng(4)),
+            parent,
+            orbitRadius: orbitR,
+            orbitAngle: rng(5) * Math.PI * 2,
+            orbitSpeed: speed,
+            station: hasStation ? this.genStation(seed, diff) : null
+        });
+
+        moon.pos.x = parent.pos.x + Math.cos(moon.orbitAngle) * orbitR;
+        moon.pos.y = parent.pos.y + Math.sin(moon.orbitAngle) * orbitR;
+
+        return moon;
+    }
+
+    genAsteroid(seed, parent, orbitR, offset) {
+        const rng = s => seededRandom(seed + s);
+        const r = orbitR * (0.9 + rng(0) * 0.2);
+        const period = 2 * Math.PI * Math.sqrt(Math.pow(r, 3) / (CONFIG.G * parent.mass));
+
+        return new Body({
+            id: 'ast_' + seed,
+            name: 'AST-' + (seed % 1000),
+            type: 'asteroid',
+            mass: 1e6 * (0.1 + rng(1) * 0.5),
+            radius: 30 + rng(2) * 100,
+            color: '#5a5040',
+            parent,
+            orbitRadius: r,
+            orbitAngle: offset * Math.PI * 2,
+            orbitSpeed: 2 * Math.PI / period
+        });
+    }
+
+    genStation(seed, diff) {
+        const rng = s => seededRandom(seed + s);
+        return {
+            name: this.stationName(seed),
+            fuelPrice: Math.floor(4 + rng(0) * 8 * diff),
+            repairPrice: Math.floor(6 + rng(1) * 12 * diff),
+            hasUpgrades: rng(2) > 0.35,
+            upgrades: this.genUpgrades(seed, diff)
+        };
+    }
+
+    genUpgrades(seed, diff) {
+        const upgrades = [];
+        const types = [
+            { type: 'engine', name: 'Engine Boost', desc: '+35% thrust' },
+            { type: 'fuel', name: 'Fuel Tank', desc: '+35% capacity' },
+            { type: 'hull', name: 'Hull Plating', desc: '+35% durability' },
+            { type: 'rcs', name: 'RCS Upgrade', desc: '+35% turn rate' },
+            { type: 'scanner', name: 'Scanner', desc: '+50% range' }
+        ];
+        const basePrice = 80 + diff * 40;
+
+        types.forEach((t, i) => {
+            if (seededRandom(seed + i * 10) > 0.5) {
+                upgrades.push({
+                    ...t,
+                    price: Math.floor(basePrice * (1 + seededRandom(seed + i * 11)))
+                });
+            }
+        });
+        return upgrades;
+    }
+
+    starColor(r) {
+        const c = ['#fff8e8', '#ffe8c0', '#ffcc88', '#ff9955', '#ff6644', '#bbddff'];
+        return c[Math.floor(r * c.length)];
+    }
+
+    planetColor(r) {
+        const c = ['#8b7355', '#6b8e6b', '#4a6b8a', '#8b6b8b', '#8b8b6b', '#a08060', '#6080a0', '#70a070', '#a07080'];
+        return c[Math.floor(r * c.length)];
+    }
+
+    moonColor(r) {
+        const c = ['#a0a0a0', '#909080', '#808898', '#a09888', '#8888a0', '#b0a090'];
+        return c[Math.floor(r * c.length)];
+    }
+
+    atmoColor(r) {
+        const c = [
+            'rgba(100,150,255,0.25)',
+            'rgba(255,200,100,0.2)',
+            'rgba(180,255,180,0.2)',
+            'rgba(255,150,100,0.25)',
+            'rgba(200,180,255,0.2)'
+        ];
+        return c[Math.floor(r * c.length)];
+    }
+
+    starName(seed) {
+        const pre = ['Alpha', 'Beta', 'Gamma', 'Delta', 'Epsilon', 'Zeta', 'Theta', 'Sigma'];
+        const suf = ['Centauri', 'Orionis', 'Cygni', 'Draconis', 'Lyrae', 'Carinae', 'Pegasi', 'Aquilae'];
+        return pre[Math.floor(seededRandom(seed) * pre.length)] + ' ' +
+               suf[Math.floor(seededRandom(seed + 1) * suf.length)];
+    }
+
+    planetName(seed) {
+        const names = ['Terra', 'Nova', 'Primus', 'Magnus', 'Ultima', 'Proxima', 'Verdant',
+                       'Crimson', 'Azure', 'Haven', 'Refuge', 'Frontier', 'Ember', 'Frost'];
+        const suf = ['Prime', 'II', 'III', 'IV', 'Major', 'Minor', 'Alpha', 'Beta'];
+        return names[Math.floor(seededRandom(seed) * names.length)] + ' ' +
+               suf[Math.floor(seededRandom(seed + 1) * suf.length)];
+    }
+
+    moonName(seed) {
+        const names = ['Luna', 'Io', 'Titan', 'Europa', 'Triton', 'Oberon', 'Callisto',
+                       'Phobos', 'Deimos', 'Charon', 'Miranda', 'Ariel'];
+        return names[Math.floor(seededRandom(seed) * names.length)] + '-' +
+               Math.floor(seededRandom(seed + 1) * 100);
+    }
+
+    stationName(seed) {
+        const pre = ['Port', 'Station', 'Outpost', 'Base', 'Hub', 'Depot', 'Dock'];
+        const names = ['Armstrong', 'Gagarin', 'Aldrin', 'Tereshkova', 'Glenn', 'Ride',
+                       'Jemison', 'Yang', 'Collins', 'Shepard'];
+        return pre[Math.floor(seededRandom(seed) * pre.length)] + ' ' +
+               names[Math.floor(seededRandom(seed + 1) * names.length)];
+    }
+}
+
+// ============================================================================
+// MISSION GENERATOR
+// ============================================================================
+
+class MissionGen {
+    generate(seed, bodies, shipPos, diff) {
+        const rng = s => seededRandom(seed + s);
+        const types = ['delivery', 'survey', 'rescue', 'explore'];
+        const type = types[Math.floor(rng(0) * types.length)];
+
+        const valid = bodies.filter(b => b.type !== 'star' && b.type !== 'asteroid');
+        if (!valid.length) return null;
+
+        const target = valid[Math.floor(rng(1) * valid.length)];
+        const dist = target.pos.sub(shipPos).len();
+        const reward = Math.floor(40 + dist / 800 * diff * (0.8 + rng(2) * 0.4));
+
+        const descs = {
+            delivery: [`Deliver cargo to ${target.name}`, `Deliver to ${target.name}`],
+            survey: [`Survey ${target.name} from orbit`, `Survey ${target.name}`],
+            rescue: [`Emergency rescue at ${target.name}`, `Rescue at ${target.name}`],
+            explore: [`Explore surface of ${target.name}`, `Explore ${target.name}`]
+        };
+
+        return {
+            id: 'mission_' + seed,
+            type,
+            target,
+            targetId: target.id,
+            reward,
+            desc: descs[type][0],
+            shortDesc: descs[type][1],
+            completed: false,
+            dist
+        };
+    }
+}
+
+// ============================================================================
+// INPUT HANDLER
+// ============================================================================
+
+class Input {
+    constructor() {
+        this.keys = {};
+        this.touches = {};
+        this.isTouch = 'ontouchstart' in window;
+
+        this.state = {
+            left: false, right: false,
+            prograde: false, retrograde: false,
+            engine: false, warp: false,
+            zoomIn: false, zoomOut: false,
+            systemView: false
+        };
+
+        this.pressed = {};
+        this.onZoom = () => {};
+
+        this.setupKeyboard();
+        this.setupTouch();
+        this.setupWheel();
+    }
+
+    setupKeyboard() {
+        const gameKeys = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown',
+                          'Space', 'Tab', 'KeyS', 'KeyW', 'KeyT', 'KeyV',
+                          'Minus', 'Equal', 'Enter', 'Escape'];
+
+        window.addEventListener('keydown', e => {
+            if (gameKeys.includes(e.code)) e.preventDefault();
+            if (!this.keys[e.code]) this.pressed[e.code] = true;
+            this.keys[e.code] = true;
+            this.updateState();
+        });
+
+        window.addEventListener('keyup', e => {
+            this.keys[e.code] = false;
+            this.updateState();
+        });
+    }
+
+    setupTouch() {
+        const container = document.getElementById('touch-controls');
+        if (this.isTouch) container.classList.add('active');
+
+        container.querySelectorAll('.touch-btn').forEach(btn => {
+            const action = btn.dataset.action;
+
+            const start = e => {
+                e.preventDefault();
+                if (!this.touches[action]) this.pressed[action] = true;
+                this.touches[action] = true;
+                btn.classList.add('active');
+                this.updateState();
+            };
+
+            const end = e => {
+                e.preventDefault();
+                this.touches[action] = false;
+                btn.classList.remove('active');
+                this.updateState();
+            };
+
+            btn.addEventListener('touchstart', start, { passive: false });
+            btn.addEventListener('touchend', end, { passive: false });
+            btn.addEventListener('touchcancel', end, { passive: false });
+        });
+    }
+
+    setupWheel() {
+        window.addEventListener('wheel', e => {
+            e.preventDefault();
+            this.onZoom(e.deltaY > 0 ? -1 : 1);
+        }, { passive: false });
+    }
+
+    updateState() {
+        this.state.left = this.keys['ArrowLeft'] || this.touches['left'];
+        this.state.right = this.keys['ArrowRight'] || this.touches['right'];
+        this.state.prograde = this.keys['ArrowUp'] || this.touches['prograde'];
+        this.state.retrograde = this.keys['ArrowDown'] || this.touches['retrograde'];
+        this.state.engine = this.keys['Space'] || this.touches['engine'];
+        this.state.warp = this.keys['KeyW'] || this.touches['warp'];
+        this.state.zoomIn = this.keys['Equal'] || this.touches['zoomIn'];
+        this.state.zoomOut = this.keys['Minus'] || this.touches['zoomOut'];
+        this.state.systemView = this.keys['KeyV'] || this.touches['systemView'];
+    }
+
+    wasPressed(code) {
+        const k = this.pressed[code];
+        this.pressed[code] = false;
+        return k;
+    }
+
+    consume(code) {
+        if (this.pressed[code]) {
+            this.pressed[code] = false;
+            return true;
+        }
+        return false;
+    }
+}
+
+// ============================================================================
+// RENDERER
+// ============================================================================
+
+class Renderer {
+    constructor(canvas, inset) {
+        this.canvas = canvas;
+        this.ctx = canvas.getContext('2d');
+        this.inset = inset;
+        this.ictx = inset.getContext('2d');
+
+        this.cam = { x: 0, y: 0, zoom: 0.01, targetZoom: 0.01, auto: true };
+        this.stars = this.genStars(150);
+
+        this.resize();
+        window.addEventListener('resize', () => this.resize());
+    }
+
+    genStars(n) {
+        const stars = [];
+        for (let i = 0; i < n; i++) {
+            stars.push({
+                x: Math.random(),
+                y: Math.random(),
+                size: 0.5 + Math.random() * 1.5,
+                alpha: 0.3 + Math.random() * 0.5,
+                parallax: 0.02 + Math.random() * 0.08
+            });
+        }
+        return stars;
+    }
+
+    resize() {
+        const dpr = window.devicePixelRatio || 1;
+        this.w = window.innerWidth;
+        this.h = window.innerHeight;
+        this.canvas.width = this.w * dpr;
+        this.canvas.height = this.h * dpr;
+        this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        const insetSize = this.w < 600 ? 90 : 130;
+        this.inset.width = insetSize * dpr;
+        this.inset.height = insetSize * dpr;
+        this.ictx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        this.insetSize = insetSize;
+    }
+
+    updateCam(ship, target, bodies, dt, sysView) {
+        let nearest = null, minD = Infinity;
+        for (const b of bodies) {
+            const d = ship.pos.sub(b.pos).len();
+            if (d < minD) { minD = d; nearest = b; }
+        }
+        const alt = nearest ? minD - nearest.radius : Infinity;
+
+        let desiredZoom, camTarget = ship.pos;
+
+        if (sysView) {
+            let maxD = 0;
+            for (const b of bodies) {
+                const d = b.pos.len();
+                if (d > maxD) maxD = d;
+            }
+            desiredZoom = Math.min(this.w, this.h) / (maxD * 2.5);
+            camTarget = new V2(0, 0);
+        } else if (this.cam.auto) {
+            if (ship.landed || alt < 3000) {
+                desiredZoom = 0.08;
+                if (nearest) camTarget = ship.pos.add(nearest.pos).mul(0.5);
+            } else if (target) {
+                const dist = ship.pos.sub(target.pos).len();
+                const viewD = Math.max(dist, 15000);
+                desiredZoom = clamp(Math.min(this.w, this.h) / (viewD * 2.2), 0.00008, 0.3);
+            } else {
+                desiredZoom = 0.008;
+            }
+        } else {
+            desiredZoom = this.cam.targetZoom;
+        }
+
+        this.cam.zoom = lerp(this.cam.zoom, desiredZoom, 4 * dt);
+        this.cam.x = lerp(this.cam.x, camTarget.x, 6 * dt);
+        this.cam.y = lerp(this.cam.y, camTarget.y, 6 * dt);
+    }
+
+    toScreen(pos) {
+        return {
+            x: (pos.x - this.cam.x) * this.cam.zoom + this.w / 2,
+            y: (pos.y - this.cam.y) * this.cam.zoom + this.h / 2
+        };
+    }
+
+    render(game) {
+        const ctx = this.ctx;
+
+        // Background
+        ctx.fillStyle = '#000912';
+        ctx.fillRect(0, 0, this.w, this.h);
+
+        // Stars
+        this.renderStars(ctx);
+
+        // Don't render game elements if no system
+        if (!game.system) return;
+
+        // Orbits
+        for (const b of game.system.bodies) {
+            if (b.parent) this.renderOrbit(ctx, b);
+        }
+
+        // Predicted path
+        if (game.path.length > 1) this.renderPath(ctx, game);
+
+        // Bodies
+        for (const b of game.system.bodies) {
+            this.renderBody(ctx, b, game.target);
+        }
+
+        // Ship
+        if (!game.ship.destroyed) this.renderShip(ctx, game.ship);
+
+        // Off-screen target
+        if (game.target && !game.ship.destroyed) {
+            this.renderTargetArrow(ctx, game.target, game.ship);
+        }
+
+        // Impact warning
+        if (game.impact) this.renderImpact(ctx, game.impact);
+
+        // Inset
+        this.renderInset(game);
+    }
+
+    renderStars(ctx) {
+        for (const s of this.stars) {
+            const x = ((s.x * this.w * 2 + this.cam.x * s.parallax) % this.w + this.w) % this.w;
+            const y = ((s.y * this.h * 2 + this.cam.y * s.parallax) % this.h + this.h) % this.h;
+            ctx.globalAlpha = s.alpha;
+            ctx.fillStyle = '#fff';
+            ctx.beginPath();
+            ctx.arc(x, y, s.size, 0, Math.PI * 2);
+            ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+    }
+
+    renderOrbit(ctx, body) {
+        const p = this.toScreen(body.parent.pos);
+        const r = body.orbitRadius * this.cam.zoom;
+        if (r < 3 || r > this.w * 2) return;
+
+        ctx.strokeStyle = 'rgba(60,80,100,0.25)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
+        ctx.stroke();
+    }
+
+    renderBody(ctx, body, target) {
+        const s = this.toScreen(body.pos);
+        const r = body.radius * this.cam.zoom;
+
+        if (s.x + r < -50 || s.x - r > this.w + 50 ||
+            s.y + r < -50 || s.y - r > this.h + 50) return;
+
+        const minR = body.type === 'star' ? 4 : 2;
+        const drawR = Math.max(r, minR);
+
+        // Rings
+        if (body.rings && r > 5) {
+            ctx.strokeStyle = body.rings.color;
+            ctx.lineWidth = (body.rings.outer - body.rings.inner) * this.cam.zoom;
+            ctx.beginPath();
+            ctx.arc(s.x, s.y, (body.rings.inner + body.rings.outer) / 2 * this.cam.zoom, 0, Math.PI * 2);
+            ctx.stroke();
+        }
+
+        // Atmosphere
+        if (body.atmosphere && r > 3) {
+            const atmoR = (body.radius + body.atmosphere.height) * this.cam.zoom;
+            const grad = ctx.createRadialGradient(s.x, s.y, r, s.x, s.y, atmoR);
+            grad.addColorStop(0, body.atmosphere.color);
+            grad.addColorStop(1, 'transparent');
+            ctx.fillStyle = grad;
+            ctx.beginPath();
+            ctx.arc(s.x, s.y, atmoR, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        // Star glow
+        if (body.type === 'star') {
+            const grad = ctx.createRadialGradient(s.x, s.y, drawR * 0.5, s.x, s.y, drawR * 2.5);
+            grad.addColorStop(0, body.color);
+            grad.addColorStop(0.4, body.color + '80');
+            grad.addColorStop(1, 'transparent');
+            ctx.fillStyle = grad;
+            ctx.beginPath();
+            ctx.arc(s.x, s.y, drawR * 2.5, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        // Body
+        ctx.fillStyle = body.color;
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, drawR, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Shading
+        if (r > 8 && body.type !== 'star') {
+            ctx.fillStyle = 'rgba(0,0,0,0.25)';
+            ctx.beginPath();
+            ctx.arc(s.x + r * 0.15, s.y + r * 0.1, r * 0.92, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        // Station marker
+        if (body.station && drawR > 4) {
+            ctx.strokeStyle = '#0ee';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(s.x, s.y - drawR - 8);
+            ctx.lineTo(s.x - 5, s.y - drawR - 15);
+            ctx.lineTo(s.x + 5, s.y - drawR - 15);
+            ctx.closePath();
+            ctx.stroke();
+        }
+
+        // Target highlight
+        if (body === target) {
+            ctx.strokeStyle = '#ff0';
+            ctx.lineWidth = 2;
+            ctx.setLineDash([6, 4]);
+            ctx.beginPath();
+            ctx.arc(s.x, s.y, Math.max(drawR + 12, 18), 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.setLineDash([]);
+        }
+
+        // Labels
+        if (drawR > 4 || body === target) {
+            ctx.fillStyle = body === target ? '#ff0' : '#0aa';
+            ctx.font = '11px monospace';
+            ctx.textAlign = 'center';
+            ctx.fillText(body.name, s.x, s.y + drawR + 16);
+
+            ctx.fillStyle = '#066';
+            ctx.font = '9px monospace';
+            ctx.fillText(formatNum(body.mass) + ' kg', s.x, s.y + drawR + 27);
+        }
+    }
+
+    renderShip(ctx, ship) {
+        const s = this.toScreen(ship.pos);
+        const size = clamp(14 * this.cam.zoom * 80, 8, 18);
+
+        ctx.save();
+        ctx.translate(s.x, s.y);
+        ctx.rotate(ship.angle + Math.PI / 2);
+
+        // Main flame
+        if (ship.flame > 0.01) {
+            const len = size * (1 + ship.flame * 2.5);
+            const grad = ctx.createLinearGradient(0, size / 2, 0, size / 2 + len);
+            grad.addColorStop(0, '#fff');
+            grad.addColorStop(0.2, '#ff8');
+            grad.addColorStop(0.5, '#f80');
+            grad.addColorStop(1, 'transparent');
+            ctx.fillStyle = grad;
+            ctx.beginPath();
+            ctx.moveTo(-size / 3.5, size / 2);
+            ctx.lineTo(size / 3.5, size / 2);
+            ctx.lineTo(0, size / 2 + len);
+            ctx.closePath();
+            ctx.fill();
+        }
+
+        // RCS
+        const rcsSize = size * 0.25;
+        if (ship.rcsL) {
+            ctx.fillStyle = '#8ff';
+            ctx.beginPath();
+            ctx.arc(size / 2 + rcsSize, -size / 3, rcsSize, 0, Math.PI * 2);
+            ctx.fill();
+        }
+        if (ship.rcsR) {
+            ctx.fillStyle = '#8ff';
+            ctx.beginPath();
+            ctx.arc(-size / 2 - rcsSize, -size / 3, rcsSize, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        // Ship body
+        ctx.fillStyle = '#e0e0e0';
+        ctx.beginPath();
+        ctx.moveTo(0, -size);
+        ctx.lineTo(size / 2, size / 2);
+        ctx.lineTo(-size / 2, size / 2);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.strokeStyle = '#888';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+
+        ctx.restore();
+    }
+
+    renderPath(ctx, game) {
+        const ship = game.ship;
+        const path = game.path;
+
+        ctx.strokeStyle = '#0cc';
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([4, 4]);
+
+        ctx.beginPath();
+        const start = this.toScreen(ship.pos);
+        ctx.moveTo(start.x, start.y);
+
+        for (const p of path) {
+            const pt = this.toScreen(p.pos);
+            ctx.lineTo(pt.x, pt.y);
+        }
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Time markers
+        ctx.fillStyle = '#0cc';
+        ctx.font = '10px monospace';
+        const times = [30, 60, 120, 300];
+        for (const t of times) {
+            const idx = Math.floor(t / CONFIG.PREDICTION_DT);
+            if (idx < path.length) {
+                const pt = this.toScreen(path[idx].pos);
+                ctx.beginPath();
+                ctx.arc(pt.x, pt.y, 3, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.textAlign = 'left';
+                ctx.fillText(formatTime(t), pt.x + 6, pt.y - 4);
+            }
+        }
+    }
+
+    renderTargetArrow(ctx, target, ship) {
+        const s = this.toScreen(target.pos);
+        const margin = 45;
+
+        if (s.x >= margin && s.x <= this.w - margin &&
+            s.y >= margin && s.y <= this.h - margin) return;
+
+        const shipS = this.toScreen(ship.pos);
+        const angle = Math.atan2(s.y - shipS.y, s.x - shipS.x);
+
+        const ex = clamp(s.x, margin, this.w - margin);
+        const ey = clamp(s.y, margin, this.h - margin);
+
+        ctx.save();
+        ctx.translate(ex, ey);
+        ctx.rotate(angle);
+
+        ctx.fillStyle = '#ff0';
+        ctx.beginPath();
+        ctx.moveTo(12, 0);
+        ctx.lineTo(-3, -7);
+        ctx.lineTo(2, 0);
+        ctx.lineTo(-3, 7);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.restore();
+
+        const dist = ship.pos.sub(target.pos).len();
+        ctx.fillStyle = '#ff0';
+        ctx.font = '10px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(formatDist(dist), ex, ey + 18);
+    }
+
+    renderImpact(ctx, impact) {
+        const s = this.toScreen(impact.point);
+
+        ctx.strokeStyle = impact.fatal ? '#f22' : impact.risky ? '#fa0' : '#0f0';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(s.x - 8, s.y - 8);
+        ctx.lineTo(s.x + 8, s.y + 8);
+        ctx.moveTo(s.x + 8, s.y - 8);
+        ctx.lineTo(s.x - 8, s.y + 8);
+        ctx.stroke();
+
+        ctx.fillStyle = impact.fatal ? '#f22' : impact.risky ? '#fa0' : '#0f0';
+        ctx.font = '11px monospace';
+        ctx.textAlign = 'center';
+        const label = (impact.fatal ? 'FATAL' : impact.risky ? 'RISKY' : 'SAFE') +
+                      ' ' + formatTime(impact.time) + ' @ ' + Math.round(impact.speed) + ' m/s';
+        ctx.fillText(label, s.x, s.y - 14);
+    }
+
+    renderInset(game) {
+        const ctx = this.ictx;
+        const size = this.insetSize;
+        const ship = game.ship;
+
+        ctx.fillStyle = 'rgba(0,10,20,0.85)';
+        ctx.fillRect(0, 0, size, size);
+
+        if (ship.destroyed) {
+            ctx.strokeStyle = '#066';
+            ctx.strokeRect(0, 0, size, size);
+            return;
+        }
+
+        const cx = size / 2;
+        const shipSize = 16;
+
+        ctx.save();
+        ctx.translate(cx, cx);
+        ctx.rotate(ship.angle + Math.PI / 2);
+
+        // Flame
+        if (ship.flame > 0.01) {
+            const len = shipSize * (1 + ship.flame * 2);
+            const grad = ctx.createLinearGradient(0, shipSize / 2, 0, shipSize / 2 + len);
+            grad.addColorStop(0, '#fff');
+            grad.addColorStop(0.3, '#ff0');
+            grad.addColorStop(0.6, '#f80');
+            grad.addColorStop(1, 'transparent');
+            ctx.fillStyle = grad;
+            ctx.beginPath();
+            ctx.moveTo(-shipSize / 4, shipSize / 2);
+            ctx.lineTo(shipSize / 4, shipSize / 2);
+            ctx.lineTo(0, shipSize / 2 + len);
+            ctx.closePath();
+            ctx.fill();
+        }
+
+        // RCS
+        if (ship.rcsL) {
+            ctx.fillStyle = '#8ff';
+            ctx.beginPath();
+            ctx.arc(shipSize / 2 + 3, -shipSize / 3, 3, 0, Math.PI * 2);
+            ctx.fill();
+        }
+        if (ship.rcsR) {
+            ctx.fillStyle = '#8ff';
+            ctx.beginPath();
+            ctx.arc(-shipSize / 2 - 3, -shipSize / 3, 3, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        // Ship
+        ctx.fillStyle = '#ddd';
+        ctx.beginPath();
+        ctx.moveTo(0, -shipSize);
+        ctx.lineTo(shipSize / 2, shipSize / 2);
+        ctx.lineTo(-shipSize / 2, shipSize / 2);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.restore();
+
+        // Velocity
+        if (ship.vel.len() > 1) {
+            const vAngle = ship.vel.angle();
+            const vLen = clamp(ship.vel.len() / 15, 5, 35);
+            ctx.strokeStyle = '#0f0';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(cx, cx);
+            ctx.lineTo(cx + Math.cos(vAngle) * vLen, cx + Math.sin(vAngle) * vLen);
+            ctx.stroke();
+
+            // Arrow head
+            ctx.save();
+            ctx.translate(cx + Math.cos(vAngle) * vLen, cx + Math.sin(vAngle) * vLen);
+            ctx.rotate(vAngle);
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.lineTo(-5, -3);
+            ctx.lineTo(-5, 3);
+            ctx.closePath();
+            ctx.fill();
+            ctx.restore();
+        }
+
+        // Surface indicator
+        let nearest = null, minD = Infinity;
+        for (const b of game.system.bodies) {
+            const d = ship.pos.sub(b.pos).len();
+            if (d < minD) { minD = d; nearest = b; }
+        }
+        if (nearest) {
+            const alt = minD - nearest.radius;
+            if (alt < 2500) {
+                const surfaceDir = nearest.pos.sub(ship.pos).angle();
+                const surfaceY = cx + (alt / 2500) * (size / 2 - 15);
+
+                ctx.strokeStyle = nearest.color;
+                ctx.lineWidth = 4;
+                ctx.beginPath();
+                ctx.arc(cx + Math.cos(surfaceDir + Math.PI) * size,
+                        cx + Math.sin(surfaceDir + Math.PI) * size,
+                        size * 0.8,
+                        surfaceDir - 0.6, surfaceDir + 0.6);
+                ctx.stroke();
+            }
+        }
+
+        ctx.strokeStyle = '#066';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(0, 0, size, size);
+    }
+}
+
+// ============================================================================
+// UI MANAGER
+// ============================================================================
+
+class UI {
+    constructor() {
+        this.els = {
+            flightInfo: document.getElementById('flight-info'),
+            objective: document.getElementById('objective'),
+            statusL: document.getElementById('status-left'),
+            statusC: document.getElementById('status-center'),
+            statusR: document.getElementById('status-right'),
+            messages: document.getElementById('messages'),
+            targetsMenu: document.getElementById('targets-menu'),
+            targetsList: document.getElementById('targets-list'),
+            stationMenu: document.getElementById('station-menu'),
+            stationContent: document.getElementById('station-content'),
+            pauseMenu: document.getElementById('pause-menu'),
+            mainMenu: document.getElementById('menu-overlay'),
+            gameOver: document.getElementById('gameover-overlay'),
+            controlsHelp: document.getElementById('controls-help')
+        };
+
+        this.msgQueue = [];
+        this.currentMsg = null;
+        this.msgTimer = 0;
+
+        this.setupControlsHelp();
+    }
+
+    setupControlsHelp() {
+        this.els.controlsHelp.innerHTML = `
+            <div style="margin-bottom:10px"><strong>KEYBOARD</strong></div>
+            ← → Turn | ↑ Prograde | ↓ Retrograde<br>
+            SPACE Engine | S Stabilizer | W Warp<br>
+            - = Zoom | V System view | TAB Next<br>
+            T Map | ENTER Dock | ESC Pause
+        `;
+    }
+
+    update(game, dt) {
+        this.updateFlightInfo(game);
+        this.updateObjective(game);
+        this.updateStatus(game);
+        this.updateMessages(dt);
+    }
+
+    updateFlightInfo(game) {
+        const ship = game.ship;
+        let nearest = null, minD = Infinity;
+        for (const b of game.system.bodies) {
+            const d = ship.pos.sub(b.pos).len();
+            if (d < minD) { minD = d; nearest = b; }
+        }
+
+        let txt = '';
+        txt += `SPD ${Math.round(ship.vel.len())} m/s\n`;
+
+        if (nearest) {
+            const alt = minD - nearest.radius;
+            txt += `ALT ${formatDist(alt)}\n`;
+            txt += `REF ${nearest.name}\n`;
+            const relV = ship.vel.sub(nearest.vel);
+            txt += `REL ${Math.round(relV.len())} m/s\n`;
+        }
+
+        if (game.target) {
+            const dist = ship.pos.sub(game.target.pos).len();
+            const relV = ship.vel.sub(game.target.vel);
+            const approach = -relV.dot(game.target.pos.sub(ship.pos).norm());
+            txt += `\nTGT ${game.target.name}\n`;
+            txt += `DST ${formatDist(dist)}\n`;
+            txt += `APR ${Math.round(approach)} m/s`;
+        }
+
+        this.els.flightInfo.textContent = txt;
+    }
+
+    updateObjective(game) {
+        if (game.mission) {
+            this.els.objective.innerHTML = `<span style="color:#ff0">◆</span> ${game.mission.shortDesc}`;
+        } else {
+            this.els.objective.textContent = 'No active mission';
+        }
+    }
+
+    updateStatus(game) {
+        const ship = game.ship;
+        const fuelPct = (ship.fuel / ship.getMaxFuel()) * 100;
+        const hullPct = (ship.hull / ship.getMaxHull()) * 100;
+
+        this.els.statusL.innerHTML = `
+            <div>FUEL <div class="bar-container"><div class="bar-fill bar-fuel" style="width:${fuelPct}%"></div></div></div>
+            <div>HULL <div class="bar-container"><div class="bar-fill bar-hull" style="width:${hullPct}%"></div></div></div>
+        `;
+
+        const states = [];
+        if (ship.stabilizer) states.push('STB');
+        if (game.warp) states.push('<span style="color:#f0f">WARP×' + CONFIG.TIME_WARP + '</span>');
+        if (ship.landed) states.push('<span style="color:#0f0">LANDED</span>');
+
+        const engPct = (ship.power / ship.maxPower) * 100;
+        this.els.statusC.innerHTML = `
+            <div>${states.join(' ')}</div>
+            <div style="margin-top:4px">ENG <span class="bar-container" style="width:50px;display:inline-block;vertical-align:middle"><span class="bar-fill bar-engine" style="width:${engPct}%"></span></span></div>
+        `;
+
+        this.els.statusR.innerHTML = `
+            <div>SCORE ${game.score}</div>
+            <div style="color:#0f0">$${game.money}</div>
+            <div style="color:#066;font-size:10px">ZOOM ${(game.renderer.cam.zoom * 1000).toFixed(1)}</div>
+        `;
+    }
+
+    updateMessages(dt) {
+        if (this.currentMsg) {
+            this.msgTimer -= dt;
+            if (this.msgTimer <= 0) {
+                this.currentMsg = null;
+                this.els.messages.textContent = '';
+            }
+        }
+
+        if (!this.currentMsg && this.msgQueue.length) {
+            this.currentMsg = this.msgQueue.shift();
+            this.msgTimer = this.currentMsg.dur || 3;
+            this.els.messages.innerHTML = this.currentMsg.text;
+            this.els.messages.style.color = this.currentMsg.color || '#0ff';
+        }
+    }
+
+    msg(text, color = '#0ff', dur = 3) {
+        this.msgQueue.push({ text, color, dur });
+    }
+
+    showTargets(game) {
+        this.els.targetsList.innerHTML = '';
+
+        // Missions
+        for (const m of game.missions) {
+            const div = document.createElement('div');
+            div.className = 'target-item mission';
+            const dist = game.ship.pos.sub(m.target.pos).len();
+            div.innerHTML = `
+                <div><strong>${m.shortDesc}</strong></div>
+                <div style="color:#088">${formatDist(dist)} — $${m.reward}</div>
+            `;
+            div.onclick = () => {
+                game.target = m.target;
+                game.mission = m;
+                this.hideTargets();
+            };
+            this.els.targetsList.appendChild(div);
+        }
+
+        if (game.missions.length) {
+            const sep = document.createElement('div');
+            sep.style.cssText = 'border-bottom:1px solid #066;margin:10px 0';
+            this.els.targetsList.appendChild(sep);
+        }
+
+        // Bodies
+        const sorted = [...game.system.bodies]
+            .filter(b => b.type !== 'asteroid')
+            .sort((a, b) => game.ship.pos.sub(a.pos).len() - game.ship.pos.sub(b.pos).len());
+
+        for (const b of sorted) {
+            const div = document.createElement('div');
+            div.className = 'target-item';
+            const dist = game.ship.pos.sub(b.pos).len();
+            let info = b.type;
+            if (b.station) info += ' • Station';
+            div.innerHTML = `
+                <div><strong>${b.name}</strong></div>
+                <div style="color:#088">${formatDist(dist)} — ${info}</div>
+            `;
+            div.onclick = () => {
+                game.target = b;
+                this.hideTargets();
+            };
+            this.els.targetsList.appendChild(div);
+        }
+
+        this.els.targetsMenu.classList.add('active');
+    }
+
+    hideTargets() {
+        this.els.targetsMenu.classList.remove('active');
+    }
+
+    showStation(game, body) {
+        if (!body.station) return;
+        const st = body.station;
+        const ship = game.ship;
+
+        let html = `<h2 class="station-title">${st.name}</h2>`;
+
+        const fuelNeed = ship.getMaxFuel() - ship.fuel;
+        const fuelCost = Math.ceil(fuelNeed * st.fuelPrice);
+        const repairNeed = ship.getMaxHull() - ship.hull;
+        const repairCost = Math.ceil(repairNeed * st.repairPrice);
+
+        html += `<div class="station-section">
+            <h3>SERVICES</h3>
+            <div class="station-item ${game.money < fuelCost || fuelNeed < 1 ? 'disabled' : ''}"
+                 onclick="game.buyFuel()">
+                <span>Refuel (+${Math.round(fuelNeed)})</span>
+                <span>$${fuelCost}</span>
+            </div>
+            <div class="station-item ${game.money < repairCost || repairNeed < 1 ? 'disabled' : ''}"
+                 onclick="game.buyRepair()">
+                <span>Repair (+${Math.round(repairNeed)})</span>
+                <span>$${repairCost}</span>
+            </div>
+        </div>`;
+
+        if (st.hasUpgrades && st.upgrades.length) {
+            html += `<div class="station-section"><h3>UPGRADES</h3>`;
+            for (const u of st.upgrades) {
+                const lvl = ship.upgrades[u.type];
+                const maxed = lvl >= 5;
+                const price = Math.floor(u.price * (1 + lvl * 0.5));
+                html += `<div class="station-item ${game.money < price || maxed ? 'disabled' : ''}"
+                         onclick="game.buyUpgrade('${u.type}', ${price})">
+                    <div>
+                        <div>${u.name} ${lvl ? '(Lv.' + lvl + '→' + (lvl + 1) + ')' : ''}</div>
+                        <div style="color:#088;font-size:10px">${u.desc}</div>
+                    </div>
+                    <span>${maxed ? 'MAX' : '$' + price}</span>
+                </div>`;
+            }
+            html += `</div>`;
+        }
+
+        // Sell
+        const owned = Object.entries(ship.upgrades).filter(([k, v]) => v > 0);
+        if (owned.length) {
+            html += `<div class="station-section"><h3>SELL</h3>`;
+            for (const [type, lvl] of owned) {
+                const price = Math.floor(60 * lvl);
+                html += `<div class="station-item" onclick="game.sellUpgrade('${type}', ${price})">
+                    <span>Sell ${type} Lv.${lvl}</span>
+                    <span style="color:#0f0">+$${price}</span>
+                </div>`;
+            }
+            html += `</div>`;
+        }
+
+        this.els.stationContent.innerHTML = html;
+        this.els.stationMenu.classList.add('active');
+    }
+
+    hideStation() {
+        this.els.stationMenu.classList.remove('active');
+    }
+
+    showPause() {
+        this.els.pauseMenu.classList.add('active');
+    }
+
+    hidePause() {
+        this.els.pauseMenu.classList.remove('active');
+    }
+
+    showGameOver(game) {
+        document.getElementById('final-stats').innerHTML = `
+            Final Score: ${game.score}<br>
+            Money Earned: $${game.totalEarned}<br>
+            Missions: ${game.missionsDone}<br>
+            Distance: ${formatDist(game.distTraveled)}
+        `;
+        this.els.gameOver.style.display = 'flex';
+    }
+
+    hideGameOver() {
+        this.els.gameOver.style.display = 'none';
+    }
+
+    showMenu() {
+        const hs = localStorage.getItem('escapeV_hs') || 0;
+        document.getElementById('high-score').textContent = `Best Score: ${hs}`;
+        this.els.mainMenu.classList.add('active');
+    }
+
+    hideMenu() {
+        this.els.mainMenu.classList.remove('active');
+    }
+}
+
+// ============================================================================
+// AUDIO
+// ============================================================================
+
+class Audio {
+    constructor() {
+        this.enabled = false;
+        this.ctx = null;
+
+        document.getElementById('sound-toggle').addEventListener('change', e => {
+            this.enabled = e.target.checked;
+            if (this.enabled && !this.ctx) {
+                this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+        });
+    }
+
+    tone(freq, dur, type = 'sine', vol = 0.1) {
+        if (!this.enabled || !this.ctx) return;
+        try {
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = type;
+            osc.frequency.value = freq;
+            gain.gain.value = vol;
+            gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + dur);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start();
+            osc.stop(this.ctx.currentTime + dur);
+        } catch (e) {}
+    }
+
+    landing() { this.tone(200, 0.15, 'triangle', 0.15); }
+    damage() { this.tone(80, 0.25, 'sawtooth', 0.2); }
+    missionDone() {
+        this.tone(440, 0.1, 'sine', 0.15);
+        setTimeout(() => this.tone(550, 0.1, 'sine', 0.15), 80);
+        setTimeout(() => this.tone(660, 0.15, 'sine', 0.15), 160);
+    }
+}
+
+// ============================================================================
+// MAIN GAME
+// ============================================================================
+
+class Game {
+    constructor() {
+        this.canvas = document.getElementById('game-canvas');
+        this.inset = document.getElementById('inset-view');
+        this.renderer = new Renderer(this.canvas, this.inset);
+        this.input = new Input();
+        this.ui = new UI();
+        this.audio = new Audio();
+        this.sysGen = new SystemGenerator();
+        this.missionGen = new MissionGen();
+
+        this.state = 'menu';
+        this.ship = new Ship();
+        this.system = null;
+        this.target = null;
+        this.mission = null;
+        this.missions = [];
+        this.path = [];
+        this.impact = null;
+        this.warp = false;
+
+        this.score = 0;
+        this.money = CONFIG.STARTING_MONEY;
+        this.totalEarned = 0;
+        this.missionsDone = 0;
+        this.distTraveled = 0;
+        this.lastPos = null;
+
+        this.lastTime = 0;
+        this.accum = 0;
+        this.fixedDt = 1 / 60;
+
+        this.setup();
+        this.ui.showMenu();
+        requestAnimationFrame(t => this.loop(t));
+    }
+
+    setup() {
+        document.getElementById('start-btn').onclick = () => this.newRun();
+        document.getElementById('restart-btn').onclick = () => this.newRun();
+
+        this.input.onZoom = dir => {
+            this.renderer.cam.auto = false;
+            this.renderer.cam.targetZoom *= dir > 0 ? 1.25 : 0.8;
+            this.renderer.cam.targetZoom = clamp(this.renderer.cam.targetZoom, 0.00005, 0.5);
+        };
+
+        window.addEventListener('keydown', e => {
+            if (this.state === 'playing') {
+                if (e.code === 'KeyS') this.ship.stabilizer = !this.ship.stabilizer;
+                if (e.code === 'Tab') this.cycleTarget();
+                if (e.code === 'KeyT') this.toggleTargets();
+                if (e.code === 'Enter' && this.ship.landed) this.openStation();
+            }
+            if (e.code === 'Escape') this.togglePause();
+        });
+
+        // Touch handlers
+        const tc = document.getElementById('touch-controls');
+        tc.querySelector('[data-action="stabilizer"]')?.addEventListener('touchend', () => {
+            if (this.state === 'playing') this.ship.stabilizer = !this.ship.stabilizer;
+        });
+        tc.querySelector('[data-action="tab"]')?.addEventListener('touchend', () => {
+            if (this.state === 'playing') this.cycleTarget();
+        });
+        tc.querySelector('[data-action="map"]')?.addEventListener('touchend', () => {
+            if (this.state === 'playing') this.toggleTargets();
+        });
+        tc.querySelector('[data-action="pause"]')?.addEventListener('touchend', () => {
+            this.togglePause();
+        });
+        tc.querySelector('[data-action="enter"]')?.addEventListener('touchend', () => {
+            if (this.state === 'playing' && this.ship.landed) this.openStation();
+        });
+
+        document.getElementById('messages').onclick = () => {
+            if (this.state === 'playing' && this.ship.landed && this.ship.landedOn?.station) {
+                this.openStation();
+            }
+        };
+    }
+
+    newRun() {
+        this.ui.hideMenu();
+        this.ui.hideGameOver();
+
+        const seed = Date.now();
+        this.system = this.sysGen.generate(seed, 1);
+
+        this.ship.reset();
+
+        // Find starting body
+        let startBody = this.system.bodies.find(b => b.type === 'planet' && b.station);
+        if (!startBody) startBody = this.system.bodies.find(b => b.type === 'planet');
+        if (!startBody) startBody = this.system.bodies[1];
+
+        // Update bodies to current positions
+        for (const b of this.system.bodies) b.update(0);
+
+        // Place ship on surface
+        const angle = Math.random() * Math.PI * 2;
+        this.ship.pos = startBody.pos.add(V2.fromAngle(angle).mul(startBody.radius + 15));
+        this.ship.vel.copy(startBody.vel);
+        this.ship.angle = angle + Math.PI / 2;
+        this.ship.landed = true;
+        this.ship.landedOn = startBody;
+        this.ship.landedAngle = angle - startBody.rotAngle;
+
+        this.score = 0;
+        this.money = CONFIG.STARTING_MONEY;
+        this.totalEarned = 0;
+        this.missionsDone = 0;
+        this.distTraveled = 0;
+        this.lastPos = this.ship.pos.clone();
+
+        this.missions = [];
+        this.genMissions(3);
+
+        if (this.missions.length) {
+            this.mission = this.missions[0];
+            this.target = this.mission.target;
+        }
+
+        // Initialize camera to ship position
+        this.renderer.cam.x = this.ship.pos.x;
+        this.renderer.cam.y = this.ship.pos.y;
+        this.renderer.cam.zoom = 0.08;
+        this.renderer.cam.targetZoom = 0.08;
+        this.renderer.cam.auto = true;
+
+        this.state = 'playing';
+        this.ui.msg(`Welcome to ${this.system.bodies[0].name}`, '#0ff', 4);
+        this.ui.msg('Press SPACE to launch', '#0f0', 5);
+    }
+
+    genMissions(n) {
+        for (let i = 0; i < n; i++) {
+            const seed = Date.now() + i * 1000 + Math.random() * 1000;
+            const m = this.missionGen.generate(seed, this.system.bodies, this.ship.pos, 1);
+            if (m && !this.missions.find(x => x.targetId === m.targetId)) {
+                this.missions.push(m);
+            }
+        }
+    }
+
+    cycleTarget() {
+        const targets = this.missions.map(m => m.target);
+        if (!targets.length) return;
+        const idx = targets.indexOf(this.target);
+        const next = (idx + 1) % targets.length;
+        this.target = targets[next];
+        this.mission = this.missions[next];
+    }
+
+    toggleTargets() {
+        if (this.ui.els.targetsMenu.classList.contains('active')) {
+            this.ui.hideTargets();
+        } else {
+            this.ui.showTargets(this);
+        }
+    }
+
+    closeTargetsMenu() { this.ui.hideTargets(); }
+
+    openStation() {
+        if (this.ship.landed && this.ship.landedOn?.station) {
+            this.ui.showStation(this, this.ship.landedOn);
+        }
+    }
+
+    closeStationMenu() { this.ui.hideStation(); }
+
+    buyFuel() {
+        const st = this.ship.landedOn?.station;
+        if (!st) return;
+        const need = this.ship.getMaxFuel() - this.ship.fuel;
+        const cost = Math.ceil(need * st.fuelPrice);
+        if (this.money >= cost && need >= 1) {
+            this.money -= cost;
+            this.ship.refuel(need);
+            this.ui.showStation(this, this.ship.landedOn);
+        }
+    }
+
+    buyRepair() {
+        const st = this.ship.landedOn?.station;
+        if (!st) return;
+        const need = this.ship.getMaxHull() - this.ship.hull;
+        const cost = Math.ceil(need * st.repairPrice);
+        if (this.money >= cost && need >= 1) {
+            this.money -= cost;
+            this.ship.repair(need);
+            this.ui.showStation(this, this.ship.landedOn);
+        }
+    }
+
+    buyUpgrade(type, price) {
+        if (this.money >= price && this.ship.upgrade(type)) {
+            this.money -= price;
+            this.ui.showStation(this, this.ship.landedOn);
+            this.ui.msg(`${type} upgraded!`, '#0f0');
+        }
+    }
+
+    sellUpgrade(type, price) {
+        if (this.ship.upgrades[type] > 0) {
+            this.ship.upgrades[type]--;
+            this.money += price;
+            this.ui.showStation(this, this.ship.landedOn);
+        }
+    }
+
+    togglePause() {
+        if (this.state === 'playing') {
+            this.state = 'paused';
+            this.ui.showPause();
+        } else if (this.state === 'paused') {
+            this.resume();
+        }
+    }
+
+    resume() {
+        this.state = 'playing';
+        this.ui.hidePause();
+    }
+
+    loop(time) {
+        const dt = Math.min((time - this.lastTime) / 1000, 0.1);
+        this.lastTime = time;
+
+        if (this.state === 'playing') {
+            this.accum += dt;
+            while (this.accum >= this.fixedDt) {
+                this.update(this.fixedDt);
+                this.accum -= this.fixedDt;
+            }
+        }
+
+        this.render();
+        requestAnimationFrame(t => this.loop(t));
+    }
+
+    update(dt) {
+        this.warp = this.input.state.warp && !this.ship.landed;
+        const timeScale = this.warp ? CONFIG.TIME_WARP : 1;
+        const effDt = dt * timeScale;
+
+        // Update bodies
+        for (const b of this.system.bodies) b.update(effDt);
+
+        // Update ship
+        this.ship.update(dt, this.input.state, this.system.bodies, this.warp);
+
+        // Track distance
+        if (this.lastPos) {
+            this.distTraveled += this.ship.pos.sub(this.lastPos).len();
+        }
+        this.lastPos = this.ship.pos.clone();
+
+        // Check missions
+        this.checkMissions();
+
+        // Predict path
+        this.predictPath();
+
+        // Check game over
+        if (this.ship.destroyed) this.gameOver();
+
+        // Landing prompt
+        if (this.ship.landed && this.ship.landedOn?.station) {
+            this.ui.msg(`Docked at ${this.ship.landedOn.station.name} — ENTER to access`, '#0f0', 0.3);
+        }
+
+        // Camera
+        this.renderer.updateCam(this.ship, this.target, this.system.bodies, dt, this.input.state.systemView);
+
+        // Manual zoom
+        if (this.input.state.zoomIn) {
+            this.renderer.cam.auto = false;
+            this.renderer.cam.targetZoom *= 1 + 2 * dt;
+        }
+        if (this.input.state.zoomOut) {
+            this.renderer.cam.auto = false;
+            this.renderer.cam.targetZoom /= 1 + 2 * dt;
+        }
+        this.renderer.cam.targetZoom = clamp(this.renderer.cam.targetZoom, 0.00005, 0.5);
+
+        // UI
+        this.ui.update(this, dt);
+    }
+
+    checkMissions() {
+        for (let i = this.missions.length - 1; i >= 0; i--) {
+            const m = this.missions[i];
+            if (m.completed) continue;
+
+            const dist = this.ship.pos.sub(m.target.pos).len();
+            const atTarget = dist < m.target.radius + 400;
+
+            let done = false;
+            if (m.type === 'delivery' || m.type === 'explore') {
+                if (this.ship.landed && this.ship.landedOn === m.target) done = true;
+            } else {
+                if (atTarget) done = true;
+            }
+
+            if (done) {
+                m.completed = true;
+                this.money += m.reward;
+                this.score += m.reward;
+                this.totalEarned += m.reward;
+                this.missionsDone++;
+                this.ui.msg(`Mission Complete! +$${m.reward}`, '#0f0');
+                this.audio.missionDone();
+
+                this.missions.splice(i, 1);
+                this.genMissions(1);
+
+                if (this.missions.length) {
+                    this.mission = this.missions[0];
+                    this.target = this.mission.target;
+                } else {
+                    this.mission = null;
+                }
+            }
+        }
+    }
+
+    predictPath() {
+        if (this.ship.landed || this.ship.destroyed) {
+            this.path = [];
+            this.impact = null;
+            return;
+        }
+
+        const path = [];
+        let pos = this.ship.pos.clone();
+        let vel = this.ship.vel.clone();
+
+        for (let i = 0; i < CONFIG.PREDICTION_STEPS; i++) {
+            let accel = new V2();
+            const t = i * CONFIG.PREDICTION_DT;
+
+            for (const body of this.system.bodies) {
+                const bPos = body.posAt(t);
+                const delta = bPos.sub(pos);
+                const distSq = delta.lenSq();
+                const dist = Math.sqrt(distSq);
+
+                if (dist < body.radius + 5) {
+                    const bVel = body.velAt(t);
+                    const relV = vel.sub(bVel);
+                    const speed = relV.len();
+                    this.impact = {
+                        point: pos,
+                        body,
+                        time: t,
+                        speed,
+                        fatal: speed >= CONFIG.FATAL_LANDING_SPEED,
+                        risky: speed >= CONFIG.RISKY_LANDING_SPEED
+                    };
+                    path.push({ pos: pos.clone(), time: t });
+                    this.path = path;
+                    return;
+                }
+
+                const a = CONFIG.G * body.mass / distSq;
+                accel = accel.add(delta.norm().mul(a));
+            }
+
+            vel = vel.add(accel.mul(CONFIG.PREDICTION_DT));
+            pos = pos.add(vel.mul(CONFIG.PREDICTION_DT));
+
+            if (i % 4 === 0) path.push({ pos: pos.clone(), time: t });
+        }
+
+        this.impact = null;
+        this.path = path;
+    }
+
+    gameOver() {
+        this.state = 'gameover';
+        const hs = parseInt(localStorage.getItem('escapeV_hs') || '0');
+        if (this.score > hs) {
+            localStorage.setItem('escapeV_hs', this.score.toString());
+        }
+        this.ui.showGameOver(this);
+    }
+
+    render() {
+        this.renderer.render(this);
+    }
+}
+
+// Global instance
+let game;
+window.addEventListener('load', () => { game = new Game(); });
+</script>
+</body>
+</html>

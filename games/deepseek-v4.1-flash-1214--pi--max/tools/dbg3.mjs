@@ -1,0 +1,11 @@
+import { chromium } from 'playwright-core';
+const browser = await chromium.launch({ executablePath: '/usr/local/bin/google-chrome', headless: true, args: ['--no-sandbox'] });
+const page = await browser.newPage({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1 });
+page.on('pageerror', e=>console.log('PAGEERROR:', e.stack));
+await page.goto('http://127.0.0.1:8123/index.html');
+await page.waitForTimeout(300);
+await page.click('[data-act="new-run"]');
+await page.waitForTimeout(1500);
+const info = await page.evaluate(() => { const g=EscapeV.game, s=g.ship, c=g.cam, sys=g.sys; const lb=sys.byId[s.landedBodyId]; const states=EscapeV.sim.bodyStatesAt(sys,g.tick/60); const sb=states[lb.idx]; const nx=Math.cos(s.landAngle), ny=Math.sin(s.landAngle); const anchor={x:sb.x+nx*(lb.R+6),y:sb.y+ny*(lb.R+6)}; const rect=EscapeV.sim.cameraRectForWorld(); const zoom=5.2; const exp={x:anchor.x-(rect.x+rect.w*.5-innerWidth/2)/zoom, y:anchor.y+(rect.y+rect.h*.44-innerHeight/2)/zoom}; const t=EscapeV.sim.computeCameraTarget(); return {gameTick:g.tick, cacheT:sys._cacheT, cacheTick:sys._cacheT*60, landedId:s.landedBodyId, lbIdx:lb.idx, sb, anchor, exp, tgt:{x:t.x,y:t.y}, rect, ship:{x:s.x,y:s.y}, statesLen:states.length}; });
+console.log(JSON.stringify(info,null,1));
+await browser.close();

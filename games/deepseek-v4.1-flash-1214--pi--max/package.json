@@ -1,0 +1,12 @@
+{
+  "name": "escape-v",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Escape-V — a single-file browser space roguelike with patched-conic gravity.",
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.66.1"
+  }
+}

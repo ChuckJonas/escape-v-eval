@@ -1,0 +1,13 @@
+import { chromium } from 'playwright-core';
+const browser = await chromium.launch({ executablePath: '/usr/local/bin/google-chrome', headless: true, args: ['--no-sandbox'] });
+const page = await browser.newPage({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1 });
+const logs=[]; page.on('console', m=>logs.push(m.type()+': '+m.text())); page.on('pageerror', e=>logs.push('PAGEERROR: '+e.stack));
+await page.goto('http://127.0.0.1:8123/index.html');
+await page.waitForTimeout(500);
+await page.click('[data-act="new-run"]');
+await page.waitForTimeout(2200);
+await page.screenshot({ path: 'shots/play_desktop_start.png' });
+console.log(logs.join('\n'));
+const info = await page.evaluate(() => { const g = EscapeV.game; return {phase:g.phase, landed:g.ship.landedBodyId, target:g.target, pred: g.prediction && {pts:g.prediction.points.length, hit:g.prediction.hit, closest:g.prediction.closest, marks:g.prediction.marks.length, rel:g.prediction.relPoints && g.prediction.relPoints.length}, main:g.missions.main && g.missions.main.title, rects:g.uiRects}; });
+console.log(JSON.stringify(info,null,1));
+await browser.close();

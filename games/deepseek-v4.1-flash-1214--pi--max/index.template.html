@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#07121b">
+<meta name="description" content="Escape-V — a calm, retro-technical 2D space roguelike with real gravity, procedural star systems, missions and upgrades. Keyboard and touch.">
+<title>Escape-V</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%2307121b'/%3E%3Cpath d='M14 15h11l7 18 7-18h11L36 53h-8z' fill='%237de3dc'/%3E%3C/svg%3E">
+<style>
+/*__CSS__*/
+</style>
+</head>
+<body class="is-title">
+<div id="app">
+  <div id="space-bg" aria-hidden="true"></div>
+  <canvas id="space" aria-hidden="true"></canvas>
+
+  <div id="fx-layer" aria-hidden="true">
+    <div id="damage-vignette"></div>
+    <div id="jump-fx">
+      <div class="jump-streaks"></div>
+      <div class="jump-flash"></div>
+      <div class="jump-label">FOLDING GATE</div>
+    </div>
+  </div>
+
+  <!-- ===================== HUD ===================== -->
+  <div id="hud">
+    <div id="top-hud">
+      <section id="hud-flight" class="panel flight-panel" aria-label="Flight information">
+        <div class="panel-head"><span>FLIGHT</span><span id="fl-system" class="dim ellipsis">VELA REACH</span></div>
+        <div class="flight-grid">
+          <div class="fstat speed"><label>SPEED</label><div class="fv"><b id="hud-speed">0.0</b> <small id="hud-speed-ref">km/s</small></div></div>
+          <div class="fstat alt"><label>ALTITUDE</label><div class="fv"><b id="hud-alt">0</b> <small>km</small></div></div>
+          <div class="fstat near"><label>NEAREST</label><div class="fv"><b id="hud-nearest" class="ellipsis">Haven</b> <small id="hud-nearest-gap">0 km</small></div></div>
+          <div class="fstat zoom"><label>ZOOM</label><div class="fv"><b id="hud-zoom">1.0×</b></div></div>
+          <div class="fstat helio"><label>HELIO VEL</label><div class="fv"><b id="hud-helio">0.0</b> <small>km/s</small></div></div>
+          <div class="fstat warp"><label>TIME WARP</label><div class="fv"><b id="hud-warp" class="warp-val">×1</b> <small>HOLD W</small></div></div>
+        </div>
+      </section>
+
+      <section id="hud-objective" class="panel objective-panel" aria-label="Current objective">
+        <div class="obj-head">
+          <span id="obj-tag" class="obj-tag" data-kind="main">MAIN OBJECTIVE</span>
+          <span id="obj-reward" class="obj-reward">REWARD</span>
+        </div>
+        <div id="obj-title" class="obj-title">Cold Start</div>
+        <div id="obj-desc" class="obj-desc">Lift off and set down gently on Kestrel, Haven's moon.</div>
+        <div class="obj-row">
+          <span id="obj-target-line" class="obj-target">→ Kestrel</span>
+        </div>
+        <div class="obj-foot">
+          <span id="obj-progress" class="obj-progress"></span>
+          <span id="obj-coast" class="obj-coast"></span>
+        </div>
+      </section>
+
+      <section id="hud-wallet" class="panel wallet-panel" aria-label="Credits and score">
+        <div class="wallet-row"><span>CREDITS</span><b id="hud-money">60</b></div>
+        <div class="wallet-row"><span>SCORE</span><b id="hud-score">0</b></div>
+        <div class="wallet-row best"><span>BEST</span><b id="hud-best">0</b></div>
+      </section>
+    </div>
+
+    <section id="hud-secondary" class="panel secondary-panel" aria-label="Secondary guidance and landing console">
+      <div class="panel-head">
+        <span>FLIGHT CONSOLE</span>
+        <span id="sec-ref" class="ref-chip">DOMINANT</span>
+      </div>
+      <div id="sec-body" class="sec-body">
+        <div class="sec-line"><span class="sk">DOMINANT</span><span class="sv" id="sec-dom">—</span><span class="sx" id="sec-mass">—</span></div>
+        <div class="sec-line"><span class="sk">REL VEL</span><span class="sv" id="sec-relv">—</span><span class="sx" id="sec-comp">—</span></div>
+        <div class="sec-line"><span class="sk">ORBIT</span><span class="sv sv-wide" id="sec-orbit">—</span></div>
+        <div class="sec-line"><span class="sk">LANDING</span><span class="sv" id="sec-land">—</span></div>
+        <div class="landing-detail" aria-label="Landing envelope">
+          <div class="ld-cell">
+            <div class="ld-top"><span>DESCENT</span><b id="ld-desc">—</b></div>
+            <div class="ld-bar"><i id="ld-desc-fill"></i><u id="ld-desc-safe"></u></div>
+          </div>
+          <div class="ld-cell">
+            <div class="ld-top"><span>DRIFT</span><b id="ld-drift">—</b></div>
+            <div class="ld-bar"><i id="ld-drift-fill"></i><u id="ld-drift-safe"></u></div>
+          </div>
+          <div class="ld-cell">
+            <div class="ld-top"><span>TILT</span><b id="ld-tilt">—</b></div>
+            <div class="ld-bar"><i id="ld-tilt-fill"></i><u id="ld-tilt-safe"></u></div>
+          </div>
+        </div>
+        <div class="sec-line sec-note-line"><span class="sk" id="sec-note-label">TRAJECTORY</span><span class="sec-note" id="sec-note">—</span></div>
+      </div>
+    </section>
+
+    <div id="impact-alert" class="impact-alert hidden" role="alert"></div>
+    <div id="toast" class="toast hidden" role="status"></div>
+
+    <div id="comms" class="comms hidden" role="status" aria-live="polite">
+      <div class="comms-head">
+        <span id="comms-speaker" class="comms-speaker">MOTH</span>
+        <span id="comms-kind" class="comms-kind">// INCOMING</span>
+        <button id="comms-skip" class="comms-skip" type="button">SKIP STORY</button>
+      </div>
+      <div id="comms-text" class="comms-text"></div>
+      <div class="comms-advance">CLICK / TAP TO CONTINUE</div>
+    </div>
+
+    <section id="hud-condition" class="panel condition-panel" aria-label="Ship condition">
+      <div class="gauges">
+        <div class="gauge hull">
+          <div class="g-head"><span>HULL</span><b id="val-hull">100</b></div>
+          <div class="gbar"><i id="bar-hull"></i></div>
+        </div>
+        <div class="gauge fuel">
+          <div class="g-head"><span>FUEL</span><b id="val-fuel">100</b></div>
+          <div class="gbar"><i id="bar-fuel"></i></div>
+        </div>
+        <div class="gauge engine">
+          <div class="g-head"><span>ENGINE</span><b id="val-engine">0%</b></div>
+          <div class="gbar"><i id="bar-engine"></i></div>
+        </div>
+      </div>
+      <div class="chips">
+        <span id="chip-stab" class="chip on">STAB ON</span>
+        <span id="chip-warp" class="chip">WARP ×1</span>
+        <span id="chip-heat" class="chip hidden">HEAT</span>
+        <span id="chip-rad" class="chip hidden">RAD</span>
+        <span id="chip-assist" class="chip hidden">LAND AUTO</span>
+      </div>
+    </section>
+  </div>
+
+  <!-- ===================== TOUCH DECK ===================== -->
+  <div id="touch-deck" aria-label="Touch flight controls">
+    <div class="utility-row">
+      <button id="tbtn-stab" class="tbtn util" data-tap="stab" type="button" tabindex="-1" aria-label="Toggle stabilizer"><span class="ti">S</span><span class="tl">STAB<br><b>ON</b></span></button>
+      <button id="tbtn-warp" class="tbtn util" data-hold="warp" type="button" tabindex="-1" aria-label="Hold for time warp"><span class="ti">W</span><span class="tl">WARP</span></button>
+      <button id="tbtn-next" class="tbtn util" data-tap="next" type="button" tabindex="-1" aria-label="Next mission target"><span class="ti">TAB</span><span class="tl">NEXT</span></button>
+      <button id="tbtn-map" class="tbtn util" data-tap="map" type="button" tabindex="-1" aria-label="Targets and map"><span class="ti">T</span><span class="tl">MAP</span></button>
+      <button id="tbtn-sys" class="tbtn util" data-hold="vHold" type="button" tabindex="-1" aria-label="Hold to show star system"><span class="ti">V</span><span class="tl">SYS</span></button>
+      <button id="tbtn-dock" class="tbtn util" data-tap="dock" type="button" tabindex="-1" aria-label="Open station when landed"><span class="ti">ENT</span><span class="tl">DOCK</span></button>
+      <button id="tbtn-land" class="tbtn util hidden-btn" data-tap="land" type="button" tabindex="-1" aria-label="Toggle landing computer"><span class="ti">L</span><span class="tl">LAND<br><b>OFF</b></span></button>
+      <button id="tbtn-menu" class="tbtn util" data-tap="menu" type="button" tabindex="-1" aria-label="Pause, settings and help"><span class="ti">ESC</span><span class="tl">MENU</span></button>
+    </div>
+    <div class="deck-main">
+      <div class="deck-cluster turn-cluster">
+        <button class="tbtn round turn" data-hold="left" type="button" tabindex="-1" aria-label="Turn left"><span class="ti">↺</span><span class="tl">LEFT</span></button>
+        <button class="tbtn round turn" data-hold="right" type="button" tabindex="-1" aria-label="Turn right"><span class="ti">↻</span><span class="tl">RIGHT</span></button>
+      </div>
+      <div class="deck-cluster orb-cluster">
+        <button class="tbtn round orbit" data-hold="prograde" type="button" tabindex="-1" aria-label="Point prograde"><span class="ti">↑</span><span class="tl">PRO</span></button>
+        <button class="tbtn round orbit" data-hold="retrograde" type="button" tabindex="-1" aria-label="Point retrograde"><span class="ti">↓</span><span class="tl">RETRO</span></button>
+      </div>
+      <button id="engine-btn" class="tbtn engine" data-hold="engine" type="button" tabindex="-1" aria-label="Main engine — hold to thrust"><span class="e-ico">▲</span><span class="e-label">THRUST</span><span class="e-sub">HOLD</span></button>
+    </div>
+  </div>
+
+  <!-- ===================== OVERLAYS ===================== -->
+  <div id="overlay-root"></div>
+</div>
+<script>
+/*__JS__*/
+</script>
+</body>
+</html>

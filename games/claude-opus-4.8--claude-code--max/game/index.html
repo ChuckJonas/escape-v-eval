@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#05070d">
+<title>ESCAPE-V</title>
+<style>
+  /* ============================================================
+     ESCAPE-V — calm retro-technical space roguelike.
+     Single-file build. Canvas draws the world + in-world guidance;
+     DOM layers draw HUD text, menus, and touch controls so text is
+     crisp at any resolution and multitouch is reliable.
+     ============================================================ */
+  :root{
+    --bg:#05070d; --panel:rgba(8,14,24,0.74); --panel-solid:#070c15;
+    --line:rgba(96,170,220,0.32); --line-bright:#58b6e6;
+    --ink:#bfe6ff; --ink-dim:#6c8aa6; --accent:#5cd6ff; --accent2:#ffcf5c;
+    --good:#67e0a3; --warn:#ffcf5c; --bad:#ff6b6b; --fuel:#7fe0c8; --hull:#ff9f6b;
+    --mono: ui-monospace, "SFMono-Regular", "Menlo", "Consolas", "Liberation Mono", monospace;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;height:100%;overflow:hidden;background:var(--bg);
+    font-family:var(--mono); color:var(--ink); user-select:none; -webkit-user-select:none;
+    touch-action:none; overscroll-behavior:none;}
+  #game{position:fixed; inset:0; overflow:hidden;}
+  canvas#view{position:absolute; inset:0; width:100%; height:100%; display:block;}
+
+  /* ---- HUD (non-interactive overlay drawn above the world) ---- */
+  #hud{position:absolute; inset:0; pointer-events:none; z-index:5;
+    font-size:13px; line-height:1.35; letter-spacing:0.02em;}
+  .panel{background:var(--panel); border:1px solid var(--line); border-radius:7px;
+    padding:7px 9px; backdrop-filter:blur(2px); box-shadow:0 0 0 1px rgba(0,0,0,0.3);}
+  #hud-topleft{position:absolute; top:10px; left:10px; min-width:172px;}
+  #hud-top{position:absolute; top:10px; left:50%; transform:translateX(-50%);
+    text-align:center; max-width:70vw;}
+  #hud-topright{position:absolute; top:10px; right:10px; text-align:right; min-width:120px;}
+  #hud-bottom{position:absolute; left:50%; transform:translateX(-50%); bottom:10px;
+    display:flex; gap:10px; align-items:stretch; flex-wrap:wrap; justify-content:center; max-width:96vw;}
+  #hud-msg{position:absolute; left:50%; bottom:92px; transform:translateX(-50%);
+    text-align:center; max-width:86vw; min-height:0;}
+  #hud-alert{position:absolute; left:50%; top:74px; transform:translateX(-50%);
+    text-align:center; max-width:86vw;}
+  .lbl{color:var(--ink-dim); font-size:11px; text-transform:uppercase; letter-spacing:0.09em;}
+  .val{color:var(--ink); font-variant-numeric:tabular-nums;}
+  .big{font-size:15px;}
+  .row{display:flex; justify-content:space-between; gap:12px; white-space:nowrap;}
+  .obj-title{color:var(--accent); font-size:14px; font-weight:bold; letter-spacing:0.06em;}
+  .obj-sub{color:var(--ink-dim); font-size:12px;}
+  .gauge{width:118px;}
+  .gauge .lbl{display:flex; justify-content:space-between;}
+  .bar{height:8px; border:1px solid var(--line); border-radius:4px; margin-top:3px; overflow:hidden; background:rgba(0,0,0,0.35);}
+  .bar > div{height:100%; width:50%; transition:width 0.08s linear;}
+  .msg-line{background:rgba(6,11,20,0.82); border:1px solid var(--line); border-radius:7px;
+    padding:8px 13px; display:inline-block; margin-top:5px; max-width:100%;}
+  .msg-speaker{color:var(--accent2); font-weight:bold;}
+  .alert-line{display:inline-block; padding:6px 13px; border-radius:7px; font-weight:bold;
+    letter-spacing:0.05em; border:1px solid; animation:pulse 1s infinite;}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:0.55}}
+  .hide{display:none !important;}
+
+  /* ---- Modal menus ---- */
+  #menu{position:absolute; inset:0; z-index:30; display:none; align-items:center; justify-content:center;
+    background:rgba(3,5,10,0.78); backdrop-filter:blur(3px); padding:16px; overflow:auto;}
+  #menu.show{display:flex;}
+  .sheet{background:var(--panel-solid); border:1px solid var(--line-bright); border-radius:12px;
+    width:min(680px,94vw); max-height:92vh; overflow:auto; padding:18px 20px;
+    box-shadow:0 0 40px rgba(40,120,180,0.18), inset 0 0 0 1px rgba(80,160,210,0.08);}
+  .sheet h1{font-size:30px; margin:0 0 2px; letter-spacing:0.14em; color:var(--accent);
+    text-shadow:0 0 18px rgba(92,214,255,0.4);}
+  .sheet h2{font-size:16px; margin:16px 0 8px; color:var(--accent); letter-spacing:0.06em;
+    border-bottom:1px solid var(--line); padding-bottom:5px;}
+  .sheet p{color:var(--ink-dim); margin:6px 0; font-size:13px; line-height:1.5;}
+  .sheet .tag{color:var(--accent2);}
+  button, .btn{font-family:var(--mono); font-size:14px; color:var(--ink); cursor:pointer;
+    background:rgba(20,38,56,0.7); border:1px solid var(--line-bright); border-radius:8px;
+    padding:9px 14px; letter-spacing:0.04em; transition:background 0.1s, transform 0.05s;}
+  button:hover, .btn:hover{background:rgba(34,64,92,0.9);}
+  button:active, .btn:active{transform:translateY(1px);}
+  button:disabled{opacity:0.4; cursor:default;}
+  .btn-primary{background:rgba(40,120,170,0.55); border-color:var(--accent); color:#eaffff; font-weight:bold;}
+  .btn-primary:hover{background:rgba(52,150,205,0.8);}
+  .btn-bad{border-color:var(--bad); color:#ffd7d7;}
+  .btnrow{display:flex; gap:10px; flex-wrap:wrap; margin-top:14px;}
+  .kbd{display:inline-block; min-width:20px; text-align:center; padding:1px 6px; margin:0 1px;
+    border:1px solid var(--line); border-radius:4px; background:rgba(0,0,0,0.3); color:var(--ink); font-size:12px;}
+  table.keys{width:100%; border-collapse:collapse; font-size:13px;}
+  table.keys td{padding:3px 6px; border-bottom:1px solid rgba(96,170,220,0.12); vertical-align:top;}
+  table.keys td.k{text-align:right; white-space:nowrap; color:var(--ink);}
+  table.keys td.d{color:var(--ink-dim);}
+  .shop-item{display:flex; justify-content:space-between; align-items:center; gap:10px;
+    border:1px solid var(--line); border-radius:8px; padding:9px 11px; margin:7px 0; background:rgba(10,18,30,0.6);}
+  .shop-item .info{flex:1; min-width:0;}
+  .shop-item .name{color:var(--ink); font-weight:bold;}
+  .shop-item .desc{color:var(--ink-dim); font-size:12px; margin-top:2px;}
+  .shop-item .lvl{color:var(--accent); font-size:12px;}
+  .list-item{border:1px solid var(--line); border-radius:8px; padding:9px 11px; margin:7px 0;
+    background:rgba(10,18,30,0.6); cursor:pointer;}
+  .list-item:hover{background:rgba(22,40,60,0.8); border-color:var(--line-bright);}
+  .list-item.sel{border-color:var(--accent); background:rgba(30,70,100,0.6);}
+  .pill{display:inline-block; font-size:11px; padding:1px 7px; border-radius:10px; border:1px solid var(--line);
+    color:var(--ink-dim); margin-left:6px;}
+  .pill.risk{color:var(--warn); border-color:var(--warn);}
+  .pill.danger{color:var(--bad); border-color:var(--bad);}
+  .money{color:var(--accent2); font-variant-numeric:tabular-nums;}
+  .scorebig{font-size:40px; color:var(--accent2); font-variant-numeric:tabular-nums; letter-spacing:0.04em;}
+  .muted{color:var(--ink-dim);}
+  hr{border:none; border-top:1px solid var(--line); margin:12px 0;}
+
+  /* ---- Touch controls ---- */
+  #touch{position:absolute; inset:0; z-index:12; pointer-events:none; display:none;}
+  #touch.on{display:block;}
+  .tbtn{position:absolute; pointer-events:auto; display:flex; align-items:center; justify-content:center;
+    border:1px solid var(--line-bright); border-radius:50%; background:rgba(14,26,40,0.62);
+    color:var(--ink); font-size:12px; text-align:center; line-height:1.05; backdrop-filter:blur(1px);
+    user-select:none; -webkit-user-select:none;}
+  .tbtn.wide{border-radius:36px;}
+  .tbtn.sq{border-radius:12px;}
+  .tbtn.held{background:rgba(52,150,205,0.72); color:#eaffff; border-color:var(--accent);}
+  .tbtn.sym{font-size:22px;}
+  .tbtn small{font-size:10px; color:var(--ink-dim);}
+  .tbtn.held small{color:#dff;}
+
+  /* small-screen HUD tuning */
+  @media (max-width:560px){
+    #hud{font-size:12px;}
+    #hud-topleft{min-width:140px;} .gauge{width:92px;}
+    #hud-bottom{bottom:8px; gap:6px;}
+  }
+  /* touch / phone layout: compact top cluster, condition folded into the
+     flight panel, bottom edge reserved for thumbs */
+  body.touch #hud-top{ top:3px; left:8px; right:52px; transform:none; max-width:none; padding:4px 8px; text-align:center; }
+  body.touch .obj-title{ font-size:13px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  body.touch .obj-sub{ font-size:10px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  body.touch #hud-topleft{ top:60px; left:5px; min-width:0; max-width:48vw; font-size:11px; padding:5px 7px; }
+  body.touch #hud-topright{ top:60px; right:5px; min-width:0; font-size:11px; padding:5px 7px; }
+  body.touch #hud-bottom{ display:none; }
+  body.touch #hud-msg{ bottom:252px; left:50%; width:88vw; }
+  body.touch #hud-alert{ top:248px; }
+  body.touch .msg-line{ font-size:12px; padding:6px 10px; }
+  #err{position:absolute; left:0; right:0; bottom:0; z-index:99; background:rgba(60,0,0,0.9);
+    color:#ffd; font-size:12px; padding:8px; white-space:pre-wrap; display:none; max-height:40%; overflow:auto;}
+</style>
+</head>
+<body>
+<div id="game">
+  <canvas id="view"></canvas>
+
+  <div id="hud">
+    <div id="hud-topleft" class="panel"></div>
+    <div id="hud-top" class="panel"></div>
+    <div id="hud-topright" class="panel"></div>
+    <div id="hud-alert"></div>
+    <div id="hud-msg"></div>
+    <div id="hud-bottom"></div>
+  </div>
+
+  <div id="touch"></div>
+
+  <div id="menu"><div class="sheet" id="sheet"></div></div>
+
+  <div id="err"></div>
+</div>
+
+<script>
+"use strict";
+/* Show uncaught errors on-screen (also helps automated screenshot testing). */
+window.addEventListener('error', (e)=>{ const el=document.getElementById('err');
+  if(el){el.style.display='block'; el.textContent='ERROR: '+(e.message||e.error)+'\n'+((e.error&&e.error.stack)||'');} });
+window.addEventListener('unhandledrejection', (e)=>{ const el=document.getElementById('err');
+  if(el){el.style.display='block'; el.textContent='PROMISE: '+(e.reason&&(e.reason.stack||e.reason.message||e.reason));} });
+</script>
+<script src="escape-v.js"></script>
+</body>
+</html>

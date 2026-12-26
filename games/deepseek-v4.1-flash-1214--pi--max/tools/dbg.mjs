@@ -1,0 +1,11 @@
+import { chromium } from 'playwright-core';
+const browser = await chromium.launch({ executablePath: '/usr/local/bin/google-chrome', headless: true, args: ['--no-sandbox'] });
+const page = await browser.newPage({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1 });
+page.on('pageerror', e=>console.log('PAGEERROR:', e.stack));
+await page.goto('http://127.0.0.1:8123/index.html');
+await page.waitForTimeout(300);
+await page.click('[data-act="new-run"]');
+await page.waitForTimeout(2500);
+const info = await page.evaluate(() => { const g=EscapeV.game, s=g.ship, c=g.cam, sys=g.sys; const haven=sys.byId[s.landedBodyId]; const st=EscapeV.sim.bodyStatesAt(sys,g.tick/60)[haven.idx]; const sx=innerWidth/2+(s.x-c.x)*c.zoom, sy=innerHeight/2-(s.y-c.y)*c.zoom; return {tick:g.tick, ship:{x:s.x,y:s.y}, haven:{x:st.x,y:st.y}, cam:{x:c.x,y:c.y,zoom:c.zoom,ready:c.ready,mode:c.mode,fit:c.fitZoom,rect:c.rect,userBias:c.userBias}, screen:{sx,sy}, rects:g.uiRects && {top:g.uiRects.top,secondary:g.uiRects.secondary,condition:g.uiRects.condition, comms:g.uiRects.comms}}; });
+console.log(JSON.stringify(info,null,1));
+await browser.close();

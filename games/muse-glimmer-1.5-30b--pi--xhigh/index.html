@@ -1,0 +1,1534 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Escape-V — 2D Space Roguelike</title>
+<style>
+  :root{ --cy:#7ef0ff; --am:#ffd166; --bd:#2a4a5e; --panel:rgba(8,18,28,.86); }
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{width:100%;height:100%;overflow:hidden;background:#04060d;color:#d8f4ff;
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;touch-action:none}
+  #game{position:fixed;inset:0;display:block}
+  /* ---------- overlays ---------- */
+  .overlay{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;
+    background:rgba(2,6,14,.72);z-index:30;padding:16px}
+  .hidden{display:none!important}
+  .card{background:var(--panel);border:1px solid var(--bd);border-radius:10px;
+    padding:22px 26px;max-width:640px;width:100%;max-height:92vh;overflow-y:auto;
+    box-shadow:0 0 40px rgba(126,240,255,.12)}
+  .card h1{font-size:44px;letter-spacing:6px;color:var(--cy);text-align:center}
+  .card h2{font-size:22px;letter-spacing:3px;color:var(--cy);margin-bottom:12px;text-align:center}
+  .card h3{color:var(--am);font-size:15px;margin:14px 0 6px;letter-spacing:1px}
+  .card p,.card li{font-size:13.5px;line-height:1.55;color:#bfe8f5}
+  .sub{text-align:center;color:var(--am);letter-spacing:3px;font-size:13px;margin:4px 0 14px}
+  .keys{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:13px;margin:10px 0}
+  .keys b{color:var(--cy);font-weight:normal;text-align:right}
+  button{background:#0d2436;color:var(--cy);border:1px solid var(--bd);border-radius:7px;
+    padding:10px 18px;font-family:inherit;font-size:14px;cursor:pointer;letter-spacing:1px}
+  button:hover{border-color:var(--cy);background:#123349}
+  button:disabled{opacity:.35;cursor:default}
+  button.primary{background:#134a63;color:#fff;border-color:var(--cy);font-size:18px;padding:13px 30px;letter-spacing:3px}
+  .btnrow{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:14px}
+  .statline{display:flex;justify-content:space-between;font-size:14px;padding:5px 2px;border-bottom:1px dashed #23455c}
+  .statline span:last-child{color:var(--am)}
+  /* map */
+  .maprow{display:flex;align-items:center;gap:10px;width:100%;text-align:left;
+    background:#0a1d2e;padding:9px 12px;margin:5px 0;font-size:13px;border-radius:6px}
+  .maprow:hover{border-color:var(--am);color:#fff}
+  .maprow .grow{flex:1;min-width:0}
+  .maprow small{display:block;color:#8fc3d6;font-size:11.5px}
+  .tag{font-size:10px;border:1px solid var(--bd);border-radius:4px;padding:2px 6px;color:var(--am);white-space:nowrap}
+  /* station shop */
+  .shopgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+  @media(max-width:520px){.shopgrid{grid-template-columns:1fr}.card h1{font-size:32px}}
+  .upg{background:#0a1d2e;border:1px solid var(--bd);border-radius:7px;padding:10px;font-size:12.5px;line-height:1.45}
+  .upg b{color:var(--cy)} .upg .price{color:var(--am)}
+  /* ---------- touch controls ---------- */
+  #touch{position:fixed;inset:0;z-index:20;pointer-events:none;display:none}
+  body.touch #touch{display:block}
+  .tbtn{pointer-events:auto;position:absolute;background:rgba(10,28,44,.72);border:1.5px solid var(--bd);
+    color:var(--cy);border-radius:50%;display:flex;align-items:center;justify-content:center;
+    font-family:inherit;font-size:20px;user-select:none;-webkit-user-select:none}
+  .tbtn.on{background:rgba(126,240,255,.35);color:#fff;border-color:var(--cy)}
+  .tbtn.small{width:46px;height:46px;font-size:13px;border-radius:10px;background:rgba(10,28,44,.65)}
+  .tcluster .tbtn{position:relative}
+  #tbLeft{left:14px;bottom:232px;width:68px;height:68px}
+  #tbRight{left:96px;bottom:232px;width:68px;height:68px}
+  #tbUp{left:55px;bottom:312px;width:56px;height:56px;font-size:16px}
+  #tbDown{left:55px;bottom:376px;width:56px;height:56px;font-size:16px}
+  #tbEngine{right:18px;bottom:22px;width:104px;height:104px;font-size:15px;border-color:var(--am);color:var(--am)}
+  #tbZoomOut{right:150px;bottom:26px;width:52px;height:52px}
+  #tbZoomIn{right:150px;bottom:88px;width:52px;height:52px}
+  .tcluster{position:absolute;top:12px;right:12px;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;max-width:190px}
+  @media(min-width:760px){.tcluster{top:216px;max-width:120px}}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<!-- Touch controls (shown on coarse-pointer devices) -->
+<div id="touch">
+  <div class="tcluster">
+    <button class="tbtn small" data-action="stab">STAB</button>
+    <button class="tbtn small" data-action="warp">WARP</button>
+    <button class="tbtn small" data-action="sysview">SYS</button>
+    <button class="tbtn small" data-action="next">NEXT</button>
+    <button class="tbtn small" data-action="map">MAP</button>
+    <button class="tbtn small" data-action="autopilot">AP</button>
+    <button class="tbtn small" data-action="station">ENTER</button>
+    <button class="tbtn small" data-action="pause">❚❚</button>
+  </div>
+  <div class="tbtn" id="tbUp" data-action="up">▲</div>
+  <div class="tbtn" id="tbDown" data-action="down">▼</div>
+  <div class="tbtn" id="tbLeft" data-action="left">◀</div>
+  <div class="tbtn" id="tbRight" data-action="right">▶</div>
+  <div class="tbtn" id="tbZoomOut" data-action="zoomout">−</div>
+  <div class="tbtn" id="tbZoomIn" data-action="zoomin">+</div>
+  <div class="tbtn" id="tbEngine" data-action="engine">ENGINE</div>
+</div>
+
+<!-- Title -->
+<div class="overlay" id="titleScreen">
+  <div class="card">
+    <h1>ESCAPE-V</h1><div class="sub">A GRAVITY ROGUELIKE · ENDLESS UNIVERSE</div>
+    <p style="text-align:center">Fly a small rocket through living star systems. Catch moons,
+       slingshot around planets, land on stations — and keep flying outward, deeper into the dark.</p>
+    <h3>FLYING (right hand)</h3>
+    <div class="keys">
+      <b>← →</b><span>RCS turn (keeps turning until stopped)</span>
+      <b>↑ ↓</b><span>Point prograde / retrograde &amp; hold there</span>
+      <b>SPACE</b><span>Main engine — hold to build power. On the ground it launches you straight up.</span>
+    </div>
+    <h3>LEFT HAND</h3>
+    <div class="keys">
+      <b>S</b><span>Stabilizer on/off (stops your spin when you let go)</span>
+      <b>W</b><span>Time warp (hold — thrust &amp; turning unchanged)</span>
+      <b>- / = · wheel</b><span>Zoom · <b>V</b> hold: whole system · <b>T</b> map · <b>Tab</b> next mission</span>
+      <b>Enter</b><span>Open station services when landed</span>
+      <b>Esc</b><span>Pause / help</span>
+    </div>
+    <p style="text-align:center;color:#8fc3d6">The cyan line is where you will go if you do nothing.<br>
+       Trust it. It stops at the surface, exactly when you would land.</p>
+    <div class="btnrow"><button class="primary" id="btnNewRun">▶ &nbsp;NEW RUN</button></div>
+    <p style="text-align:center;margin-top:12px;font-size:12px">BEST SCORE: <span id="titleBest" style="color:#ffd166">0</span> &nbsp;·&nbsp; sound <span id="titleSound">ON</span></p>
+  </div>
+</div>
+
+<!-- Pause -->
+<div class="overlay hidden" id="pauseMenu">
+  <div class="card">
+    <h2>PAUSED</h2>
+    <div class="keys">
+      <b>← →</b><span>RCS turn — keeps turning until stopped</span>
+      <b>↑ ↓</b><span>Hold to point prograde / retrograde</span>
+      <b>SPACE</b><span>Engine (power spools up, drops on release)</span>
+      <b>S</b><span>Stabilizer toggle — brakes rotation after you release turn keys</span>
+      <b>W</b><span>Time warp while held: ×2 → ×4 → ×10. Controls feel identical.</span>
+      <b>- / = · wheel</b><span>Zoom (smooth, ship to whole system)</span>
+      <b>V</b><span>Hold: whole star system view</span>
+      <b>Tab</b><span>Next mission target</span>
+      <b>T</b><span>Targets map — pick any place to go</span>
+      <b>Enter</b><span>Station services when landed</span>
+      <b>A</b><span>Autopilot (once bought) — steers &amp; burns with real thrusters</span>
+    </div>
+    <p style="color:#8fc3d6;font-size:12.5px">Cyan line = your path if you coast. Amber marks = 10-second intervals.
+       Red marker on a body = predicted impact (time, speed, SAFE / RISKY / FATAL).
+       The local panel near a body shows motion relative to the strongest gravity.</p>
+    <div class="btnrow">
+      <button class="primary" id="btnResume">RESUME</button>
+      <button id="btnSound">SOUND: ON</button>
+      <button id="btnInset">INSET: ON</button>
+    </div>
+    <div class="btnrow">
+      <button id="btnRestart">RESTART RUN</button>
+      <button id="btnEndRun">END RUN</button>
+    </div>
+  </div>
+</div>
+
+<!-- Map -->
+<div class="overlay hidden" id="mapOverlay">
+  <div class="card">
+    <h2>TARGETS — <span id="mapSystemName"></span></h2>
+    <p style="font-size:12.5px;color:#8fc3d6">Pick any place to set your target. Distances are live.
+       Missions show what they pay.</p>
+    <h3>MISSIONS</h3><div id="mapMissions"></div>
+    <h3>PLACES</h3><div id="mapPlaces"></div>
+    <div class="btnrow"><button id="btnCloseMap">CLOSE (T)</button></div>
+  </div>
+</div>
+
+<!-- Station -->
+<div class="overlay hidden" id="stationOverlay">
+  <div class="card">
+    <h2 id="stName">STATION</h2>
+    <p id="stFlavor" style="text-align:center;color:#8fc3d6;font-size:12.5px"></p>
+    <div class="statline"><span>Credits</span><span id="stMoney">0</span></div>
+    <div class="statline"><span>Fuel</span><span id="stFuel">0 / 100</span></div>
+    <div class="statline"><span>Hull</span><span id="stHull">0 / 100</span></div>
+    <h3>SERVICES</h3>
+    <div class="btnrow" style="justify-content:flex-start">
+      <button id="btnRefuel">⛽ Refuel +25 (30 cr)</button>
+      <button id="btnRepair">🔧 Repair +25 hull (38 cr)</button>
+      <button id="btnFullService">FULL SERVICE</button>
+    </div>
+    <h3>UPGRADES <small style="color:#8fc3d6" id="stUpgNote"></small></h3>
+    <div class="shopgrid" id="stUpgrades"></div>
+    <div class="btnrow"><button class="primary" id="btnLeaveStation">LEAVE &amp; FLY</button></div>
+  </div>
+</div>
+
+<!-- Game over -->
+<div class="overlay hidden" id="gameOverScreen">
+  <div class="card">
+    <h2 id="goTitle">SHIP LOST</h2>
+    <p id="goReason" style="text-align:center"></p>
+    <div style="margin-top:14px">
+      <div class="statline"><span>Score (all credits ever earned)</span><span id="goScore">0</span></div>
+      <div class="statline"><span>Best score</span><span id="goBest">0</span></div>
+      <div class="statline"><span>Missions completed</span><span id="goMissions">0</span></div>
+      <div class="statline"><span>Systems reached (depth)</span><span id="goDepth">0</span></div>
+      <div class="statline"><span>Distance flown</span><span id="goDist">0 km</span></div>
+    </div>
+    <div class="btnrow"><button class="primary" id="btnAgain">▶ &nbsp;NEW RUN</button></div>
+  </div>
+</div>
+
+<script>
+'use strict';
+/* ================================================================
+   ESCAPE-V — a 2D gravity roguelike in one file.
+   Physics: bodies move on analytic Kepler ellipses (deterministic
+   functions of absolute sim time). The ship integrates with fixed-step
+   velocity-Verlet using the same gravity function, so the predicted
+   trajectory — integrated with identical steps from the live state —
+   is exactly the path a coasting ship will follow.
+   ================================================================ */
+
+// ---------------- utils ----------------
+const TAU = Math.PI * 2;
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const lerp = (a, b, t) => a + (b - a) * t;
+const normAng = a => { while (a > Math.PI) a -= TAU; while (a < -Math.PI) a += TAU; return a; };
+const dist2 = (x1, y1, x2, y2) => { const dx = x2 - x1, dy = y2 - y1; return dx * dx + dy * dy; };
+const fmt = n => Math.round(n).toLocaleString('en-US');
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return function () {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+const NAME_A = ['Verdant','Azure','Ember','Cinder','Mira','Solace','Kestrel','Onyx','Pale','Rune','Tarn','Vesper','Umbral','Coral','Halcyon','Drift','Sable','Quill','Fen','Astrid'];
+const NAME_B = ['Reach','Haven','Fall','Watch','Prime','Gate','Mere','Veil','Hold','Shore','Crown','Deep','Falls','Tide','Song','Ridge','Well','Pyre','Bloom','Harbor'];
+function genName(rng, used) {
+  let n; do { n = NAME_A[(rng() * NAME_A.length) | 0] + ' ' + NAME_B[(rng() * NAME_B.length) | 0]; } while (used && used.has(n));
+  if (used) used.add(n); return n;
+}
+
+// ---------------- audio (tiny synth, mutable) ----------------
+const AudioSys = {
+  ctx: null, master: null, engineOsc: null, engineGain: null,
+  muted: localStorage.getItem('escapev_mute') === '1',
+  init() {
+    if (this.ctx || this.muted) return;
+    try {
+      this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+      this.master = this.ctx.createGain(); this.master.gain.value = 0.5; this.master.connect(this.ctx.destination);
+      this.engineOsc = this.ctx.createOscillator(); this.engineOsc.type = 'sawtooth'; this.engineOsc.frequency.value = 55;
+      const f = this.ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 320;
+      this.engineGain = this.ctx.createGain(); this.engineGain.gain.value = 0;
+      this.engineOsc.connect(f); f.connect(this.engineGain); this.engineGain.connect(this.master);
+      this.engineOsc.start();
+    } catch (e) { /* audio optional */ }
+  },
+  setMuted(m) {
+    this.muted = m; localStorage.setItem('escapev_mute', m ? '1' : '0');
+    if (m && this.ctx) { try { this.ctx.suspend(); } catch (e) {} }
+    else if (!m && this.ctx) { try { this.ctx.resume(); } catch (e) {} }
+    document.getElementById('btnSound').textContent = 'SOUND: ' + (m ? 'OFF' : 'ON');
+    const t = document.getElementById('titleSound'); if (t) t.textContent = m ? 'OFF' : 'ON';
+  },
+  engine(power) {
+    if (!this.ctx || this.muted || !this.engineGain) return;
+    this.engineGain.gain.setTargetAtTime(power * 0.05, this.ctx.currentTime, 0.06);
+    this.engineOsc.frequency.setTargetAtTime(55 + power * 55, this.ctx.currentTime, 0.08);
+  },
+  blip(freq, dur, type, vol) {
+    if (!this.ctx || this.muted) return;
+    try {
+      const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+      o.type = type || 'sine'; o.frequency.value = freq; g.gain.setValueAtTime(vol || 0.12, this.ctx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + (dur || 0.12));
+      o.connect(g); g.connect(this.master); o.start(); o.stop(this.ctx.currentTime + (dur || 0.12) + 0.02);
+    } catch (e) {}
+  },
+  click() { this.blip(660, 0.06, 'square', 0.05); },
+  good() { this.blip(523, 0.1); setTimeout(() => this.blip(784, 0.16), 90); },
+  bad() { this.blip(160, 0.3, 'sawtooth', 0.12); },
+};
+
+// ---------------- upgrades ----------------
+const UPGRADES = [
+  { id: 'drive',   name: 'Ion Drive Mk II',    cost: 260, desc: '+35% thrust. Faster burns, tighter gravity wells.' },
+  { id: 'rcs',     name: 'Reaction Pack',      cost: 180, desc: '+60% RCS torque. Snappier turns & stabilizer.' },
+  { id: 'tank',    name: 'Auxiliary Tank',     cost: 200, desc: '+60 fuel capacity. Go farther between stations.' },
+  { id: 'hull',    name: 'Hull Plating',       cost: 240, desc: '+45 max hull, and repairs 30 hull on install.' },
+  { id: 'shield',  name: 'Heat Shield',        cost: 220, desc: 'Safer landings (higher speed & tilt limits), half heat damage.' },
+  { id: 'scanner', name: 'Long-Range Scanner', cost: 230, desc: 'Prediction horizon 50s → 95s. Precise mass readout.' },
+  { id: 'ap',      name: 'Autopilot Module',   cost: 320, desc: 'Press A (or AP): steers & burns with real thrusters to rendezvous with your target.' },
+];
+
+// ---------------- game state ----------------
+const DT = 0.02; // fixed sim step — used by BOTH live flight and prediction
+const G = {
+  screen: 'title', ui: 'play', sys: null, depth: 0, seedBase: 1,
+  simTime: 0, acc: 0, warpFactor: 1, warpHold: 0,
+  ship: null, camera: { x: 0, y: 0, scale: 6 },
+  camTargetScale: 6, manualZoomTimer: 0, desiredManualScale: 6,
+  keys: {}, touch: {}, power: 0, stabilizer: true, stabDelay: 0,
+  fuel: 100, hull: 100, money: 100, score: 0, missionsDone: 0, distFlown: 0,
+  upgrades: new Set(), landed: null, launchGrace: 0, autopilot: false, apThrottle: false,
+  objectives: [], target: null, pred: null, predTimer: 0, dominantId: null,
+  toasts: [], transit: null, emptyTimer: 0, droneCooldown: 0, hazardMsgT: 0,
+  showInset: localStorage.getItem('escapev_inset') !== '0',
+  best: parseInt(localStorage.getItem('escapev_best') || '0', 10) || 0,
+  lastAlertT: 0, stationBodyId: null, nextMainDelay: 0,
+};
+function shipProps() {
+  return {
+    thrust: G.upgrades.has('drive') ? 35 : 26,
+    torque: G.upgrades.has('rcs') ? 4.16 : 2.6,
+    fuelCap: G.upgrades.has('tank') ? 160 : 100,
+    maxHull: G.upgrades.has('hull') ? 145 : 100,
+    horizon: G.upgrades.has('scanner') ? 95 : 50,
+  };
+}
+
+// ---------------- orbital mechanics (analytic, deterministic) ----------------
+function ellipseState(a, e, T, M0, peri, t) {
+  const n = TAU / T;
+  let M = (M0 + n * t) % TAU; if (M < 0) M += TAU;
+  let E = M + e * Math.sin(M);
+  for (let i = 0; i < 5; i++) E -= (E - e * Math.sin(E) - M) / (1 - e * Math.cos(E));
+  const sq = Math.sqrt(1 - e * e);
+  const cp = Math.cos(peri), sp = Math.sin(peri);
+  const x0 = a * (Math.cos(E) - e), y0 = a * sq * Math.sin(E);
+  const dEdt = n / (1 - e * Math.cos(E));
+  const vx0 = -a * Math.sin(E) * dEdt, vy0 = a * sq * Math.cos(E) * dEdt;
+  return { x: x0 * cp - y0 * sp, y: x0 * sp + y0 * cp, vx: vx0 * cp - vy0 * sp, vy: vx0 * sp + vy0 * cp };
+}
+function bodyState(b, t) {
+  if (b.type === 'star' && b.binary) {
+    const n = TAU / b.period;
+    const ang = b.phase + n * t, R = b.sep / 2;
+    return { x: R * Math.cos(ang), y: R * Math.sin(ang), vx: -R * n * Math.sin(ang), vy: R * n * Math.cos(ang) };
+  }
+  if (b.type === 'star' || b.type === 'blackhole') return { x: 0, y: 0, vx: 0, vy: 0 };
+  if (b.parentId) {
+    const p = bodyState(sys.bodyById[b.parentId], t);
+    const o = ellipseState(b.a, b.e, b.period, b.M0, b.peri, t);
+    return { x: p.x + o.x, y: p.y + o.y, vx: p.vx + o.vx, vy: p.vy + o.vy };
+  }
+  if (b.type === 'asteroid') {
+    const n = TAU / b.period, ang = b.phase + n * t;
+    return { x: b.a * Math.cos(ang), y: b.a * Math.sin(ang), vx: -b.a * n * Math.sin(ang), vy: b.a * n * Math.cos(ang) };
+  }
+  return ellipseState(b.a, b.e, b.period, b.M0, b.peri, t);
+}
+function gravityAccel(x, y, t) {
+  let ax = 0, ay = 0;
+  for (const b of sys.bodies) {
+    if (!b.mu || b.type === 'asteroid') continue;
+    const s = bodyState(b, t);
+    const dx = s.x - x, dy = s.y - y, d2v = dx * dx + dy * dy + 1e-6, d = Math.sqrt(d2v);
+    const f = b.mu / (d2v * d);
+    ax += dx * f; ay += dy * f;
+  }
+  return { ax, ay };
+}
+function keplerPeriod(a, mu) { return TAU * Math.sqrt(Math.pow(a, 3) / mu); }
+
+// ---------------- universe generation ----------------
+let sys = null; // current system (global for bodyState closures)
+const COLOR_SOLID = ['#c98a5e', '#b8b0a4', '#7fa6c9', '#d9c27a', '#a87f6d', '#8fd0a8', '#c97e7e', '#9a8ac9'];
+function makeSystem(depth, seedBase, isStart) {
+  const rng = mulberry32((seedBase ^ (depth * 2654435761)) >>> 0);
+  const used = new Set();
+  const bodies = [];
+  let id = 0;
+  const starMu = 620000 + ((rng() * 160000) | 0) + depth * 4000;
+  const binary = !isStart && depth >= 2 && rng() < 0.26;
+  const blackhole = !isStart && depth >= 4 && rng() < 0.14;
+  let starName;
+  if (blackhole) {
+    bodies.push({ id: id++, name: genName(rng, used) + ' — Singularity', type: 'blackhole', r: 20, mu: 950000,
+      color: '#1a1030', landable: false, station: false, hazard: null, className: 'BLACK HOLE' });
+    starName = bodies[0].name;
+  } else if (binary) {
+    const sep = 260 + rng() * 60;
+    for (let i = 0; i < 2; i++) {
+      bodies.push({ id: id++, name: genName(rng, used), type: 'star', binary: true, sep, period: keplerPeriod(sep, 380000),
+        phase: i * Math.PI, r: 88 + rng() * 16, mu: 380000, color: i ? '#ffb35c' : '#ffe9a8',
+        landable: false, station: false, hazard: null, className: 'STAR' });
+    }
+    starName = bodies[0].name + ' / ' + bodies[1].name;
+  } else {
+    bodies.push({ id: id++, name: genName(rng, used), type: 'star', r: 125 + rng() * 30, mu: starMu,
+      color: ['#ffe9a8', '#ffd0a0', '#cfe4ff'][ (rng() * 3) | 0 ], landable: false, station: false, hazard: null, className: 'STAR' });
+    starName = bodies[0].name;
+  }
+  const totalMu = blackhole ? 950000 : binary ? 760000 : starMu;
+  const scaleF = Math.min(1.45, 1 + depth * 0.055);
+  let a = (isStart ? 1250 : 1000 + rng() * 200) * scaleF;
+  const nPlanets = isStart ? 3 : clamp(3 + ((depth / 2) | 0), 3, 5);
+  let stationCount = 0;
+  const planets = [];
+  for (let i = 0; i < nPlanets; i++) {
+    let r, mu, kind, hazard = null, landable = true, station = false;
+    if (isStart && i === 0) { r = 48; mu = 3300; kind = 'habitable'; station = true; }
+    else if (isStart && i === 1) { r = 42; mu = 2800; kind = 'desert'; station = true; }
+    else if (isStart && i === 2) { r = 80; mu = 9000; kind = 'gas giant'; landable = false; }
+    else {
+      const roll = rng();
+      if (a > 2200 * scaleF && roll < 0.30) { r = 72 + rng() * 24; mu = 8000 + rng() * 3000; kind = 'gas giant'; landable = false; }
+      else {
+        r = 34 + rng() * 30;
+        mu = 1500 + (r - 34) * 85 + rng() * 400;
+        if (depth >= 1 && roll < 0.16) { kind = 'lava'; hazard = 'heat'; }
+        else if (depth >= 2 && roll < 0.26) { kind = 'toxic'; hazard = 'radiation'; }
+        else if (roll < 0.45) kind = 'habitable';
+        else if (roll < 0.65) kind = 'desert';
+        else if (roll < 0.85) kind = 'ice';
+        else kind = 'rocky';
+        station = (kind === 'habitable' || kind === 'desert' || kind === 'ice') && rng() < 0.55;
+      }
+    }
+    if (station) stationCount++;
+    const b = { id: id++, name: genName(rng, used), type: 'planet', r, mu, a, e: isStart ? 0.06 + rng() * 0.05 : 0.04 + rng() * Math.min(0.32, 0.1 + depth * 0.045),
+      period: keplerPeriod(a, totalMu), M0: rng() * TAU, peri: rng() * TAU,
+      color: COLOR_SOLID[(rng() * COLOR_SOLID.length) | 0], kind, hazard, landable, station, className: kind.toUpperCase(), ring: !landable && rng() < 0.5 };
+    bodies.push(b); planets.push(b);
+    // moons
+    const moonChance = isStart ? (i === 0 ? 1 : 0) : (depth >= 1 ? 0.62 : 0.4);
+    if (rng() < moonChance && landable) {
+      const nm = rng() < 0.35 ? 2 : 1;
+      for (let m = 0; m < nm; m++) {
+        const mr = 11 + rng() * 12, mma = r + 52 + m * 46 + rng() * 18;
+        bodies.push({ id: id++, name: genName(rng, used), type: 'moon', parentId: b.id, r: mr,
+          mu: 120 + (mr - 11) * 24, a: mma, e: rng() * 0.12, period: keplerPeriod(mma, b.mu),
+          M0: rng() * TAU, peri: rng() * TAU, color: ['#9aa4ae', '#c2b49a', '#8fa8bd'][(rng() * 3) | 0],
+          kind: 'moon', hazard: null, landable: true, station: false, className: 'MOON' });
+      }
+    }
+    a *= 1.42 + rng() * 0.14;
+  }
+  if (stationCount === 0 && !isStart) {
+    const cand = planets.find(p => p.landable);
+    if (cand) { cand.station = true; stationCount = 1; }
+  }
+  // asteroid belt between first and second planet
+  let asteroids = [];
+  if (!isStart && depth >= 1) {
+    const beltA = planets[0].a * 1.6;
+    const nAst = 10 + depth * 3;
+    for (let i = 0; i < nAst; i++) {
+      const ba = { id: id++, name: 'Rock ' + (i + 1), type: 'asteroid', r: 2 + rng() * 3.5, mu: 0,
+        a: beltA * (0.92 + rng() * 0.16), period: keplerPeriod(beltA, totalMu) * (0.9 + rng() * 0.2),
+        phase: rng() * TAU, color: '#8a7f72', kind: 'asteroid', hazard: null, landable: false, station: false, className: 'ASTEROID' };
+      bodies.push(ba); asteroids.push(ba);
+    }
+  }
+  const extent = Math.max(...planets.map(p => p.a * (1 + p.e))) + 320;
+  const nGates = isStart ? 1 : (rng() < 0.5 ? 2 : 1);
+  const gates = [];
+  for (let i = 0; i < nGates; i++) {
+    const ang = rng() * TAU, gd = extent + 170 + rng() * 80;
+    gates.push({ x: Math.cos(ang) * gd, y: Math.sin(ang) * gd, r: 26 });
+  }
+  return {
+    depth, name: isStart ? 'Verdant Reach System' : (starName + ' System'),
+    bodies, planets, asteroids, gates, extent, totalMu, binary, blackhole,
+    bodyById: Object.fromEntries(bodies.map(b => [b.id, b])), beacon: null,
+  };
+}
+
+// ---------------- missions ----------------
+let missionSeq = 0;
+function focusPosition(f) {
+  if (!f) return null;
+  if (f.kind === 'body') { const s = bodyState(sys.bodyById[f.id], G.simTime); return { x: s.x, y: s.y, vx: s.vx, vy: s.vy }; }
+  if (f.kind === 'gate') { const g = sys.gates[f.index]; return { x: g.x, y: g.y, vx: 0, vy: 0 }; }
+  if (f.kind === 'asteroid') { const s = bodyState(sys.bodyById[f.id], G.simTime); return { x: s.x, y: s.y, vx: s.vx, vy: s.vy }; }
+  if (f.kind === 'beacon' && sys.beacon) {
+    const b = sys.beacon, ang = b.phase + TAU * G.simTime / 42;
+    return { x: b.x + Math.cos(ang) * 26, y: b.y + Math.sin(ang) * 26, vx: -Math.sin(ang) * (TAU * 26 / 42), vy: Math.cos(ang) * (TAU * 26 / 42) };
+  }
+  return null;
+}
+function focusName(f) {
+  if (!f) return '?';
+  if (f.kind === 'body' || f.kind === 'asteroid') { const b = sys.bodyById[f.id]; return b ? b.name : '?'; }
+  if (f.kind === 'gate') return 'Jump Gate ' + (f.index + 1);
+  if (f.kind === 'beacon') return 'Distress Beacon';
+  return '?';
+}
+function distToFocus(f) { const p = focusPosition(f); return p ? Math.hypot(p.x - G.ship.x, p.y - G.ship.y) : 99999; }
+function rewardFor(type, f) {
+  const d = Math.max(200, distToFocus(f));
+  const base = { survey: 90, delivery: 130, flyby: 110, collect: 100, rescue: 140, gate: 180 }[type] || 100;
+  let risk = 1;
+  if (f.kind === 'body') { const b = sys.bodyById[f.id]; if (b && b.hazard) risk = 1.55; }
+  if (type === 'flyby') risk *= 1.35;
+  return Math.round(base * (0.6 + d / 2200) * (1 + 0.32 * G.depth) * risk / 5) * 5;
+}
+function makeMission(type, kind) {
+  missionSeq++;
+  let f = null, title = '', desc = '';
+  const pick = arr => arr[(Math.random() * arr.length) | 0];
+  if (type === 'survey') {
+    const moons = sys.bodies.filter(b => b.type === 'moon');
+    const pool = moons.length ? moons : sys.planets;
+    const b = pick(pool); f = { kind: 'body', id: b.id };
+    title = 'Survey ' + b.name; desc = 'Stay within 2.2 radii for 3 seconds.';
+  } else if (type === 'delivery') {
+    const st = sys.bodies.filter(b => b.station);
+    if (!st.length) return makeMission('gate', kind);
+    const b = pick(st); f = { kind: 'body', id: b.id };
+    title = 'Deliver cargo to ' + b.name; desc = 'Land on the station planet.';
+  } else if (type === 'flyby') {
+    const pool = sys.planets.filter(p => p.r >= 40);
+    const b = pick(pool.length ? pool : sys.planets); f = { kind: 'body', id: b.id };
+    title = 'Close flyby of ' + b.name; desc = 'Pass within 1.9 radii. Don’t land, don’t crash.';
+  } else if (type === 'collect') {
+    const ast = sys.asteroids;
+    if (!ast.length) return makeMission('survey', kind);
+    const b = pick(ast); f = { kind: 'asteroid', id: b.id };
+    title = 'Sample asteroid'; desc = 'Get within 14 km and match speed under 14 km/s.';
+  } else if (type === 'rescue') {
+    sys.beacon = { x: (Math.random() - 0.5) * sys.extent * 1.1, y: (Math.random() - 0.5) * sys.extent * 1.1, phase: Math.random() * TAU };
+    f = { kind: 'beacon' }; title = 'Rescue the beacon crew'; desc = 'Rendezvous within 18 km, relative speed under 12.';
+  } else { // gate
+    f = { kind: 'gate', index: 0 }; title = 'Jump to the next system'; desc = 'Fly through Jump Gate 1. Deeper systems pay more — and bite harder.';
+  }
+  const m = { id: missionSeq, type, kind, focus: f, title, desc, reward: 0, progress: 0 };
+  m.reward = rewardFor(type, f);
+  return m;
+}
+function setTargetToMission(m) { G.target = { source: 'mission', missionId: m.id }; toast('▶ Target: ' + m.title, 'info'); }
+function generateMain(first) {
+  let type = first ? 'survey' : ['delivery', 'gate', 'flyby', 'collect', 'rescue', 'survey'][(Math.random() * 6) | 0];
+  if (first && sys.bodies.some(b => b.type === 'moon')) {
+    const homeMoon = sys.bodies.find(b => b.parentId !== undefined && b.parentId === sys.planets[0].id);
+    if (homeMoon) { const m = makeMission('survey', 'main'); m.focus = { kind: 'body', id: homeMoon.id }; m.reward = rewardFor('survey', m.focus); G.objectives = [m]; setTargetToMission(m); return; }
+  }
+  const m = makeMission(type, 'main');
+  G.objectives = G.objectives.filter(o => o.kind !== 'main');
+  G.objectives.unshift(m);
+  if (!G.target || G.target.source !== 'mission' || !G.objectives.some(o => o.id === G.target.missionId)) setTargetToMission(m);
+}
+function generateSides() {
+  const types = ['survey', 'flyby', 'collect', 'rescue'];
+  for (let i = 0; i < 2; i++) {
+    try { const m = makeMission(types[(Math.random() * types.length) | 0], 'side'); G.objectives.push(m); } catch (e) {}
+  }
+}
+function currentTargetFocus() {
+  if (!G.target) return null;
+  if (G.target.source === 'mission') { const m = G.objectives.find(o => o.id === G.target.missionId); return m ? m.focus : null; }
+  return G.target.focus;
+}
+
+// ---------------- ship physics & controls ----------------
+function engineHeld() { return !!(G.keys[' '] || G.touch.engine || (G.autopilot && G.apThrottle)); }
+function turnInput() {
+  if (G.keys['ArrowLeft'] || G.touch.left) return -1;
+  if (G.keys['ArrowRight'] || G.touch.right) return 1;
+  return 0;
+}
+function updateShipControls(dt) {
+  const sh = G.ship, p = shipProps();
+  // engine spool: power builds up while held, falls when released
+  const wantEngine = engineHeld() && G.fuel > 0;
+  if (G.landed) {
+    if (wantEngine) { G.power = Math.min(1, G.power + dt / 0.35); }
+    else G.power = Math.max(0, G.power - dt / 0.18);
+    if (G.power * p.thrust > 0 && wantEngine && G.power > 0.35) {
+      const b = bodyState(sys.bodyById[G.landed.bodyId], G.simTime);
+      const ux = sh.x - b.x, uy = sh.y - b.y, ul = Math.hypot(ux, uy) || 1;
+      G.landed = null; G.launchGrace = 1.0; G.power = Math.max(G.power, 0.45);
+      sh.vx = b.vx + (ux / ul) * 2.5; sh.vy = b.vy + (uy / ul) * 2.5;
+      toast('🚀 Launch! Point the nose and steer.', 'info'); AudioSys.blip(220, 0.25, 'sawtooth', 0.08);
+    }
+    if (G.fuel > 0 && wantEngine) G.fuel = Math.max(0, G.fuel - dt * 2.6 * G.power);
+    sh.omega = 0; return;
+  }
+  if (wantEngine) G.power = Math.min(1, G.power + dt / 0.35);
+  else G.power = Math.max(0, G.power - dt / 0.18);
+  // steering
+  const speed = Math.hypot(sh.vx, sh.vy);
+  let desiredOmega = null;
+  if (G.autopilot && !turnInput() && !(G.keys['ArrowUp'] || G.touch.up || G.keys['ArrowDown'] || G.touch.down)) {
+    const f = currentTargetFocus(), fp = focusPosition(f);
+    if (fp) {
+      const dx = fp.x - sh.x, dy = fp.y - sh.y, d = Math.hypot(dx, dy) || 1;
+      const desSpeed = clamp(d * 0.18, 6, 26);
+      const dvx = dx / d * desSpeed + (fp.vx || 0), dvy = dy / d * desSpeed + (fp.vy || 0);
+      const bx = dvx - sh.vx, by = dvy - sh.vy, bl = Math.hypot(bx, by);
+      G.apThrottle = bl > 1.6;
+      if (bl > 2) desiredOmega = clamp(normAng(Math.atan2(by, bx) - sh.heading) * 4.5, -2.8, 2.8);
+    }
+  } else if (G.keys['ArrowUp'] || G.touch.up) {
+    if (speed > 0.8) { const want = Math.atan2(sh.vy, sh.vx); desiredOmega = clamp(normAng(want - sh.heading) * 4.5, -2.8, 2.8); }
+  } else if (G.keys['ArrowDown'] || G.touch.down) {
+    if (speed > 0.8) { const want = Math.atan2(sh.vy, sh.vx) + Math.PI; desiredOmega = clamp(normAng(want - sh.heading) * 4.5, -2.8, 2.8); }
+  } else {
+    const ti = turnInput();
+    if (ti !== 0) { sh.omega = clamp(sh.omega + ti * p.torque * dt, -3.6, 3.6); G.stabDelay = 0; }
+    else if (G.stabilizer) {
+      G.stabDelay += dt;
+      if (G.stabDelay > 0.25 && Math.abs(sh.omega) > 0) {
+        const maxStep = p.torque * 1.4 * dt;
+        sh.omega = Math.abs(sh.omega) <= maxStep ? 0 : sh.omega - Math.sign(sh.omega) * maxStep;
+      }
+    }
+  }
+  if (desiredOmega !== null) {
+    const d = clamp(desiredOmega - sh.omega, -p.torque * dt, p.torque * dt);
+    sh.omega += d; G.stabDelay = 0;
+    if (Math.abs(normAng((G.keys['ArrowUp'] || G.touch.up ? Math.atan2(sh.vy, sh.vx) : Math.atan2(sh.vy, sh.vx) + Math.PI) - sh.heading)) < 0.06 && Math.abs(sh.omega) < 0.15) sh.omega = 0;
+  }
+  sh.heading += sh.omega * dt;
+  // thrust & fuel. Above ~55 km/s the drive fades (handling limit of this
+  // scale): fast is good, leaving the system by accident in one hold is not.
+  if (wantEngine && G.power > 0) {
+    const fade = clamp(1 - Math.max(0, speed - 55) / 45, 0.25, 1);
+    const a = p.thrust * G.power * fade;
+    sh.vx += Math.cos(sh.heading) * a * dt; sh.vy += Math.sin(sh.heading) * a * dt;
+    G.fuel = Math.max(0, G.fuel - dt * 2.6 * G.power);
+    G.distFlown += Math.hypot(Math.cos(sh.heading), Math.sin(sh.heading)) * a * dt;
+  }
+}
+function stepShip(dt) {
+  const sh = G.ship;
+  updateShipControls(dt); // handles landed spool/launch first, then flight controls
+  if (G.landed) { // still on the ground: ride the moving body exactly
+    const b = bodyState(sys.bodyById[G.landed.bodyId], G.simTime);
+    sh.x = b.x + G.landed.dx; sh.y = b.y + G.landed.dy;
+    sh.vx = b.vx; sh.vy = b.vy; sh.omega = 0; return;
+  }
+  const a1 = gravityAccel(sh.x, sh.y, G.simTime);
+  sh.vx += a1.ax * dt / 2; sh.vy += a1.ay * dt / 2;
+  sh.x += sh.vx * dt; sh.y += sh.vy * dt;
+  G.distFlown += Math.hypot(sh.vx, sh.vy) * dt * 0.5;
+  const a2 = gravityAccel(sh.x, sh.y, G.simTime + dt);
+  sh.vx += a2.ax * dt / 2; sh.vy += a2.ay * dt / 2;
+}
+function radialRel(bodyId) {
+  const b = bodyState(sys.bodyById[bodyId], G.simTime), sh = G.ship;
+  const dx = sh.x - b.x, dy = sh.y - b.y, d = Math.hypot(dx, dy) || 1;
+  return { b, d, radialVel: ((sh.vx - b.vx) * dx + (sh.vy - b.vy) * dy) / d, relSpeed: Math.hypot(sh.vx - b.vx, sh.vy - b.vy), ux: dx / d, uy: dy / d };
+}
+function landingOutcome(r, body) {
+  const shield = G.upgrades.has('shield');
+  const safeV = shield ? 9.5 : 7, fatalV = shield ? 16 : 14;
+  const tiltDeg = Math.abs(normAng(G.ship.heading - Math.atan2(r.uy, r.ux))) * 180 / Math.PI;
+  if (!body.landable) return 'fatal';
+  if (r.relSpeed > fatalV || (r.relSpeed > 11 && tiltDeg > 60)) return 'fatal';
+  if (r.relSpeed <= safeV && tiltDeg <= 38 && r.d - body.r < 3) return 'safe';
+  // risky but survivable — damage grows with excess speed / tilt
+  G.hull -= clamp((r.relSpeed - safeV) * 2.4 + Math.max(0, tiltDeg - 38) * 0.22 + (body.hazard === 'heat' ? 3 : 0), 4, 34);
+  return 'risky';
+}
+function checkCollisions() {
+  const sh = G.ship;
+  if (!G.landed) {
+    for (const b of sys.bodies) {
+      if (b.type === 'asteroid') {
+        const r = radialRel(b.id);
+        if (r.d < b.r + 1.6 && r.radialVel < 0) {
+          const dmg = clamp(r.relSpeed * 2.2 - 10, 4, 45);
+          G.hull -= dmg; AudioSys.bad(); toast('💥 Debris strike! Hull −' + Math.round(dmg), 'bad');
+          sh.vx = r.b.vx - (sh.vx - r.b.vx) * 0.35; sh.vy = r.b.vy - (sh.vy - r.b.vy) * 0.35;
+          if (G.hull <= 0) return gameOver('Destroyed by debris at ' + Math.round(r.relSpeed) + ' km/s.');
+        }
+        continue;
+      }
+      const r = radialRel(b.id);
+      if (r.d < b.r + 1.6 && r.radialVel < 0 && !(G.launchGrace > 0 && G.landedBodyId === b.id)) {
+        const outcome = landingOutcome(r, b);
+        if (outcome === 'fatal') return gameOver('Impact with ' + b.name + ' at ' + Math.round(r.relSpeed) + ' km/s — hull destroyed.');
+        if (b.type === 'blackhole' || b.type === 'star') return gameOver('Lost to ' + b.name + '.');
+        G.landed = { bodyId: b.id, dx: sh.x - r.b.x, dy: sh.y - r.b.y }; G.landedBodyId = b.id; G.power = 0; G.autopilot = false;
+        if (outcome === 'safe') { toast('🛬 Clean touchdown on ' + b.name + '. Press ENTER for services.', 'good'); AudioSys.good(); }
+        else { toast('⚠ Rough landing on ' + b.name + ' — hull damaged!', 'bad'); AudioSys.bad(); if (G.hull <= 0) return gameOver('Hull broken in a rough landing on ' + b.name + '.'); }
+        return;
+      }
+    }
+    for (const gi of sys.gates.keys()) {
+      const g = sys.gates[gi];
+      if (dist2(sh.x, sh.y, g.x, g.y) < g.r * g.r) { jumpThroughGate(gi); return; }
+    }
+  }
+  G.launchGrace = Math.max(0, G.launchGrace - DT);
+}
+function advanceSim(frameDt) {
+  // warp tiers while held: ×2 immediately, ×4 after 1.5s, ×10 after 3.5s
+  if (G.keys['w'] || G.touch.warp) { G.warpHold += frameDt; G.warpFactor = G.warpHold > 3.5 ? 10 : G.warpHold > 1.5 ? 4 : 2; }
+  else { G.warpHold = 0; G.warpFactor = 1; }
+  if (G.transit) {
+    G.transit.t -= frameDt;
+    if (G.transit.t <= 0) finishJump();
+    return;
+  }
+  G.acc += Math.min(frameDt, 0.05) * G.warpFactor;
+  let steps = 0;
+  while (G.acc >= DT && steps < 4000 && G.screen === 'playing' && !G.transit) {
+    stepShip(DT); G.simTime += DT; // step integrates over [simTime, simTime+DT] using gravity at both ends
+    G.acc -= DT; steps++;
+    checkCollisions();
+    if (G.screen !== 'playing' || G.transit) break;
+  }
+  if (steps >= 4000) G.acc = 0;
+}
+function jumpThroughGate(index) {
+  const expedition = G.objectives.find(o => o.type === 'gate');
+  G.transit = { t: 1.4, nextDepth: G.depth + 1 };
+  toast('🌀 Jumping through Jump Gate ' + (index + 1) + '…', 'info');
+  if (expedition) completeMission(expedition);
+  AudioSys.blip(120, 0.5, 'sawtooth', 0.1);
+}
+function finishJump() {
+  G.depth = G.transit.nextDepth; G.transit = null;
+  sys = makeSystem(G.depth, G.seedBase, false);
+  const ang = Math.random() * TAU;
+  let px = Math.cos(ang) * 620, py = Math.sin(ang) * 620;
+  for (let tries = 0; tries < 24; tries++) {
+    const a2 = ang + tries * 0.62;
+    px = Math.cos(a2) * 620; py = Math.sin(a2) * 620;
+    if (sys.bodies.every(b => { const s = bodyState(b, G.simTime); return dist2(px, py, s.x, s.y) > (b.r + 160) ** 2; })) break;
+  }
+  G.ship.x = px; G.ship.y = py;
+  const ca = Math.atan2(-G.ship.y, -G.ship.x);
+  G.ship.vx = Math.cos(ca) * 12; G.ship.vy = Math.sin(ca) * 12;
+  G.ship.heading = ca; G.ship.omega = 0; G.landed = null; G.power = 0; G.fuel = Math.max(G.fuel, 8);
+  G.objectives = []; sys.beacon = null;
+  generateMain(false); generateSides();
+  toast('★ ' + sys.name + ' — depth ' + G.depth + '. The dark gets deeper.', 'good');
+}
+
+// ---------------- prediction (exact replica of live stepping) ----------------
+function predict() {
+  if (!G.ship || G.landed || G.screen !== 'playing') { G.pred = null; return; }
+  const p = shipProps();
+  const st = { x: G.ship.x, y: G.ship.y, vx: G.ship.vx, vy: G.ship.vy };
+  let t = G.simTime;
+  const points = [{ x: st.x, y: st.y, time: 0 }];
+  let impact = null, escaped = false;
+  const steps = Math.round(p.horizon / DT);
+  for (let i = 1; i <= steps; i++) {
+    const a1 = gravityAccel(st.x, st.y, t);
+    st.vx += a1.ax * DT / 2; st.vy += a1.ay * DT / 2;
+    st.x += st.vx * DT; st.y += st.vy * DT;
+    const a2 = gravityAccel(st.x, st.y, t + DT);
+    st.vx += a2.ax * DT / 2; st.vy += a2.ay * DT / 2; t += DT;
+    let hit = null;
+    for (const b of sys.bodies) {
+      if (b.type === 'asteroid') continue;
+      const s = bodyState(b, t), dx = st.x - s.x, dy = st.y - s.y, d = Math.hypot(dx, dy);
+      if (d < b.r + 1.6) {
+        const rv = ((st.vx - s.vx) * dx + (st.vy - s.vy) * dy) / (d || 1);
+        if (rv < 0) { hit = { bodyId: b.id, eta: i * DT, speed: Math.hypot(st.vx - s.vx, st.vy - s.vy), x: st.x, y: st.y }; break; }
+      }
+    }
+    if (hit) { impact = hit; points.push({ x: st.x, y: st.y, time: i * DT }); break; }
+    if (Math.hypot(st.x, st.y) > sys.extent * 1.4) { escaped = true; points.push({ x: st.x, y: st.y, time: i * DT }); break; }
+    if (i % 12 === 0) points.push({ x: st.x, y: st.y, time: i * DT });
+  }
+  // closest approach to current target focus and dominant body
+  const f = currentTargetFocus();
+  let bestTgt = null;
+  if (f) { for (const pt of points) { const fp = focusPosition(f); const d = Math.hypot(pt.x - fp.x, pt.y - fp.y); if (!bestTgt || d < bestTgt.dist) bestTgt = { dist: d, time: pt.time }; } }
+  let bestDom = null;
+  if (G.dominantId !== null && sys.bodyById[G.dominantId]) {
+    for (const pt of points) { const bs = bodyState(sys.bodyById[G.dominantId], G.simTime + pt.time); const d = Math.hypot(pt.x - bs.x, pt.y - bs.y); if (!bestDom || d < bestDom.dist) bestDom = { dist: d, time: pt.time }; }
+  }
+  G.pred = { points, impact, escaped, bestTgt, bestDom };
+}
+
+// ---------------- missions / run flow ----------------
+function toast(text, kind) { G.toasts.push({ text, kind: kind || 'info', ttl: 5 }); if (G.toasts.length > 4) G.toasts.shift(); }
+function completeMission(m) {
+  if (!G.objectives.includes(m)) return;
+  G.objectives = G.objectives.filter(o => o !== m);
+  G.money += m.reward; G.score += m.reward; G.missionsDone++;
+  if (G.score > G.best) { G.best = G.score; localStorage.setItem('escapev_best', String(G.best)); }
+  toast('✔ Mission complete: ' + m.title + '  +' + m.reward + ' cr', 'good'); AudioSys.good();
+  if (m.kind === 'main') {
+    if (G.target && G.target.source === 'mission' && G.target.missionId === m.id) { generateMain(false); }
+    else generateMain(false);
+  } else if (G.target && G.target.source === 'mission' && G.target.missionId === m.id) {
+    const main = G.objectives.find(o => o.kind === 'main'); if (main) setTargetToMission(main);
+  }
+}
+function checkMissions(fdt) {
+  if (!G.ship) return;
+  for (const m of [...G.objectives]) {
+    const fp = focusPosition(m.focus); if (!fp) continue;
+    if (m.type === 'delivery' && G.landed && sys.bodyById[G.landed.bodyId] && m.focus.kind === 'body' && m.focus.id === G.landed.bodyId) { completeMission(m); continue; }
+    const d = Math.hypot(G.ship.x - fp.x, G.ship.y - fp.y);
+    if (m.type === 'survey') {
+      const b = sys.bodyById[m.focus.id];
+      if (b && d < b.r * 2.2) { m.progress += fdt; if (m.progress >= 3) completeMission(m); }
+      else m.progress = Math.max(0, m.progress - fdt * 2);
+    } else if (m.type === 'flyby') {
+      const b = sys.bodyById[m.focus.id];
+      if (b && d < b.r * 1.9 && !G.landed) completeMission(m);
+    } else if (m.type === 'collect') {
+      const b = sys.bodyById[m.focus.id];
+      if (b && d < 14 && Math.hypot(G.ship.vx - fp.vx, G.ship.vy - fp.vy) < 14) { completeMission(m); sys.asteroids = sys.asteroids.filter(x => x !== b); sys.bodies = sys.bodies.filter(x => x !== b); }
+    } else if (m.type === 'rescue') {
+      if (d < 18 && Math.hypot(G.ship.vx - fp.vx, G.ship.vy - fp.vy) < 12) { m.progress += fdt; if (m.progress >= 2) { completeMission(m); sys.beacon = null; } }
+      else m.progress = 0;
+    }
+  }
+}
+function dominantBody() {
+  let best = null, bestStr = -1;
+  for (const b of sys.bodies) {
+    if (!b.mu || b.type === 'asteroid') continue;
+    const s = bodyState(b, G.simTime), d = Math.max(10, Math.hypot(G.ship.x - s.x, G.ship.y - s.y));
+    const str = b.mu / (d * d);
+    if (str > bestStr) { bestStr = str; best = { body: b, state: s, dist: d }; }
+  }
+  return best;
+}
+function gameOver(reason) {
+  if (G.screen !== 'playing') return;
+  G.screen = 'gameover'; AudioSys.bad();
+  document.getElementById('goReason').textContent = reason;
+  document.getElementById('goScore').textContent = fmt(G.score);
+  document.getElementById('goBest').textContent = fmt(Math.max(G.best, G.score));
+  document.getElementById('goMissions').textContent = G.missionsDone;
+  document.getElementById('goDepth').textContent = G.depth;
+  document.getElementById('goDist').textContent = fmt(G.distFlown) + ' km';
+  showOverlay('gameOverScreen');
+}
+function startRun() {
+  AudioSys.init();
+  G.seedBase = (Date.now() % 2147483647) ^ 0x9e3779b9;
+  sys = makeSystem(0, G.seedBase, true);
+  G.depth = 0; G.simTime = 0; G.acc = 0; G.warpFactor = 1; G.warpHold = 0;
+  G.ship = { x: 0, y: 0, vx: 0, vy: 0, heading: -Math.PI / 2, omega: 0 };
+  const home = sys.planets[0], hs = bodyState(home, 0);
+  G.ship.x = hs.x; G.ship.y = hs.y + home.r + 1.8; G.ship.heading = Math.PI / 2; // nose up (away from surface)
+  G.landed = { bodyId: home.id, dx: 0, dy: home.r + 1.8 };
+  G.landedBodyId = home.id;
+  G.power = 0; G.stabilizer = true; G.fuel = 100; G.hull = 100; G.money = 100; G.score = 0;
+  G.missionsDone = 0; G.distFlown = 0; G.upgrades.clear(); G.autopilot = false;
+  G.objectives = []; G.toasts = []; G.pred = null; G.transit = null; G.emptyTimer = 0; G.droneCooldown = 0;
+  generateMain(true); generateSides();
+  toast('Welcome to ' + home.name + '. Hold SPACE to launch straight up.', 'info');
+  setTimeout(() => { if (G.screen === 'playing') toast('Follow the cyan line. It shows exactly where you will go if you do nothing.', 'info'); }, 4200);
+  G.screen = 'playing'; G.ui = 'play';
+  hideAllOverlays();
+  document.getElementById('titleBest').textContent = fmt(G.best);
+}
+function showOverlay(id) {
+  hideAllOverlays();
+  const el = document.getElementById(id); if (el) el.classList.remove('hidden');
+  G.ui = id === 'pauseMenu' ? 'pause' : id === 'mapOverlay' ? 'map' : id === 'stationOverlay' ? 'station' : 'gameover';
+}
+function hideAllOverlays() { document.querySelectorAll('.overlay').forEach(o => o.classList.add('hidden')); G.ui = 'play'; }
+
+// ---------------- input ----------------
+const KEYMAP = { ArrowLeft: 1, ArrowRight: 1, ArrowUp: 1, ArrowDown: 1, ' ': 1, Tab: 1 };
+window.addEventListener('keydown', e => {
+  if (KEYMAP[e.key] || ['-', '=', 'w', 'W', 'v', 'V'].includes(e.key)) e.preventDefault();
+  AudioSys.init();
+  G.keys[e.key] = true;
+  if (e.repeat) return;
+  if (e.key === 'Escape' && G.screen === 'playing') {
+    if (G.ui === 'play') pauseGame();
+    else if (G.ui === 'pause') resumeGame();
+    else if (G.ui === 'map') closeMap();
+    else if (G.ui === 'station') closeStation();
+    return;
+  }
+  if (G.screen !== 'playing' || G.ui !== 'play') return;
+  if (e.key === 's' || e.key === 'S') { G.stabilizer = !G.stabilizer; toast('Stabilizer ' + (G.stabilizer ? 'ON' : 'OFF'), 'info'); AudioSys.click(); }
+  else if (e.key === 'a' || e.key === 'A') toggleAutopilot();
+  else if (e.key === 'Tab') cycleMissions();
+  else if (e.key === 't' || e.key === 'T') openMap();
+  else if (e.key === 'Enter' && G.landed) openStation();
+  else if (e.key === '-' || e.key === '=') { if (G.manualZoomTimer <= 0) G.desiredManualScale = G.camera.scale; G.manualZoomTimer = 6; }
+});
+window.addEventListener('keyup', e => { G.keys[e.key] = false; });
+function cycleMissions() {
+  const act = G.objectives.filter(o => o.kind === 'main' || o.kind === 'side');
+  if (!act.length) return;
+  const idx = act.findIndex(o => G.target && G.target.source === 'mission' && G.target.missionId === o.id);
+  setTargetToMission(act[(idx + 1) % act.length]);
+}
+function toggleAutopilot() {
+  if (!G.upgrades.has('ap')) { toast('No Autopilot Module — buy one at a station.', 'info'); return; }
+  G.autopilot = !G.autopilot; G.apThrottle = false;
+  toast('Autopilot ' + (G.autopilot ? 'ENGAGED' : 'OFF') + ' — it flies with real RCS & engine.', 'info');
+}
+function pauseGame() { showOverlay('pauseMenu'); AudioSys.engine(0); }
+function resumeGame() { hideAllOverlays(); G.ui = 'play'; }
+function openMap() {
+  if (G.screen !== 'playing') return;
+  const el = document.getElementById('mapSystemName'); el.textContent = sys.name + ' · depth ' + G.depth;
+  const mm = document.getElementById('mapMissions'); mm.innerHTML = '';
+  for (const m of G.objectives) {
+    const row = document.createElement('button'); row.className = 'maprow';
+    const cur = G.target && G.target.source === 'mission' && G.target.missionId === m.id;
+    row.innerHTML = '<span class="tag">' + m.kind.toUpperCase() + '</span><span class="grow">' + m.title +
+      '<small>' + m.desc + '</small></span><span style="color:#ffd166">' + fmt(m.reward) + ' cr</span><span>' + fmt(distToFocus(m.focus)) + ' km</span>';
+    if (cur) row.style.borderColor = '#7ef0ff';
+    row.onclick = () => { setTargetToMission(m); AudioSys.click(); closeMap(); };
+    mm.appendChild(row);
+  }
+  const mp = document.getElementById('mapPlaces'); mp.innerHTML = '';
+  for (const b of sys.bodies) {
+    if (b.type === 'asteroid') continue;
+    const offers = [];
+    if (b.station) offers.push('STATION · upgrades');
+    else if (b.landable) offers.push('landable · services');
+    if (b.hazard === 'heat') offers.push('⚠ heat hazard');
+    if (b.hazard === 'radiation') offers.push('⚠ radiation');
+    if (!b.landable && b.type !== 'star' && b.type !== 'blackhole') offers.push('no landing');
+    const row = document.createElement('button'); row.className = 'maprow';
+    row.innerHTML = '<span class="tag">' + b.className + '</span><span class="grow">' + b.name +
+      '<small>' + (offers.join(' · ') || massText(b)) + ' — μ ' + fmt(Math.round(b.mu || 0)) + '</small></span><span>' + fmt(Math.hypot(G.ship.x - bodyState(b, G.simTime).x, G.ship.y - bodyState(b, G.simTime).y)) + ' km</span>';
+    row.onclick = () => { G.target = { source: 'free', focus: { kind: 'body', id: b.id } }; toast('▶ Target: ' + b.name, 'info'); AudioSys.click(); closeMap(); };
+    mp.appendChild(row);
+  }
+  for (const [i, g] of sys.gates.entries()) {
+    const row = document.createElement('button'); row.className = 'maprow';
+    row.innerHTML = '<span class="tag">GATE</span><span class="grow">Jump Gate ' + (i + 1) +
+      '<small>Next system — deeper, richer, riskier</small></span><span>' + fmt(Math.hypot(G.ship.x - g.x, G.ship.y - g.y)) + ' km</span>';
+    row.onclick = () => { G.target = { source: 'free', focus: { kind: 'gate', index: i } }; AudioSys.click(); closeMap(); };
+    mp.appendChild(row);
+  }
+  showOverlay('mapOverlay');
+}
+function closeMap() { hideAllOverlays(); G.ui = 'play'; }
+const FLAVOR = [
+  '“The gate crew says the next system is richer. They also say it bites.”',
+  '“Fuel’s cheap here. Out there, everything is expensive. Everything.”',
+  '“Nice flying out there, pilot. The moons don’t forgive sloppy burns.”',
+  '“We charted a black hole last week. It charts back.”',
+];
+function openStation() {
+  if (!G.landed) return;
+  const b = sys.bodyById[G.landed.bodyId]; if (!b) return;
+  G.stationBodyId = b.id;
+  document.getElementById('stName').textContent = '◉ ' + b.name.toUpperCase();
+  document.getElementById('stFlavor').textContent = FLAVOR[(Math.random() * FLAVOR.length) | 0];
+  refreshStation(); showOverlay('stationOverlay');
+}
+function closeStation() { hideAllOverlays(); G.ui = 'play'; }
+function refreshStation() {
+  const b = sys.bodyById[G.stationBodyId]; if (!b) return;
+  const p = shipProps();
+  document.getElementById('stMoney').textContent = fmt(G.money) + ' cr';
+  document.getElementById('stFuel').textContent = Math.round(G.fuel) + ' / ' + p.fuelCap;
+  document.getElementById('stHull').textContent = Math.round(G.hull) + ' / ' + p.maxHull;
+  const fullCost = Math.ceil((p.fuelCap - G.fuel) * 1.2) + Math.ceil((p.maxHull - G.hull) * 1.5);
+  document.getElementById('btnFullService').textContent = 'FULL SERVICE (' + fmt(fullCost) + ' cr)';
+  document.getElementById('stUpgNote').textContent = b.station ? '— full upgrade bay on this station' : '— upgrades only at STATION planets';
+  const grid = document.getElementById('stUpgrades'); grid.innerHTML = '';
+  for (const u of UPGRADES) {
+    const owned = G.upgrades.has(u.id);
+    const div = document.createElement('div'); div.className = 'upg';
+    div.innerHTML = '<b>' + u.name + '</b><br>' + u.desc + '<br><span class="price">' +
+      (owned ? 'OWNED' : fmt(u.cost) + ' cr') + '</span>';
+    const btn = document.createElement('button');
+    btn.style.marginTop = '8px'; btn.textContent = owned ? 'SELL (' + Math.round(u.cost * 0.7) + ')' : 'BUY';
+    btn.disabled = !b.station && !owned;
+    btn.onclick = () => {
+      if (owned) { G.upgrades.delete(u.id); G.money += Math.round(u.cost * 0.7); if (u.id === 'ap') G.autopilot = false; toast('Sold ' + u.name, 'info'); }
+      else if (G.money >= u.cost) {
+        G.money -= u.cost; G.upgrades.add(u.id);
+        if (u.id === 'tank') G.fuel += 60;
+        if (u.id === 'hull') G.hull = Math.min(shipProps().maxHull, G.hull + 30);
+        toast('Installed: ' + u.name, 'good'); AudioSys.good();
+      } else { toast('Not enough credits.', 'bad'); return; }
+      refreshStation();
+    };
+    div.appendChild(btn); grid.appendChild(div);
+  }
+}
+function massText(b) {
+  if (G.upgrades.has('scanner')) return 'mass μ=' + fmt(Math.round(b.mu || 0)) + ' (' + b.className + ')';
+  const cls = b.type === 'star' ? 'star-mass' : b.type === 'blackhole' ? 'extreme mass' :
+    !b.mu ? 'negligible' : b.mu < 400 ? 'small moon-mass' : b.mu < 2000 ? 'moon-mass' : b.mu < 5000 ? 'planet-mass' : 'heavy planet-mass';
+  return cls;
+}
+
+// touch buttons
+const ACTION_MAP = { left: 'left', right: 'right', up: 'up', down: 'down', engine: 'engine', warp: 'warp', sysview: 'sysview' };
+document.querySelectorAll('.tbtn').forEach(el => {
+  const action = el.dataset.action;
+  const on = e => { e.preventDefault(); AudioSys.init();
+    if (ACTION_MAP[action]) G.touch[ACTION_MAP[action]] = true;
+    else handleTouchAction(action, true);
+    el.classList.add('on'); };
+  const off = e => { e.preventDefault();
+    if (ACTION_MAP[action]) G.touch[ACTION_MAP[action]] = false;
+    else handleTouchAction(action, false);
+    el.classList.remove('on'); };
+  el.addEventListener('pointerdown', on);
+  el.addEventListener('pointerup', off);
+  el.addEventListener('pointercancel', off);
+  el.addEventListener('pointerleave', off);
+});
+function handleTouchAction(action, down) {
+  if (action === 'stab' && down && G.screen === 'playing') { G.stabilizer = !G.stabilizer; toast('Stabilizer ' + (G.stabilizer ? 'ON' : 'OFF'), 'info'); }
+  else if (action === 'warp') G.touch.warp = down;
+  else if (action === 'sysview') G.touch.sysview = down;
+  else if (action === 'next' && down) cycleMissions();
+  else if (action === 'map' && down) { G.ui === 'map' ? closeMap() : openMap(); }
+  else if (action === 'autopilot' && down) toggleAutopilot();
+  else if (action === 'station' && down && G.landed) openStation();
+  else if (action === 'pause' && down && G.screen === 'playing') { G.ui === 'play' ? pauseGame() : resumeGame(); }
+  else if (action === 'zoomout') G.touch.zoomout = down;
+  else if (action === 'zoomin') G.touch.zoomin = down;
+}
+window.addEventListener('touchstart', () => document.body.classList.add('touch'), { once: true, passive: true });
+if (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) document.body.classList.add('touch');
+// pinch zoom
+const pointers = new Map(); let pinchDist = 0;
+// buttons
+document.getElementById('btnNewRun').onclick = startRun;
+document.getElementById('btnAgain').onclick = startRun;
+document.getElementById('btnResume').onclick = resumeGame;
+document.getElementById('btnRestart').onclick = () => { hideAllOverlays(); startRun(); };
+document.getElementById('btnEndRun').onclick = () => gameOver('Run ended by pilot.');
+document.getElementById('btnSound').onclick = e => AudioSys.setMuted(!AudioSys.muted);
+document.getElementById('btnInset').onclick = () => { G.showInset = !G.showInset; localStorage.setItem('escapev_inset', G.showInset ? '1' : '0'); document.getElementById('btnInset').textContent = 'INSET: ' + (G.showInset ? 'ON' : 'OFF'); };
+document.getElementById('btnCloseMap').onclick = closeMap;
+document.getElementById('btnLeaveStation').onclick = closeStation;
+document.getElementById('btnRefuel').onclick = () => { const cost = 30; if (G.fuel >= shipProps().fuelCap - 1) return toast('Tank full.', 'info'); if (G.money < cost) return toast('Not enough credits.', 'bad'); G.money -= cost; G.fuel = Math.min(shipProps().fuelCap, G.fuel + 25); AudioSys.good(); refreshStation(); };
+document.getElementById('btnRepair').onclick = () => { const cost = 38; if (G.hull >= shipProps().maxHull - 1) return toast('Hull pristine.', 'info'); if (G.money < cost) return toast('Not enough credits.', 'bad'); G.money -= cost; G.hull = Math.min(shipProps().maxHull, G.hull + 25); AudioSys.good(); refreshStation(); };
+document.getElementById('btnFullService').onclick = () => {
+  const p = shipProps();
+  const cost = Math.ceil((p.fuelCap - G.fuel) * 1.2) + Math.ceil((p.maxHull - G.hull) * 1.5);
+  if (G.money < cost) return toast('Not enough credits (' + fmt(cost) + ' cr).', 'bad');
+  G.money -= cost; G.fuel = p.fuelCap; G.hull = p.maxHull; AudioSys.good(); toast('Ship fully serviced.', 'good'); refreshStation();
+};
+
+// ---------------- rendering ----------------
+const canvasEl = document.getElementById('game'), ctx = canvasEl.getContext('2d');
+let vw = 0, vh = 0, dpr = 1;
+function resize() {
+  dpr = Math.min(2, window.devicePixelRatio || 1);
+  vw = window.innerWidth; vh = window.innerHeight;
+  canvasEl.width = Math.round(vw * dpr); canvasEl.height = Math.round(vh * dpr);
+  canvasEl.style.width = vw + 'px'; canvasEl.style.height = vh + 'px';
+  // touch controls on coarse pointers and on any narrow (phone-sized) viewport
+  if (vw < 760 || (window.matchMedia && window.matchMedia('(pointer: coarse)').matches)) document.body.classList.add('touch');
+}
+window.addEventListener('resize', resize); resize();
+canvasEl.addEventListener('wheel', e => { e.preventDefault(); AudioSys.init(); G.desiredManualScale = clamp(G.desiredManualScale * (e.deltaY > 0 ? 1.16 : 0.86), 1.2, 60); G.manualZoomTimer = 6; }, { passive: false });
+canvasEl.addEventListener('pointerdown', e => { pointers.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (pointers.size === 2) pinchDist = Math.hypot(...[...pointers.values()][0].x - [...pointers.values()][1].x, [...pointers.values()][0].y - [...pointers.values()][1].y); });
+canvasEl.addEventListener('pointermove', e => {
+  if (!pointers.has(e.pointerId)) return; pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (pointers.size === 2) { const vs = [...pointers.values()]; const nd = Math.hypot(vs[0].x - vs[1].x, vs[0].y - vs[1].y); if (pinchDist > 0) { G.desiredManualScale = clamp(G.desiredManualScale * (pinchDist / nd), 1.2, 60); G.manualZoomTimer = 6; } pinchDist = nd; }
+});
+const endPointer = e => pointers.delete(e.pointerId);
+canvasEl.addEventListener('pointerup', endPointer); canvasEl.addEventListener('pointercancel', endPointer);
+
+function w2s(x, y) { return [vw / 2 + (x - G.camera.x) * G.camera.scale, vh / 2 + (y - G.camera.y) * G.camera.scale]; }
+function roundRect(x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+function panel(x, y, w, h) { roundRect(x, y, w, h, 8); ctx.fillStyle = 'rgba(8,18,28,.78)'; ctx.fill(); ctx.strokeStyle = '#2a4a5e'; ctx.lineWidth = 1; ctx.stroke(); }
+function txt(s, x, y, opts) {
+  opts = opts || {}; ctx.font = (opts.bold ? 'bold ' : '') + (opts.size || 13) + 'px ui-monospace, Menlo, Consolas, monospace';
+  ctx.fillStyle = opts.color || '#d8f4ff'; ctx.textAlign = opts.align || 'left'; ctx.textBaseline = opts.base || 'top'; ctx.fillText(s, x, y);
+}
+function updateCamera(dt) {
+  if (!G.ship || !sys) return;
+  const holdSys = G.keys['v'] || G.keys['V'] || G.touch.sysview;
+  let targetScale, targetX = G.ship.x, targetY = G.ship.y;
+  if (holdSys) {
+    targetScale = Math.min(vw, vh) / (sys.extent * 2.25);
+  } else if (G.manualZoomTimer > 0) {
+    G.manualZoomTimer -= dt;
+    if (G.keys['-'] || G.touch.zoomout) { G.desiredManualScale = clamp(G.desiredManualScale * Math.exp(1.6 * dt), 1.2, 60); G.manualZoomTimer = Math.max(G.manualZoomTimer, 0.3); }
+    if (G.keys['='] || G.keys['+'] || G.touch.zoomin) { G.desiredManualScale = clamp(G.desiredManualScale / Math.exp(1.6 * dt), 1.2, 60); G.manualZoomTimer = Math.max(G.manualZoomTimer, 0.3); }
+    targetScale = G.desiredManualScale;
+  } else {
+    const f = currentTargetFocus(), fp = f ? focusPosition(f) : null;
+    if (G.landed || (G.pred && G.pred.impact && G.pred.impact.eta < 18)) {
+      targetScale = Math.max(4, Math.min(vw, vh) / 340); // close view on ship & the place
+    } else if (fp) {
+      // fit both ship and target, including the sizes of the bodies involved
+      const fb = (f && f.kind === 'body') ? sys.bodyById[f.id] : null;
+      let sb = G.landed ? sys.bodyById[G.landed.bodyId] : null;
+      if (!sb) { let bestD = 1e18; for (const b of sys.bodies) { if (b.type === 'asteroid') continue; const s = bodyState(b, G.simTime); const d = dist2(G.ship.x, G.ship.y, s.x, s.y); if (d < bestD) { bestD = d; sb = b; } } }
+      const pad = ((fb ? fb.r : 20) + (sb ? sb.r : 20)) * 0.55 + 26;
+      const needW = Math.abs(fp.x - G.ship.x) * 1.15 + pad * 2, needH = Math.abs(fp.y - G.ship.y) * 1.15 + pad * 2;
+      targetScale = clamp(Math.min(vw / Math.max(needW, 30), vh / Math.max(needH, 30)), 1.6, 42);
+      targetX = (G.ship.x + fp.x) / 2; targetY = (G.ship.y + fp.y) / 2;
+    } else targetScale = 10;
+  }
+  G.camTargetScale = clamp(targetScale, 1.0, 70);
+  const k = 1 - Math.exp(-3.2 * dt); // smooth zoom
+  G.camera.scale += (G.camTargetScale - G.camera.scale) * k;
+  // center: ease toward target, then guarantee the ship is on screen
+  const ck = 1 - Math.exp(-4 * dt);
+  G.camera.x += (targetX - G.camera.x) * ck; G.camera.y += (targetY - G.camera.y) * ck;
+  const [sx, sy] = w2s(G.ship.x, G.ship.y), m = 50;
+  if (sx < m) G.camera.x -= (m - sx) / G.camera.scale;
+  else if (sx > vw - m) G.camera.x += (sx - (vw - m)) / G.camera.scale;
+  if (sy < m + 70) G.camera.y -= (m + 70 - sy) / G.camera.scale;
+  else if (sy > vh - m) G.camera.y += (sy - (vh - m)) / G.camera.scale;
+}
+function drawBackground() {
+  const grd = ctx.createLinearGradient(0, 0, 0, vh);
+  grd.addColorStop(0, '#060a18'); grd.addColorStop(1, '#04060d');
+  ctx.fillStyle = grd; ctx.fillRect(0, 0, vw, vh);
+  // parallax starfield (screen-space hash, fixed pattern)
+  const offx = (G.camera.x * G.camera.scale * 0.12) % 260, offy = (G.camera.y * G.camera.scale * 0.12) % 260;
+  ctx.fillStyle = '#cfeaff';
+  for (let gy = -1; gy < vh / 90 + 2; gy++) for (let gx = -1; gx < vw / 90 + 2; gx++) {
+    const hx = ((gx * 73856093) ^ (gy * 19349663)) >>> 0, hy = ((gx * 83492791) ^ (gy * 2654435761)) >>> 0;
+    const px = gx * 90 + (hx % 70) - offx + 260, py = gy * 90 + (hy % 70) - offy + 260;
+    ctx.globalAlpha = 0.25 + ((hx >> 8) % 60) / 100; ctx.fillRect(px % (vw + 180) - 90, py % (vh + 180) - 90, 1.6, 1.6);
+  }
+  ctx.globalAlpha = 1;
+}
+function drawBody(b) {
+  const s = bodyState(b, G.simTime), [x, y] = w2s(s.x, s.y), rpx = Math.max(1.2, b.r * G.camera.scale);
+  if (x < -300 || x > vw + 300 || y < -300 || y > vh + 300) return;
+  if (b.type === 'blackhole') {
+    const g = ctx.createRadialGradient(x, y, 2, x, y, Math.max(30, rpx * 2.6));
+    g.addColorStop(0, '#000'); g.addColorStop(0.35, '#2a1140'); g.addColorStop(0.55, 'rgba(255,150,60,.5)'); g.addColorStop(1, 'transparent');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, Math.max(30, rpx * 2.6), 0, TAU); ctx.fill();
+    ctx.strokeStyle = '#ffab5e'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(x, y, rpx * 1.9, rpx * 0.65, 0.4, 0, TAU); ctx.stroke();
+    return;
+  }
+  if (b.type === 'star') {
+    const glow = ctx.createRadialGradient(x, y, rpx * 0.3, x, y, rpx * 2.6);
+    glow.addColorStop(0, b.color); glow.addColorStop(0.4, b.color + '88'); glow.addColorStop(1, 'transparent');
+    ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(x, y, rpx * 2.6, 0, TAU); ctx.fill();
+    ctx.fillStyle = b.color; ctx.beginPath(); ctx.arc(x, y, Math.max(3, rpx), 0, TAU); ctx.fill();
+    return;
+  }
+  if (b.type === 'asteroid') {
+    ctx.save(); ctx.translate(x, y); ctx.rotate(G.simTime * 0.1 + b.id);
+    ctx.fillStyle = b.color; ctx.beginPath();
+    for (let i = 0; i < 7; i++) { const ang = i / 7 * TAU, rr = rpx * (0.8 + ((b.id * 31 + i * 17) % 10) / 25); i ? ctx.lineTo(Math.cos(ang) * rr, Math.sin(ang) * rr) : ctx.moveTo(Math.cos(ang) * rr, Math.sin(ang) * rr); }
+    ctx.closePath(); ctx.fill(); ctx.restore(); return;
+  }
+  const g = ctx.createRadialGradient(x - rpx * 0.35, y - rpx * 0.35, rpx * 0.1, x, y, rpx);
+  g.addColorStop(0, shade(b.color, 60)); g.addColorStop(1, shade(b.color, -45));
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, Math.max(2, rpx), 0, TAU); ctx.fill();
+  if (b.kind === 'gas giant' && rpx > 10) {
+    ctx.save(); ctx.beginPath(); ctx.arc(x, y, rpx, 0, TAU); ctx.clip();
+    ctx.fillStyle = 'rgba(255,255,255,.12)';
+    for (let i = 0; i < 3; i++) ctx.fillRect(x - rpx, y - rpx + rpx * (0.3 + i * 0.25), rpx * 2, rpx * 0.12);
+    ctx.restore();
+  }
+  if (b.hazard === 'heat' && rpx > 4) { ctx.strokeStyle = 'rgba(255,90,30,' + (0.5 + Math.sin(G.simTime * 3) * 0.2) + ')'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, rpx + 3, 0, TAU); ctx.stroke(); }
+  if (b.ring && rpx > 8) { ctx.strokeStyle = 'rgba(220,230,255,.45)'; ctx.lineWidth = Math.max(1, rpx * 0.08); ctx.beginPath(); ctx.ellipse(x, y, rpx * 1.7, rpx * 0.55, -0.35, 0, TAU); ctx.stroke(); }
+  if (b.station) { ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 1.6; ctx.setLineDash([5, 4]); ctx.beginPath(); ctx.arc(x, y, rpx + 7 + Math.sin(G.simTime * 2) * 1.5, 0, TAU); ctx.stroke(); ctx.setLineDash([]); }
+  if (rpx > 9 || G.camera.scale > 3) {
+    txt(b.name + ' · μ' + fmt(Math.round(b.mu || 0)), x, y - rpx - 15, { size: 11, color: '#aee6f5', align: 'center' });
+  }
+}
+function shade(hex, amt) {
+  const n = parseInt(hex.slice(1), 16);
+  const c = clamp(((n >> 16) + amt), 0, 255) * 65536 + clamp((((n >> 8) & 255) + amt), 0, 255) * 256 + clamp(((n & 255) + amt), 0, 255);
+  return '#' + c.toString(16).padStart(6, '0');
+}
+function drawGates() {
+  for (const [i, g] of sys.gates.entries()) {
+    const [x, y] = w2s(g.x, g.y); if (x < -80 || x > vw + 80 || y < -80 || y > vh + 80) continue;
+    ctx.strokeStyle = '#ff9de2'; ctx.lineWidth = 2.5; ctx.setLineDash([8, 6]);
+    ctx.beginPath(); ctx.arc(x, y, Math.max(8, g.r * G.camera.scale), G.simTime * 0.7, G.simTime * 0.7 + TAU); ctx.stroke(); ctx.setLineDash([]);
+    txt('JUMP GATE ' + (i + 1), x, y - Math.max(10, g.r * G.camera.scale) - 8, { size: 11, color: '#ff9de2', align: 'center' });
+  }
+}
+function drawTrajectory() {
+  if (!G.pred || !G.ship || G.landed) return;
+  const pts = G.pred.points; if (pts.length < 2) return;
+  ctx.strokeStyle = 'rgba(126,240,255,.85)'; ctx.lineWidth = 1.8; ctx.setLineDash([]);
+  ctx.beginPath();
+  pts.forEach((p, i) => { const [x, y] = w2s(p.x, p.y); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
+  ctx.stroke();
+  // time marks every 10 s
+  for (const p of pts) {
+    if (Math.abs(p.time % 10) < 0.13 && p.time > 0.1) {
+      const [x, y] = w2s(p.x, p.y);
+      ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(x, y, 4, 0, TAU); ctx.stroke();
+      txt(Math.round(p.time) + 's', x + 7, y - 6, { size: 10, color: '#ffd166' });
+    }
+  }
+  // target intercept marker
+  const f = currentTargetFocus(), fp = f ? focusPosition(f) : null;
+  if (fp && G.pred.bestTgt && G.pred.bestTgt.dist < 90) {
+    const near = pts.reduce((best, p) => Math.hypot(p.x - fp.x, p.y - fp.y) < best.d ? { d: Math.hypot(p.x - fp.x, p.y - fp.y), p } : best, { d: 1e9 });
+    const [x, y] = w2s(near.p.x, near.p.y);
+    ctx.strokeStyle = '#7CFFB2'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, 8 + Math.sin(G.simTime * 4) * 2, 0, TAU); ctx.stroke();
+    txt('INTERCEPT ~' + near.p.time.toFixed(0) + 's', x, y - 20, { size: 11, color: '#7CFFB2', align: 'center' });
+  }
+  // impact marker on the body
+  if (G.pred.impact) {
+    const im = G.pred.impact, b = sys.bodyById[im.bodyId], [x, y] = w2s(im.x, im.y);
+    ctx.strokeStyle = '#ff5a5a'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(x, y, 10 + Math.sin(G.simTime * 6) * 2.5, 0, TAU); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x - 8, y - 8); ctx.lineTo(x + 8, y + 8); ctx.moveTo(x + 8, y - 8); ctx.lineTo(x - 8, y + 8); ctx.stroke();
+    const cls = im.speed < 7 ? 'SAFE' : im.speed < 14 ? 'RISKY' : 'FATAL';
+    txt('IMPACT ' + b.name + ' · ' + im.eta.toFixed(0) + 's · ' + im.speed.toFixed(1) + ' km/s · ' + cls, x, y - 24, { size: 11.5, color: cls === 'FATAL' ? '#ff5a5a' : cls === 'RISKY' ? '#ffd166' : '#7CFFB2', align: 'center' });
+  }
+}
+function drawShip() {
+  const sh = G.ship, [x, y] = w2s(sh.x, sh.y);
+  const len = Math.max(9, 3.4 * G.camera.scale);
+  ctx.save(); ctx.translate(x, y); ctx.rotate(sh.heading);
+  // engine flame (correct place: tail, proportional to power)
+  if (!G.landed && G.power > 0.02) {
+    const fl = len * (0.9 + G.power * 1.6) * (0.85 + Math.sin(G.simTime * 40) * 0.15);
+    const grd = ctx.createLinearGradient(-len * 0.4, 0, -len * 0.4 - fl, 0);
+    grd.addColorStop(0, '#fff3b0'); grd.addColorStop(0.4, '#ff9a2e'); grd.addColorStop(1, 'rgba(255,60,20,0)');
+    ctx.fillStyle = grd; ctx.beginPath();
+    ctx.moveTo(-len * 0.38, -len * 0.22); ctx.lineTo(-len * 0.38 - fl, 0); ctx.lineTo(-len * 0.38, len * 0.22); ctx.closePath(); ctx.fill();
+  }
+  // RCS puffs at nose/tail sides when turning / stabilizing
+  const turning = Math.abs(sh.omega) > 0.15;
+  if (!G.landed && turning) {
+    ctx.fillStyle = 'rgba(180,240,255,.85)';
+    const side = sh.omega > 0 ? 1 : -1; // CCW turn puffs on right/tail side etc.
+    ctx.beginPath(); ctx.arc(-side * len * 0.55, side * len * 0.42, Math.max(2, len * 0.14), 0, TAU); ctx.fill();
+    ctx.beginPath(); ctx.arc(len * 0.45, -side * len * 0.34, Math.max(2, len * 0.12), 0, TAU); ctx.fill();
+  }
+  // hull
+  ctx.fillStyle = '#e8f6ff'; ctx.strokeStyle = '#1a3040';
+  ctx.beginPath(); ctx.moveTo(len * 0.7, 0); ctx.lineTo(-len * 0.55, -len * 0.34); ctx.lineTo(-len * 0.38, 0); ctx.lineTo(-len * 0.55, len * 0.34); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#2fb7d9'; ctx.beginPath(); ctx.arc(len * 0.25, 0, Math.max(1.6, len * 0.14), 0, TAU); ctx.fill();
+  ctx.restore();
+  // velocity vector
+  const spd = Math.hypot(sh.vx, sh.vy);
+  if (!G.landed && spd > 2) {
+    const vx2 = x + (sh.vx / spd) * Math.min(46, 10 + spd * 1.4), vy2 = y + (sh.vy / spd) * Math.min(46, 10 + spd * 1.4);
+    ctx.strokeStyle = 'rgba(124,255,178,.7)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(vx2, vy2); ctx.stroke();
+    txt('▶', vx2 - 5, vy2 - 6, { size: 10, color: '#7CFFB2' });
+  }
+}
+function drawTargetMarker() {
+  const f = currentTargetFocus(); if (!f || !G.ship) return;
+  const fp = focusPosition(f); if (!fp) return;
+  const [x, y] = w2s(fp.x, fp.y);
+  const onScreen = x > 30 && x < vw - 30 && y > 30 && y < vh - 30;
+  const d = Math.hypot(fp.x - G.ship.x, fp.y - G.ship.y);
+  let closing = 0; if (f.kind !== 'gate') { const dx = fp.x - G.ship.x, dy = fp.y - G.ship.y, dl = Math.hypot(dx, dy) || 1; closing = ((fp.vx - G.ship.vx) * dx + (fp.vy - G.ship.vy) * dy) / dl * -1; }
+  const label = vw < 760 ? focusName(f) + ' · ' + fmt(d) + ' km'
+    : focusName(f) + ' · ' + fmt(d) + ' km' + (Math.abs(closing) > 0.3 ? ' · ' + (closing > 0 ? '◀ closing ' : 'opening ') + Math.abs(closing).toFixed(1) + ' km/s' : '');
+  if (onScreen) {
+    ctx.save(); ctx.translate(x, y); ctx.rotate(G.simTime * 1.2);
+    ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 2;
+    const s = 13; ctx.beginPath(); ctx.moveTo(0, -s); ctx.lineTo(s * 0.8, s * 0.7); ctx.lineTo(-s * 0.8, s * 0.7); ctx.closePath(); ctx.stroke();
+    ctx.restore();
+    txt(label, x, y + 20, { size: 12, color: '#ffd166', align: 'center' });
+  } else {
+    const ex = clamp(x, 36, vw - 36), ey = clamp(y, 90, vh - 60);
+    const ang = Math.atan2(y - ey, x - ex) || Math.atan2(G.ship.y - fp.y, G.ship.x - fp.x);
+    ctx.save(); ctx.translate(ex, ey); ctx.rotate(ang + Math.PI / 2);
+    ctx.fillStyle = '#ffd166'; ctx.beginPath(); ctx.moveTo(0, -11); ctx.lineTo(8, 9); ctx.lineTo(-8, 9); ctx.closePath(); ctx.fill();
+    ctx.restore();
+    txt(label, ex, ey + 16, { size: 12, color: '#ffd166', align: ex > vw - 150 ? 'right' : ex < 150 ? 'left' : 'center' });
+  }
+}
+function bar(x, y, w, h, frac, color) {
+  roundRect(x, y, w, h, 3); ctx.fillStyle = 'rgba(255,255,255,.1)'; ctx.fill();
+  if (frac > 0) { roundRect(x, y, Math.max(4, w * clamp(frac, 0, 1)), h, 3); ctx.fillStyle = color; ctx.fill(); }
+}
+function drawHUD() {
+  const sh = G.ship, p = shipProps();
+  const isTouch = document.body.classList.contains('touch');
+  const narrow = vw < 760;
+  const bottomY = vh - (isTouch ? 212 : narrow ? 106 : 84);
+  // top-left flight info
+  const dom = dominantBody(); G.dominantId = dom ? dom.body.id : null;
+  panel(12, 12, narrow ? 198 : 262, 128);
+  txt('◈ FLIGHT', 24, 22, { size: 13, color: '#7ef0ff' });
+  const spdSys = Math.hypot(sh.vx, sh.vy);
+  txt('SPD  ' + spdSys.toFixed(1) + ' km/s', 24, 44, { size: 13.5 });
+  if (dom) {
+    const alt = dom.dist - dom.body.r;
+    const relSpd = Math.hypot(sh.vx - dom.state.vx, sh.vy - dom.state.vy);
+    txt(narrow ? 'ALT ' + fmt(Math.max(0, alt)) + ' · REL ' + relSpd.toFixed(1) : 'ALT ' + fmt(Math.max(0, alt)) + ' km   REL ' + relSpd.toFixed(1), 24, 65, { size: 13.5 });
+    let nearB = null, nearD = 1e18;
+    for (const b of sys.bodies) { if (b.type === 'asteroid') continue; const s = bodyState(b, G.simTime); const d = Math.hypot(sh.x - s.x, sh.y - s.y) - b.r; if (d < nearD) { nearD = d; nearB = b; } }
+    txt(narrow ? (nearB ? 'NEAREST ' + nearB.name : '—') : 'NEAREST ' + (nearB ? nearB.name + ' · ' + massText(nearB) : '—'), 24, 86, { size: 12.5, color: '#aee6f5' });
+  } else txt('NEAREST —', 24, 86, { size: 13 });
+  const f = currentTargetFocus();
+  if (f) {
+    const fp = focusPosition(f);
+    let cl = null;
+    if (fp && f.kind !== 'gate') { const dx = fp.x - sh.x, dy = fp.y - sh.y, dl = Math.hypot(dx, dy) || 1; cl = ((fp.vx - sh.vx) * dx + (fp.vy - sh.vy) * dy) / dl * -1; }
+    txt(narrow ? focusName(f) : 'TARGET ' + focusName(f) + (cl !== null ? ' · ' + (cl > 0 ? 'closing' : 'opening') + ' ' + Math.abs(cl).toFixed(1) : ''), 24, 107, { size: 12.5, color: '#ffd166' });
+  }
+  // top-center objective
+  const main = G.objectives.find(o => o.kind === 'main');
+  if (main && G.screen === 'playing') {
+    const w = narrow ? vw - 24 : Math.min(520, vw - 40);
+    panel(vw / 2 - w / 2, narrow ? 148 : 12, w, narrow ? 52 : 42);
+    if (narrow) {
+      txt('🎯 ' + main.title.toUpperCase(), vw / 2, narrow ? 154 : 25, { size: 13, align: 'center', color: '#ffd166' });
+      txt(fmt(distToFocus(main.focus)) + ' km   ·   ' + fmt(main.reward) + ' cr', vw / 2, 174, { size: 12.5, align: 'center', color: '#d8f4ff' });
+    } else {
+      txt('🎯 ' + main.title.toUpperCase() + '   ·   ' + fmt(distToFocus(main.focus)) + ' km   ·   ' + fmt(main.reward) + ' cr', vw / 2, 25, { size: 13.5, align: 'center', color: '#ffd166' });
+    }
+  }
+  // guidance panel (right)
+  if (!G.landed && G.pred && !narrow) {
+    const w = 288;
+    panel(vw - w - 12, 70, w, 128);
+    txt('◉ GUIDANCE · primary (system frame)', vw - w - 4, 80, { size: 11.5, color: '#7ef0ff' });
+    if (G.pred.bestTgt) txt('Closest to target: ' + fmt(G.pred.bestTgt.dist) + ' km in ' + G.pred.bestTgt.time.toFixed(0) + 's', vw - w - 4, 100, { size: 12.5 });
+    if (G.pred.impact) {
+      const im = G.pred.impact, b = sys.bodyById[im.bodyId];
+      const cls = im.speed < 7 ? 'SAFE' : im.speed < 14 ? 'RISKY' : 'FATAL';
+      txt('⚠ Impact: ' + b.name + ' · ' + im.eta.toFixed(0) + 's', vw - w - 4, 121, { size: 12.5, color: cls === 'FATAL' ? '#ff6a6a' : cls === 'RISKY' ? '#ffd166' : '#7CFFB2' });
+      txt(im.speed.toFixed(1) + ' km/s · ' + cls, vw - w - 4, 141, { size: 12.5, color: cls === 'FATAL' ? '#ff6a6a' : cls === 'RISKY' ? '#ffd166' : '#7CFFB2' });
+    } else if (G.pred.escaped) txt('Coasting out of the system — find a gate.', vw - w - 4, 121, { size: 12.5, color: '#ff9de2' });
+    else txt('No impact predicted in ' + p.horizon + 's coast.', vw - w - 4, 121, { size: 12.5, color: '#7CFFB2' });
+    if (dom) {
+      const alt = dom.dist - dom.body.r;
+      const rv = ((sh.vx - dom.state.vx) * (sh.x - dom.state.x) + (sh.vy - dom.state.vy) * (sh.y - dom.state.y)) / (dom.dist || 1);
+      txt('Local: ' + dom.body.name + ' · alt ' + fmt(Math.max(0, alt)) + ' km', vw - w - 4, 161, { size: 12.5 });
+      txt('radial ' + (rv > 0 ? '+' : '') + rv.toFixed(1) + ' km/s', vw - w - 4, 181, { size: 12.5 });
+    }
+  }
+  // imminent impact warning banner (only when truly imminent)
+  if (!G.landed && G.pred && G.pred.impact && G.pred.impact.eta < 20) {
+    const im = G.pred.impact;
+    txt('⚠ IMPACT ' + sys.bodyById[im.bodyId].name + ' IN ' + im.eta.toFixed(0) + 's — ' + im.speed.toFixed(1) + ' km/s ⚠', vw / 2, vh - (isTouch ? 250 : 122), { size: 15, color: Math.sin(G.simTime * 6) > 0 ? '#ff5a5a' : '#ffb3b3', align: 'center', bold: true });
+  }
+  // secondary landing forecast when close to a body
+  if (dom && !G.landed && dom.dist - dom.body.r < Math.max(220, dom.body.r * 4)) {
+    const rv = ((sh.vx - dom.state.vx) * (sh.x - dom.state.x) + (sh.vy - dom.state.vy) * (sh.y - dom.state.y)) / (dom.dist || 1);
+    const tilt = Math.abs(normAng(sh.heading - Math.atan2(sh.y - dom.state.y, sh.x - dom.state.x))) * 180 / Math.PI;
+    const shield = G.upgrades.has('shield');
+    const verdict = rv < 0 && -rv <= (shield ? 9.5 : 7) && tilt <= 38 ? 'SAFE TOUCHDOWN FORECAST' : rv < 0 ? 'RISKY — slow down & point up' : 'PULLING AWAY';
+    const sy = narrow ? 210 : 152;
+    panel(12, sy, narrow ? vw - 24 : 268, 46);
+    txt('⬡ LOCAL · ' + dom.body.name + ' · alt ' + fmt(Math.max(0, dom.dist - dom.body.r)) + ' km · descent ' + Math.max(0, -rv).toFixed(1) + ' · tilt ' + tilt.toFixed(0) + '°', 22, sy + 8, { size: 11.5 });
+    txt(verdict, 22, sy + 27, { size: 12, color: verdict.startsWith('SAFE') ? '#7CFFB2' : verdict.startsWith('RISKY') ? '#ffd166' : '#aee6f5', bold: true });
+  }
+  if (G.landed) {
+    const b = sys.bodyById[G.landed.bodyId];
+    panel(12, narrow ? 210 : 152, narrow ? vw - 24 : 300, 34);
+    txt(narrow ? '🛬 LANDED on ' + (b ? b.name : '?') + ' · SPACE launch' : '🛬 LANDED on ' + (b ? b.name : '?') + ' — hold SPACE to launch · ENTER for services', 22, narrow ? 220 : 162, { size: 12.5, color: '#ffd166' });
+  }
+  // bottom condition bar
+  const barH = narrow || isTouch ? 76 : 68;
+  panel(12, bottomY, vw - 24, barH);
+  const bx = 26;
+  const fuelW = narrow ? vw * 0.30 : Math.min(200, vw * 0.2);
+  txt('FUEL', bx, bottomY + 10, { size: 11, color: '#8fc3d6' });
+  bar(bx + 40, bottomY + 9, fuelW, 12, G.fuel / p.fuelCap, G.fuel < 20 ? '#ff6a6a' : '#ffd166');
+  txt(Math.round(G.fuel) + '/' + p.fuelCap, bx + 52 + fuelW, bottomY + 10, { size: 12 });
+  txt('HULL', bx, bottomY + 34, { size: 11, color: '#8fc3d6' });
+  bar(bx + 40, bottomY + 33, fuelW, 12, G.hull / p.maxHull, G.hull < 30 ? '#ff6a6a' : '#7CFFB2');
+  txt(Math.round(G.hull) + '/' + p.maxHull, bx + 52 + fuelW, bottomY + 34, { size: 12 });
+  if (narrow) {
+    const rx = vw - 128;
+    txt('ENG ' + Math.round(G.power * 100) + '%', rx, bottomY + 10, { size: 12.5 });
+    txt((G.stabilizer ? 'STAB ON' : 'STAB OFF') + ' · ×' + G.warpFactor, rx, bottomY + 34, { size: 12.5, color: G.stabilizer ? '#7CFFB2' : '#ff8a8a' });
+    txt('💰' + fmt(G.money) + ' · SCORE ' + fmt(G.score), 26, bottomY + 56, { size: 12, color: '#ffd166' });
+    txt('ZOOM ×' + (G.camera.scale / 20).toFixed(2) + ' · depth ' + G.depth + (G.autopilot ? ' · AP ◉' : ''), vw - 170, bottomY + 56, { size: 11.5, color: '#8fc3d6' });
+  } else {
+    const mx = Math.min(vw * 0.55, 560);
+    txt('ENGINE ' + Math.round(G.power * 100) + '%', mx, bottomY + 10, { size: 13 });
+    bar(mx + 78, bottomY + 11, 90, 10, G.power, '#ff9a2e');
+    txt('STAB ' + (G.stabilizer ? 'ON' : 'OFF'), mx, bottomY + 34, { size: 12.5, color: G.stabilizer ? '#7CFFB2' : '#ff8a8a' });
+    txt('WARP ×' + G.warpFactor, mx + 90, bottomY + 34, { size: 12.5, color: G.warpFactor > 1 ? '#ff9de2' : '#aee6f5' });
+    if (G.autopilot) txt('AP ◉', mx + 180, bottomY + 10, { size: 13, color: '#ff9de2', bold: true });
+    const rx = vw - 210;
+    txt('💰 ' + fmt(G.money) + ' cr', rx, bottomY + 10, { size: 14, color: '#ffd166' });
+    txt('SCORE ' + fmt(G.score), rx, bottomY + 34, { size: 12.5, color: '#7ef0ff' });
+    txt('ZOOM ×' + (G.camera.scale / 20).toFixed(2) + ' · depth ' + G.depth, rx, bottomY + 50, { size: 11.5, color: '#8fc3d6' });
+  }
+}
+function drawInset() {
+  if (!G.ship || !G.showInset) return;
+  const shipPx = 3.4 * G.camera.scale;
+  if (shipPx > 26) return; // main view already shows the ship clearly
+  const isTouch = document.body.classList.contains('touch');
+  const s = isTouch ? 150 : 168, x = vw - s - 12, y = isTouch ? 232 : vh - s - 130;
+  panel(x, y, s, s);
+  txt('CLOSE VIEW', x + 10, y + 8, { size: 10.5, color: '#7ef0ff' });
+  const cx = x + s / 2, cy = y + s / 2 + 8, sc = (s / 2 - 12) / 26; // show ±26 units
+  const sh = G.ship;
+  // nearby dominant body surface arc
+  const dom = dominantBody();
+  if (dom && dom.dist < 200) {
+    ctx.fillStyle = shade(dom.body.color, -30);
+    ctx.beginPath(); ctx.arc(cx + (dom.state.x - sh.x) * sc, cy + (dom.state.y - sh.y) * sc, dom.body.r * sc, 0, TAU); ctx.fill();
+  }
+  // ship large
+  ctx.save(); ctx.translate(cx, cy); ctx.rotate(sh.heading);
+  const L = 20;
+  if (!G.landed && G.power > 0.02) { ctx.fillStyle = '#ff9a2e'; ctx.beginPath(); ctx.moveTo(-L * 0.4, -4); ctx.lineTo(-L * 0.4 - (8 + G.power * 18), 0); ctx.lineTo(-L * 0.4, 4); ctx.closePath(); ctx.fill(); }
+  ctx.fillStyle = '#e8f6ff'; ctx.strokeStyle = '#1a3040';
+  ctx.beginPath(); ctx.moveTo(L * 0.7, 0); ctx.lineTo(-L * 0.55, -L * 0.34); ctx.lineTo(-L * 0.38, 0); ctx.lineTo(-L * 0.55, L * 0.34); ctx.closePath(); ctx.fill(); ctx.stroke();
+  if (Math.abs(sh.omega) > 0.15 && !G.landed) { ctx.fillStyle = 'rgba(180,240,255,.9)'; ctx.beginPath(); ctx.arc(-8, -6, 3, 0, TAU); ctx.fill(); }
+  ctx.restore();
+  // prograde arrow
+  const spd = Math.hypot(sh.vx, sh.vy);
+  if (spd > 1) { const a = Math.atan2(sh.vy, sh.vx); txt('▶', cx + Math.cos(a) * 38 - 5, cy + Math.sin(a) * 38 - 6, { size: 13, color: '#7CFFB2' }); }
+  txt(Math.round(spd * 10) / 10 + ' km/s', x + 10, y + s - 18, { size: 11 });
+}
+function drawToasts() {
+  const isTouch = document.body.classList.contains('touch');
+  let y = vh - (isTouch ? 285 : 165);
+  for (const t of G.toasts) {
+    const alpha = clamp(t.ttl / 1.2, 0, 1);
+    ctx.globalAlpha = alpha;
+    const col = t.kind === 'good' ? '#7CFFB2' : t.kind === 'bad' ? '#ff8a8a' : '#d8f4ff';
+    if (vw < 760 && t.text.length > 42) { // wrap long messages on phones
+      const words = t.text.split(' '), mid = Math.ceil(words.length / 2);
+      txt(words.slice(0, mid).join(' '), vw / 2, y - 16, { size: 12.5, align: 'center', color: col });
+      txt(words.slice(mid).join(' '), vw / 2, y, { size: 12.5, align: 'center', color: col });
+    } else txt(t.text, vw / 2, y, { size: 13.5, align: 'center', color: col });
+    ctx.globalAlpha = 1; y -= 36;
+  }
+}
+function drawTransit() {
+  if (!G.transit) return;
+  const a = clamp(1 - G.transit.t / 1.4, 0, 1);
+  for (let i = 0; i < 60; i++) {
+    const ang = ((i * 2.39996 + G.simTime * 3) % TAU), rr = vw * (0.5 - a * 0.45) + Math.sin(i * 7) * 20;
+    ctx.strokeStyle = 'rgba(255,157,226,' + (0.7 * a) + ')'; ctx.lineWidth = 2;
+    const x = vw / 2 + Math.cos(ang) * rr, y = vh / 2 + Math.sin(ang) * rr * 0.6;
+    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - Math.cos(ang) * (20 + a * 60), y - Math.sin(ang) * (20 + a * 60)); ctx.stroke();
+  }
+  txt('🌀 JUMPING…', vw / 2, vh / 2 - 14, { size: 22, align: 'center', color: '#ff9de2' });
+}
+
+// ---------------- main loop ----------------
+let lastFrame = performance.now();
+function frame(now) {
+  requestAnimationFrame(frame);
+  const dt = Math.min(0.05, (now - lastFrame) / 1000); lastFrame = now;
+  if (G.screen === 'playing' && G.ui === 'play') {
+    advanceSim(dt);
+    // hazards while flying
+    if (G.ship && !G.landed) {
+      for (const b of sys.bodies) {
+        const s = bodyState(b, G.simTime), d = Math.hypot(G.ship.x - s.x, G.ship.y - s.y);
+        if (b.hazard === 'heat' && d < b.r * 1.7) { G.hull -= dt * G.warpFactor * (G.upgrades.has('shield') ? 1.2 : 2.4); G.hazardMsgT -= dt; if (G.hazardMsgT <= 0) { toast('🔥 Heat damage near ' + b.name, 'bad'); G.hazardMsgT = 5; } }
+        if (b.hazard === 'radiation' && d < b.r * 1.8) { G.hull -= dt * G.warpFactor * 1.4; G.hazardMsgT -= dt; if (G.hazardMsgT <= 0) { toast('☢ Radiation near ' + b.name, 'bad'); G.hazardMsgT = 5; } }
+        if (b.type === 'star' && d < b.r * 3.2) { G.hull -= dt * G.warpFactor * 0.8; }
+      }
+    }
+    // fuel-out distress drone
+    if (G.fuel <= 0 && !G.landed) {
+      G.emptyTimer += dt * G.warpFactor;
+      if (G.emptyTimer > 20 && G.droneCooldown <= 0) {
+        G.droneCooldown = 120; const cost = Math.min(60, G.money); G.money -= cost; G.fuel = Math.min(shipProps().fuelCap, G.fuel + 30);
+        toast('🚁 Rescue drone delivered 30 fuel' + (cost ? ' (−' + cost + ' cr)' : ' (charity run!)') + '. Don’t strand yourself again.', 'good'); AudioSys.good();
+      }
+    } else if (G.fuel > 10) G.emptyTimer = 0;
+    G.droneCooldown = Math.max(0, G.droneCooldown - dt);
+    if (G.hull <= 0 && G.screen === 'playing') gameOver('Hull destroyed.');
+    checkMissions(dt);
+    G.predTimer -= dt; if (G.predTimer <= 0) { predict(); G.predTimer = 0.12; }
+    // toasts
+    for (const t of G.toasts) t.ttl -= dt;
+    G.toasts = G.toasts.filter(t => t.ttl > 0);
+  }
+  updateCamera(dt);
+  AudioSys.engine(G.screen === 'playing' && G.ui === 'play' && !G.landed ? G.power : 0);
+  // render
+  drawBackground();
+  if (sys) {
+    const sorted = [...sys.bodies].sort((a, b) => b.r - a.r);
+    for (const b of sorted) drawBody(b);
+    drawGates();
+    if (sys.beacon) { const fp = focusPosition({ kind: 'beacon' }); const [x, y] = w2s(fp.x, fp.y); ctx.strokeStyle = '#ff6a8a'; ctx.beginPath(); ctx.arc(x, y, 10 + Math.sin(G.simTime * 5) * 3, 0, TAU); ctx.stroke(); txt('🆘 BEACON', x, y - 22, { size: 11, color: '#ff6a8a', align: 'center' }); }
+    drawTrajectory();
+    if (G.ship && G.screen === 'playing') { drawShip(); drawTargetMarker(); drawInset(); drawHUD(); }
+    drawToasts();
+  }
+  drawTransit();
+}
+// backdrop system behind the title
+sys = makeSystem(0, 424242, true);
+G.ship = { x: sys.planets[0].a * Math.cos(1.2), y: sys.planets[0].a * Math.sin(1.2), vx: 0, vy: 0, heading: 0, omega: 0 };
+G.camera.x = 0; G.camera.y = 0; G.desiredManualScale = 6;
+document.getElementById('titleBest').textContent = fmt(G.best);
+document.getElementById('btnSound').textContent = 'SOUND: ' + (AudioSys.muted ? 'OFF' : 'ON');
+if (!AudioSys.muted) document.getElementById('titleSound').textContent = 'ON';
+requestAnimationFrame(frame);
+
+// deterministic self-tests (hash-gated): prediction exactness, landing, gate jump
+if (location.hash.includes('predict-test')) {
+  startRun();
+  G.keys[' '] = true; for (let i = 0; i < 20; i++) advanceSim(0.05);
+  G.keys[' '] = false; for (let i = 0; i < 20; i++) advanceSim(0.05); // coast a little
+  predict();
+  const want = G.pred.points.reduce((best, p) => Math.abs(p.time - 4.8) < Math.abs(best.time - 4.8) ? p : best, G.pred.points[0]);
+  for (let i = 0; i < 96; i++) advanceSim(0.05); // coast exactly want.time seconds
+  const err = Math.hypot(G.ship.x - want.x, G.ship.y - want.y);
+  document.body.setAttribute('data-test', JSON.stringify({ test: 'predict', wantTime: want.time, simTime: +G.simTime.toFixed(2), err: +err.toFixed(4) }));
+}
+if (location.hash.includes('land-test')) {
+  startRun();
+  const home = sys.planets[0], hs = bodyState(home, G.simTime);
+  const up = { x: 0.6, y: -0.8 }; // away-from-centre direction
+  G.landed = null; G.ship.x = hs.x + up.x * (home.r + 40); G.ship.y = hs.y + up.y * (home.r + 40);
+  G.ship.vx = hs.vx - up.x * 5; G.ship.vy = hs.vy - up.y * 5; // gentle descent, upright
+  G.ship.heading = Math.atan2(up.y, up.x); G.ship.omega = 0;
+  for (let i = 0; i < 400 && !G.landed && G.screen === 'playing'; i++) advanceSim(0.05);
+  document.body.setAttribute('data-test', JSON.stringify({ test: 'land', landed: !!G.landed, hull: Math.round(G.hull), screen: G.screen }));
+}
+if (location.hash.includes('jump-test')) {
+  startRun(); const g = sys.gates[0];
+  G.landed = null; G.ship.x = g.x - 40; G.ship.y = g.y; G.ship.vx = 10; G.ship.vy = 0;
+  for (let i = 0; i < 200 && G.depth === 0; i++) advanceSim(0.05);
+  document.body.setAttribute('data-test', JSON.stringify({ test: 'jump', depth: G.depth, screen: G.screen, system: sys.name }));
+}
+if (location.hash.includes('zoom-test')) {
+  startRun();
+  window.dispatchEvent(new KeyboardEvent('keydown', { key: '-' }));
+  for (let i = 0; i < 30; i++) updateCamera(0.05);
+  const zoomedOut = G.desiredManualScale > G.camera.scale * 1.5;
+  document.body.setAttribute('data-test', JSON.stringify({ test: 'zoom', desired: +G.desiredManualScale.toFixed(2), scale: +G.camera.scale.toFixed(2), zoomedOut }));
+}
+if (location.hash.includes('station-test')) {
+  startRun(); openStation();
+  document.body.setAttribute('data-test', JSON.stringify({ test: 'station', ui: G.ui, visible: !document.getElementById('stationOverlay').classList.contains('hidden'), upgrades: document.querySelectorAll('#stUpgrades .upg').length, name: document.getElementById('stName').textContent }));
+}
+if (location.hash.includes('map-test')) {
+  startRun(); openMap();
+  document.body.setAttribute('data-test', JSON.stringify({ test: 'map', ui: G.ui, missions: document.querySelectorAll('#mapMissions .maprow').length, places: document.querySelectorAll('#mapPlaces .maprow').length }));
+}
+// autotest hook: #autotest starts a run, drives the sim synchronously
+// (launch with engine held), then reports state in the DOM. Deterministic
+// even under headless --virtual-time-budget, where rAF may barely run.
+if (location.hash.includes('autotest')) {
+  startRun();
+  G.keys[' '] = true;                                  // launch + climb
+  for (let i = 0; i < 20; i++) advanceSim(0.05);       // 1 s of thrust
+  G.keys[' '] = false;
+  G.keys['ArrowDown'] = true;                          // point retrograde…
+  G.keys[' '] = true;                                  // …and brake with the engine
+  for (let i = 0; i < 60; i++) advanceSim(0.05);       // 3 s retro burn
+  G.keys[' '] = false; G.keys['ArrowDown'] = false;
+  predict();
+  const info = JSON.stringify({ screen: G.screen, landed: !!G.landed, x: Math.round(G.ship.x), y: Math.round(G.ship.y), vx: +G.ship.vx.toFixed(2), vy: +G.ship.vy.toFixed(2), power: +G.power.toFixed(2), fuel: +G.fuel.toFixed(1), predPts: G.pred ? G.pred.points.length : 0, impact: !!(G.pred && G.pred.impact), missions: G.objectives.length, simTime: +G.simTime.toFixed(2) });
+  document.body.setAttribute('data-autotest', info);
+  document.title = 'AUTOTEST ' + info;
+}
+</script>
+</body>
+</html>

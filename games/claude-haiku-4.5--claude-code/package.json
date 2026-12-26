@@ -1,0 +1,18 @@
+{
+  "name": "escape-v",
+  "version": "1.0.0",
+  "description": "2D space roguelike with procedural universe and realistic physics",
+  "type": "module",
+  "scripts": {
+    "dev": "concurrently 'tsc -w' 'node scripts/watch.js'",
+    "build": "tsc && node scripts/build.js",
+    "start": "http-server dist -p 8080 -g",
+    "test": "node --test 'src/**/*.test.ts'"
+  },
+  "devDependencies": {
+    "typescript": "^5.3.3",
+    "esbuild": "^0.19.11",
+    "concurrently": "^8.2.2",
+    "http-server": "^14.1.1"
+  }
+}

@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#070b14">
+  <title>Escape-V</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><circle cx='8' cy='8' r='7' fill='%23070b14'/><path d='M8 2l3 8H5z' fill='%23ffb454'/></svg>">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <canvas id="view"></canvas>
+
+  <div id="hud" hidden>
+    <section id="flight" class="panel">
+      <div class="big"><span id="speed">0</span><small>m/s</small></div>
+      <div class="row"><span class="k">REL</span><span id="ref">—</span></div>
+      <div class="row"><span class="k">ALT</span><span id="alt">—</span></div>
+      <div class="row"><span class="k">NEAR</span><span id="near">—</span></div>
+    </section>
+    <section id="objective" class="panel">
+      <div id="obj-title"></div>
+      <div id="obj-brief"></div>
+      <div id="obj-meta"></div>
+    </section>
+    <div id="warning" hidden></div>
+    <div id="low">
+      <div id="toasts"></div>
+      <div id="hint" hidden></div>
+      <div id="station-prompt" hidden><button data-action="station">⌂ Open station <kbd>Enter</kbd></button></div>
+      <button id="dialogue" data-action="skip" hidden><b id="who"></b><span id="line"></span><i>tap or X to skip</i></button>
+    </div>
+    <section id="status" class="panel">
+      <div class="meter" id="m-hull"><span>HULL</span><div class="bar"><i></i></div><b></b></div>
+      <div class="meter" id="m-fuel"><span>FUEL</span><div class="bar"><i></i></div><b></b></div>
+      <div class="meter" id="m-engine"><span>ENG</span><div class="bar"><i></i></div><b></b></div>
+      <div class="chip" id="stab">STAB ON</div>
+      <div class="chip" id="warp">WARP 1×</div>
+      <div class="chip" id="zoom">ZOOM</div>
+      <div class="chip money" id="money">$0</div>
+      <div class="chip" id="score">SCORE 0</div>
+      <div id="keys">T map · V system · L/O autopilot · Esc help</div>
+    </section>
+    <nav id="touch">
+      <div id="util">
+        <button data-action="pause" aria-label="Pause">❚❚</button>
+        <button data-action="map">MAP</button>
+        <button data-action="next">NEXT</button>
+        <button data-hold="system">SYS</button>
+        <button data-action="station" id="t-station">⌂</button>
+        <button data-action="autoland" id="t-land" hidden>AUTO<br>LAND</button>
+        <button data-action="orbit" id="t-orbit" hidden>AUTO<br>ORBIT</button>
+      </div>
+      <div id="pads">
+        <div id="left-pad">
+          <button data-hold="pro">PRO<br>↑</button>
+          <button data-hold="retro">RETRO<br>↓</button>
+          <button data-hold="left" class="turn" aria-label="Turn left">⟲</button>
+          <button data-hold="right" class="turn" aria-label="Turn right">⟳</button>
+        </div>
+        <div id="right-pad">
+          <button data-action="stab" id="t-stab">STAB</button>
+          <button data-hold="warp">WARP</button>
+          <button data-hold="thrust" id="t-thrust">ENGINE</button>
+        </div>
+      </div>
+    </nav>
+  </div>
+
+  <div id="modal" hidden><div id="sheet"></div></div>
+  <noscript>Escape-V needs JavaScript.</noscript>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

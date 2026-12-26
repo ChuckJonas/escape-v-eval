@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#05091a">
+<title>Escape-V · Orbital Frontier</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M2 5h9l6 12L26 5h6L16 30z' fill='%23ff823d'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="ui.css">
+</head>
+<body>
+<canvas id="space" aria-label="Escape-V flight view"></canvas>
+<main id="hud">
+  <header id="brand"><svg viewBox="0 0 50 40" fill="currentColor"><path d="M0 7h10l17 24-5 7zm14 0h9l9 15-4 6zM44 0h5L34 20l-5-7z"/><path d="m28 10 4-8 3 1-1 4z"/></svg><h1>ESCAPE<span>-V</span></h1></header>
+  <section id="telemetry">
+    <div id="loc"><i data-icon="planet"></i><b id="nearest"></b><span id="mode"></span></div>
+    <div class="metrics">
+      <div><small><i data-icon="speed"></i> Speed</small><strong id="speed">0</strong> <em>m/s</em></div>
+      <div><small><i data-icon="alt"></i> Altitude</small><strong id="alt">0</strong> <em id="unit">m</em></div>
+    </div>
+    <div id="ref"></div>
+  </section>
+  <section id="mission" class="glass">
+    <button data-act="map" class="missionLeft" aria-label="Mission details and targets">
+      <i data-icon="target"></i>
+      <span><small id="task"></small><b id="objective"></b></span>
+    </button>
+    <span class="gold" id="reward"></span>
+    <button data-act="next" id="next" aria-label="Next mission target" title="Next mission · Tab"><i data-icon="next"></i><kbd>Tab</kbd></button>
+  </section>
+  <aside id="bank"><span class="credits gold"><i data-icon="cash"></i><b id="cash"></b></span><span class="score"><small>Score</small><b id="score"></b></span>
+    <button data-act="pause" class="glass" aria-label="Pause, settings and help" title="Pause & controls · Esc"><i data-icon="pause"></i></button>
+  </aside>
+  <div id="instruments">
+    <button data-act="map" title="Targets & map · T"><i data-icon="map"></i>Targets <kbd>T</kbd></button>
+    <button data-hold="view" title="Hold for system view · V"><i data-icon="orbit"></i>System <kbd>V</kbd></button>
+  </div>
+  <section id="hint">
+    <button data-hold="burn" id="launch"><kbd>Space</kbd>Hold to launch</button>
+    <button data-act="station" id="station"><i data-icon="base"></i><kbd>Enter</kbd>Station</button>
+  </section>
+  <div id="tips"></div>
+  <div id="notice" aria-live="polite"></div>
+  <div id="pilotSlot"><button data-act="pilot" hidden id="pilot"></button></div>
+  <footer id="dash">
+    <section class="vitals">
+      <div id="fuelLine"><small><i data-icon="fuel"></i>Fuel</small><span class="track"><span id="fuel"></span></span><b id="fuelText"></b></div>
+      <div id="hullLine"><small><i data-icon="shield"></i>Hull</small><span class="track"><span id="hull"></span></span><b id="hullText"></b></div>
+    </section>
+    <section class="engine"><small><i data-icon="thrust"></i>Engine <b id="power"></b></small><span class="track"><span id="throttle"></span></span></section>
+    <button data-act="stable" id="stable" class="sysBtn"><i data-icon="gyro"></i><span><small>Stabilizer</small><b id="stableText"></b></span><kbd>S</kbd></button>
+    <button data-hold="warp" class="sysBtn" id="warp"><i data-icon="warp"></i><span><small>Warp</small><b id="warpText">1×</b></span><kbd>W</kbd></button>
+    <div id="zoom" class="sysBtn">
+      <button data-hold="out" aria-label="Zoom out">−</button>
+      <button data-act="auto" title="Return to auto zoom" id="zoomAuto"><small id="zoomTitle">Zoom</small><b id="zoomText"></b></button>
+      <button data-hold="in" aria-label="Zoom in">+</button>
+    </div>
+  </footer>
+  <div id="touch">
+    <div class="arrows">
+      <button data-hold="pro"><i data-icon="pro"></i>Prograde</button>
+      <button data-hold="retro"><i data-icon="retro"></i>Retro</button>
+      <button data-hold="left" aria-label="Turn left"><i data-icon="left"></i></button>
+      <button data-hold="right" aria-label="Turn right"><i data-icon="right"></i></button>
+    </div>
+    <button id="burn" data-hold="burn"><i data-icon="thrust"></i>Thrust</button>
+  </div>
+</main>
+<div id="shade" hidden><article id="panel" role="dialog" aria-modal="true"></article></div>
+<script type="module" src="main.js"></script>
+</body></html>
