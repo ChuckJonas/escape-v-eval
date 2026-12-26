@@ -1,0 +1,1233 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#071018">
+<title>Escape-V — Deep Navigation</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --ink: #e6f3ef;
+    --muted: #89a5a5;
+    --quiet: #527076;
+    --line: rgba(148, 211, 204, .2);
+    --glass: rgba(8, 20, 27, .78);
+    --glass-strong: rgba(8, 19, 26, .95);
+    --mint: #8af0cf;
+    --amber: #ffc982;
+    --red: #ff7d73;
+    --blue: #72d9ee;
+    font-family: "Arial Narrow", "Roboto Condensed", "Segoe UI", sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: #060d14; color: var(--ink); }
+  body { user-select: none; -webkit-user-select: none; touch-action: none; }
+  button { font: inherit; color: inherit; }
+  #game { position: fixed; inset: 0; overflow: hidden; background: radial-gradient(ellipse at 47% 52%, #14242b 0%, #09131c 48%, #050a11 100%); }
+  #view { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .vignette { pointer-events: none; position: absolute; inset: 0; background: radial-gradient(ellipse at center, transparent 46%, rgba(2,7,12,.52) 100%); }
+  .hud { position: absolute; z-index: 3; pointer-events: none; }
+  .hud * { pointer-events: auto; }
+  .top-left { left: 24px; top: 21px; width: 238px; }
+  .brandline { display:flex; align-items:center; gap:11px; margin-bottom:11px; }
+  .brand-mark { width:32px;height:32px; border:1px solid rgba(138,240,207,.62); display:grid;place-items:center; transform:rotate(45deg); box-shadow:0 0 18px rgba(138,240,207,.12); }
+  .brand-mark span { transform:rotate(-45deg); font-size:17px; color:var(--mint); font-weight:800; }
+  .brand-name { font-size:15px; letter-spacing:.24em; font-weight:700; color:#d8f7ee; }
+  .brand-sub { margin-top:2px; color:#66858b; font-size:9px; letter-spacing:.2em; }
+  .readout-card, .objective, .status-card, .route-card, .inset, .toast, .panel {
+    background: linear-gradient(135deg, rgba(13,29,37,.83), rgba(6,17,24,.76));
+    border: 1px solid var(--line);
+    box-shadow: 0 8px 24px rgba(0,0,0,.13), inset 0 1px rgba(255,255,255,.025);
+    backdrop-filter: blur(12px);
+  }
+  .readout-card { padding: 11px 12px 10px; border-radius: 3px; }
+  .eyebrow { color:#718e92; font-size:9px; letter-spacing:.18em; text-transform:uppercase; }
+  .readout-grid { display:grid; grid-template-columns:1fr 1fr; gap:9px 10px; margin-top:9px; }
+  .metric-label { display:block; color:#769195; font-size:9px; letter-spacing:.1em; text-transform:uppercase; margin-bottom:3px; }
+  .metric-value { display:block; color:#d8efea; font-variant-numeric:tabular-nums; font-size:13px; letter-spacing:.03em; white-space:nowrap; }
+  .metric-value small { color:#7f9b9e; font-size:9px; }
+  .objective { top:20px; left:50%; transform:translateX(-50%); width:min(390px, 34vw); min-width:260px; padding:12px 15px 11px; border-radius:3px; text-align:center; }
+  .objective::before { content:""; position:absolute; left:50%; top:-1px; transform:translateX(-50%); width:48px; height:1px; background:var(--mint); box-shadow:0 0 10px var(--mint); }
+  .obj-kicker { color:var(--mint); font-size:9px; letter-spacing:.19em; text-transform:uppercase; }
+  .obj-title { font-size:15px; letter-spacing:.06em; font-weight:650; margin:4px 0 5px; }
+  .obj-meta { font-size:10px; color:#86a1a2; letter-spacing:.05em; }
+  .obj-meta b { color:#d7e8e2; font-weight:500; }
+  .path-meet { margin-top:5px; color:#d8b888; font-size:9px; letter-spacing:.04em; }
+  .top-right { right:23px; top:21px; width:206px; }
+  .route-card { padding:11px 12px 10px; border-radius:3px; }
+  .route-row { display:flex; justify-content:space-between; gap:10px; font-size:10px; color:#7d999a; margin-top:7px; }
+  .route-row b { text-align:right; color:#d8ebe7; font-weight:500; font-variant-numeric:tabular-nums; }
+  .route-rule { height:1px; background:rgba(151,206,198,.13); margin:8px 0 7px; }
+  .bottom-left { left:24px; bottom:22px; width:260px; }
+  .status-card { padding:10px 12px; border-radius:3px; }
+  .status-head { display:flex; align-items:center; justify-content:space-between; margin-bottom:8px; }
+  .status-head b { font-size:10px; font-weight:500; letter-spacing:.11em; }
+  .status-head span { color:#779297; font-size:9px; }
+  .bar-line { display:grid; grid-template-columns:42px 1fr 28px; align-items:center; gap:8px; margin-top:5px; font-size:9px; color:#86a1a2; }
+  .bar { height:4px; background:rgba(255,255,255,.1); position:relative; overflow:hidden; }
+  .bar i { display:block;height:100%; background:var(--mint); box-shadow:0 0 8px currentColor; transition:width .15s linear; }
+  .bar.fuel i { background:#8ae4d0; color:#8ae4d0; }
+  .bar.hull i { background:#fac77e; color:#fac77e; }
+  .bar-value { text-align:right; font-variant-numeric:tabular-nums; color:#d6e9e5; }
+  .bottom-right { right:23px; bottom:22px; display:flex; align-items:end; gap:8px; }
+  .chip { min-width:76px; padding:9px 10px 8px; border:1px solid rgba(148,211,204,.16); background:rgba(6,16,22,.72); backdrop-filter:blur(10px); }
+  .chip span { display:block; color:#728d91; font-size:8px; letter-spacing:.12em; text-transform:uppercase; }
+  .chip b { display:block; color:#d8ebe7; font-size:11px; margin-top:4px; font-weight:500; font-variant-numeric:tabular-nums; }
+  .chip.alert b { color:var(--amber); }
+  .inset { position:absolute; z-index:3; right:23px; bottom:90px; width:150px; height:132px; border-radius:3px; padding:8px; display:none; }
+  .inset-label { color:#779397; font-size:8px; letter-spacing:.13em; margin-bottom:3px; }
+  #insetCanvas { width:100%; height:100px; display:block; }
+  .toast { z-index:6; position:absolute; left:50%; bottom:142px; transform:translate(-50%,10px); opacity:0; transition:opacity .22s, transform .22s; padding:9px 14px; color:#cce3dd; font-size:11px; letter-spacing:.04em; white-space:nowrap; border-radius:2px; pointer-events:none; }
+  .toast.show { opacity:1; transform:translate(-50%,0); }
+  .toast b { color:var(--mint); font-weight:600; }
+  .impact-warning { position:absolute; z-index:4; left:50%; bottom:98px; transform:translateX(-50%); display:none; color:#ffad8c; background:rgba(38,14,13,.85); border:1px solid rgba(255,125,115,.38); padding:7px 11px; font-size:10px; letter-spacing:.04em; }
+  .impact-warning.show { display:block; }
+  .flight-hint { position:absolute; z-index:3; left:50%; bottom:25px; transform:translateX(-50%); text-align:center; color:#7a979a; font-size:9px; letter-spacing:.08em; pointer-events:none; text-shadow:0 1px 6px #000; }
+  .flight-hint b { color:#a8c3bf; font-weight:500; }
+  .touch-controls { display:none; }
+  .touch-utility { display:none; }
+  .touch-btn { border:1px solid rgba(145,205,197,.25); color:#bbd2cd; background:rgba(10,25,32,.82); border-radius:3px; display:grid;place-items:center; touch-action:none; box-shadow:0 3px 9px rgba(0,0,0,.2); }
+  .touch-btn:active, .touch-btn.active { border-color:rgba(138,240,207,.76); color:var(--mint); background:rgba(23,62,65,.82); }
+  .touch-btn small { display:block; color:#718e92; font-size:8px; letter-spacing:.04em; }
+  .touch-btn .key-icon { font-size:17px; font-weight:400; line-height:1; }
+  .touch-controls .move-grid { display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:5px; flex:1; }
+  .touch-controls .move-grid .touch-btn { height:49px; }
+  .touch-controls .throttle { width:76px; height:103px; flex:none; background:rgba(36,59,51,.86); border-color:rgba(255,201,130,.52); color:#ffd39a; font-size:12px; letter-spacing:.1em; }
+  .touch-controls .throttle .key-icon { font-size:21px; }
+  .touch-controls .throttle.active { background:rgba(123,71,33,.9); border-color:#ffd39a; }
+  .panel-scrim { position:absolute; inset:0; z-index:8; display:none; align-items:center; justify-content:center; padding:24px; background:rgba(2,7,11,.67); backdrop-filter:blur(8px); }
+  .panel-scrim.open { display:flex; }
+  .panel { width:min(720px, 100%); max-height:min(760px, 91vh); overflow:auto; border-radius:4px; padding:23px 25px 21px; background:linear-gradient(145deg, rgba(12,27,34,.98), rgba(5,14,20,.97)); box-shadow:0 20px 80px rgba(0,0,0,.5); touch-action:pan-y; }
+  .panel-head { display:flex; justify-content:space-between; align-items:flex-start; gap:20px; border-bottom:1px solid rgba(148,211,204,.18); padding-bottom:14px; margin-bottom:15px; }
+  .panel-title { color:#e6f4ef; font-size:19px; letter-spacing:.1em; text-transform:uppercase; }
+  .panel-sub { color:#789397; font-size:10px; margin-top:5px; letter-spacing:.04em; }
+  .panel-close { border:1px solid var(--line); background:transparent; color:#9db6b2; width:31px;height:31px; cursor:pointer; font-size:17px; }
+  .panel-close:hover { color:var(--mint); border-color:var(--mint); }
+  .panel-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:18px; }
+  .action { border:1px solid rgba(138,240,207,.4); background:rgba(54,115,102,.16); color:#bde9d9; padding:10px 14px; letter-spacing:.07em; font-size:10px; cursor:pointer; text-transform:uppercase; }
+  .action:hover { background:rgba(76,150,131,.28); border-color:var(--mint); }
+  .action.primary { color:#09201c; border-color:#91f0d1; background:#91f0d1; font-weight:700; }
+  .action.primary:hover { background:#c0ffe7; }
+  .action.danger { border-color:rgba(255,125,115,.4); color:#ffaaa1; background:rgba(130,45,39,.13); }
+  .action:disabled { opacity:.4; cursor:default; }
+  .map-layout { display:grid; grid-template-columns:minmax(220px, 1fr) 1fr; gap:18px; }
+  #mapCanvas { width:100%; height:300px; border:1px solid rgba(148,211,204,.14); background:rgba(2,9,14,.48); }
+  .target-list { display:flex; flex-direction:column; gap:7px; max-height:390px; overflow:auto; padding-right:3px; }
+  .target-row { display:grid; grid-template-columns:1fr auto; gap:8px; text-align:left; border:1px solid rgba(148,211,204,.13); padding:10px 11px; background:rgba(255,255,255,.025); cursor:pointer; }
+  .target-row:hover, .target-row.selected { border-color:rgba(138,240,207,.58); background:rgba(138,240,207,.07); }
+  .target-row b { display:block; font-weight:500; font-size:12px; color:#d8ebe6; }
+  .target-row small { display:block; margin-top:4px; color:#789397; font-size:9px; line-height:1.35; }
+  .target-row em { font-style:normal; text-align:right; align-self:center; color:#a5c0ba; font-size:10px; white-space:nowrap; }
+  .upgrade-grid { display:grid; grid-template-columns:1fr 1fr; gap:9px; }
+  .upgrade { border:1px solid rgba(148,211,204,.14); padding:12px; background:rgba(255,255,255,.025); }
+  .upgrade-head { display:flex; justify-content:space-between; gap:10px; }
+  .upgrade-head b { font-size:12px; font-weight:550; }
+  .upgrade-head span { color:var(--amber); font-size:10px; }
+  .upgrade p { min-height:30px; color:#7f9b9d; font-size:10px; line-height:1.5; margin:7px 0 10px; }
+  .upgrade .action { padding:7px 10px; }
+  .station-summary { display:flex; gap:12px; flex-wrap:wrap; color:#8ba5a5; font-size:10px; margin-bottom:13px; }
+  .station-summary b { color:#def1e9; font-weight:500; }
+  .controls-grid { display:grid; grid-template-columns:1fr 1fr; gap:7px 22px; }
+  .control-line { display:flex; justify-content:space-between; gap:16px; border-bottom:1px solid rgba(148,211,204,.09); padding:8px 0; font-size:11px; color:#9bb3af; }
+  .control-line b { color:#def0e9; font-size:10px; font-weight:500; white-space:nowrap; }
+  .gameover-score { color:var(--mint); font-size:29px; margin:13px 0 2px; font-variant-numeric:tabular-nums; }
+  .gameover-copy { max-width:460px; color:#8ba4a4; font-size:12px; line-height:1.6; }
+  .credit { margin-top:18px; color:#587176; font-size:9px; letter-spacing:.05em; }
+  .route-button { position:absolute; z-index:4; right:23px; top:153px; border:1px solid rgba(148,211,204,.18); color:#8ba5a4; background:rgba(6,16,22,.65); padding:6px 9px; font-size:9px; letter-spacing:.08em; cursor:pointer; }
+  .route-button:hover { color:var(--mint); border-color:rgba(138,240,207,.45); }
+  .pill { display:inline-block; border:1px solid rgba(138,240,207,.25); color:#9be6d0; font-size:8px; letter-spacing:.12em; padding:3px 5px; margin-left:5px; vertical-align:1px; }
+  .panel-note { color:#668286; font-size:9px; margin-top:12px; line-height:1.5; }
+  @media (max-width: 760px) {
+    .top-left { top: max(10px, env(safe-area-inset-top)); left:11px; width:146px; }
+    .brandline { gap:7px; margin-bottom:6px; }
+    .brand-mark { width:22px;height:22px; }
+    .brand-mark span { font-size:12px; }
+    .brand-name { font-size:11px; letter-spacing:.2em; }
+    .brand-sub { font-size:7px; }
+    .readout-card { padding:7px 8px; }
+    .readout-grid { gap:5px 7px; margin-top:6px; }
+    .eyebrow { font-size:7px; }
+    .metric-label { font-size:7px; margin-bottom:2px; }
+    .metric-value { font-size:10px; }
+    .metric-value small { font-size:7px; }
+    .objective { top: max(10px, env(safe-area-inset-top)); left:auto; right:10px; transform:none; width:calc(100% - 169px); min-width:0; padding:8px 8px; text-align:left; }
+    .obj-kicker { font-size:7px; }
+    .obj-title { font-size:11px; margin:3px 0; line-height:1.2; }
+    .obj-meta { font-size:8px; line-height:1.3; }
+    .path-meet { margin-top:3px; font-size:7px; line-height:1.25; }
+    .top-right { display:none; }
+    .bottom-left { left:10px; bottom:calc(178px + env(safe-area-inset-bottom)); width:120px; }
+    .status-card { padding:7px 6px; }
+    .status-head { margin-bottom:5px; }
+    .status-head b { font-size:8px; }
+    .status-head span { font-size:7px; }
+    .bar-line { grid-template-columns:29px 1fr 19px; gap:5px; margin-top:4px; font-size:7px; }
+    .bottom-right { right:10px; bottom:calc(178px + env(safe-area-inset-bottom)); gap:3px; }
+    .chip { min-width:43px; padding:7px 5px 6px; }
+    .chip span { font-size:6px; }
+    .chip b { font-size:9px; margin-top:3px; }
+    .chip.bank-chip, .chip.stabilizer-chip { display:none; }
+    .chip.alert { min-width:62px; }
+    .chip.alert b { font-size:8px; white-space:nowrap; }
+    .touch-controls { position:absolute; display:flex; z-index:5; left:0; right:0; bottom:0; padding:7px 10px max(12px, env(safe-area-inset-bottom)); gap:7px; height:calc(128px + env(safe-area-inset-bottom)); align-items:center; background:linear-gradient(0deg, rgba(5,12,17,.98), rgba(5,12,17,.88) 70%, rgba(5,12,17,0)); }
+    .touch-controls .move-grid { grid-template-columns:repeat(4,1fr); gap:4px; }
+    .touch-controls .move-grid .touch-btn { height:73px; }
+    .touch-controls .throttle { width:70px; height:82px; }
+    .touch-controls .touch-btn .key-icon { font-size:15px; }
+    .touch-controls .throttle .key-icon { font-size:20px; }
+    .touch-utility { position:absolute; z-index:5; display:flex; justify-content:center; left:8px;right:8px; bottom:calc(128px + env(safe-area-inset-bottom)); gap:4px; }
+    .touch-utility .touch-btn { flex:1; height:30px; font-size:8px; letter-spacing:.03em; padding:0 2px; white-space:nowrap; }
+    .touch-utility .touch-btn small { display:none; }
+    .inset { right:10px; bottom:calc(232px + env(safe-area-inset-bottom)); width:120px;height:104px; padding:6px; }
+    #insetCanvas { height:75px; }
+    .inset-label { font-size:7px; }
+    .flight-hint { display:none; }
+    .toast { bottom:calc(264px + env(safe-area-inset-bottom)); font-size:9px; max-width:90vw; white-space:normal; text-align:center; }
+    .impact-warning { bottom:calc(268px + env(safe-area-inset-bottom)); font-size:8px; max-width:86vw; text-align:center; }
+    .route-button { top:118px; right:10px; font-size:7px; }
+    .panel-scrim { padding:12px; align-items:center; }
+    .panel { padding:17px 15px; max-height:88vh; }
+    .panel-title { font-size:15px; }
+    .map-layout { grid-template-columns:1fr; gap:11px; }
+    #mapCanvas { height:190px; }
+    .target-list { max-height:32vh; }
+    .upgrade-grid { grid-template-columns:1fr; }
+    .upgrade p { min-height:0; }
+    .controls-grid { grid-template-columns:1fr; gap:0; }
+    .panel-actions .action { flex:1; }
+  }
+  @media (max-width: 370px) {
+    .top-left { width:136px; }
+    .objective { width:calc(100% - 155px); }
+    .touch-controls .throttle { width:60px; }
+    .bottom-right { gap:2px; }
+    .chip { min-width:40px; }
+    .bottom-left { width:120px; }
+    .chip.alert { min-width:54px; }
+  }
+</style>
+</head>
+<body>
+<main id="game" aria-label="Escape-V space flight game">
+  <canvas id="view"></canvas>
+  <div class="vignette"></div>
+
+  <section class="hud top-left" aria-label="Flight data">
+    <div class="brandline"><div class="brand-mark"><span>V</span></div><div><div class="brand-name">ESCAPE-V</div><div class="brand-sub" id="sectorLabel">DEEP NAVIGATION · SECTOR 01</div></div></div>
+    <div class="readout-card">
+      <div class="eyebrow">Flight telemetry <span class="pill" id="frameMode">LOCAL</span></div>
+      <div class="readout-grid">
+        <div><span class="metric-label">Speed</span><span class="metric-value" id="speedRead">0.0 <small>km/s</small></span></div>
+        <div><span class="metric-label">Altitude</span><span class="metric-value" id="altRead">0 <small>km</small></span></div>
+        <div><span class="metric-label">Nearest body</span><span class="metric-value" id="nearestRead">—</span></div>
+        <div><span class="metric-label">Local gravity</span><span class="metric-value" id="gravityRead">—</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="hud objective" aria-label="Current objective">
+    <div class="obj-kicker" id="objectiveKicker">ACTIVE FLIGHT PLAN · 01</div>
+    <div class="obj-title" id="objectiveTitle">Signal in the dark</div>
+    <div class="obj-meta"><b id="targetName">Hush Relay</b> &nbsp;·&nbsp; <span id="targetRange">0 km</span> &nbsp;·&nbsp; closing <span id="closingSpeed">0.0 km/s</span></div>
+    <div class="path-meet" id="pathMeet">COAST PATH · CALCULATING</div>
+  </section>
+
+  <section class="hud top-right" aria-label="Ship and flight modes">
+    <div class="route-card">
+      <div class="eyebrow">Navigation solution</div>
+      <div class="route-row"><span>Nearest body</span><b id="nearestTop">—</b></div>
+      <div class="route-row"><span>Primary frame</span><b id="primaryFrame">—</b></div>
+      <div class="route-rule"></div>
+      <div class="route-row"><span>Stabilizer</span><b id="stabilizerState">ON</b></div>
+      <div class="route-row"><span>Time warp</span><b id="warpState">1×</b></div>
+      <div class="route-row"><span>Zoom</span><b id="zoomRead">1.0×</b></div>
+    </div>
+  </section>
+  <button class="route-button" id="mapOpenButton">T · TARGETS / SYSTEM MAP</button>
+
+  <section class="hud bottom-left" aria-label="Ship condition">
+    <div class="status-card">
+      <div class="status-head"><b>SHIP CONDITION</b><span id="shipState">DOCKED · NACRE</span></div>
+      <div class="bar-line"><span>FUEL</span><div class="bar fuel"><i id="fuelBar"></i></div><span class="bar-value" id="fuelValue">100%</span></div>
+      <div class="bar-line"><span>HULL</span><div class="bar hull"><i id="hullBar"></i></div><span class="bar-value" id="hullValue">100%</span></div>
+    </div>
+  </section>
+  <section class="hud bottom-right" aria-label="Flight systems">
+    <div class="chip"><span>Engine</span><b id="engineRead">COLD</b></div>
+    <div class="chip bank-chip"><span>Bank</span><b id="bankRead">0.0°/s</b></div>
+    <div class="chip stabilizer-chip"><span>Stabilizer</span><b id="stabilizerChip">ON</b></div>
+    <div class="chip"><span>Warp</span><b id="warpChip">1×</b></div>
+    <div class="chip"><span>Zoom</span><b id="zoomChip">1.0×</b></div>
+    <div class="chip alert"><span>CR / SCORE</span><b id="moneyRead">CR 000 / 000</b></div>
+  </section>
+
+  <div class="flight-hint" id="flightHint"><b>SPACE</b> ignite · <b>← →</b> rotate · <b>↑ ↓</b> align · <b>S</b> stabilizer</div>
+  <div class="impact-warning" id="impactWarning"></div>
+  <div class="toast" id="toast"></div>
+  <div class="inset" id="shipInset"><div class="inset-label">ATTITUDE · PROGRADE · LOCAL SURFACE</div><canvas id="insetCanvas"></canvas></div>
+
+  <nav class="touch-utility" aria-label="Touch flight actions">
+    <button class="touch-btn" id="touchStabilizer" data-action="stabilizer">STAB ON<br><small>S</small></button>
+    <button class="touch-btn" id="touchWarp" data-action="warp">WARP 1×<br><small>HOLD</small></button>
+    <button class="touch-btn" data-action="target">TARGET<br><small>TAB</small></button>
+    <button class="touch-btn" data-action="map">MAP<br><small>T</small></button>
+    <button class="touch-btn" data-action="view">SYSTEM<br><small>HOLD</small></button>
+    <button class="touch-btn" data-action="station">PORT<br><small>ENTER</small></button>
+    <button class="touch-btn" data-action="pause">PAUSE<br><small>ESC</small></button>
+  </nav>
+  <nav class="touch-controls" aria-label="Touch flight controls">
+    <div class="move-grid">
+      <button class="touch-btn" data-action="left"><span><span class="key-icon">←</span><small>TURN</small></span></button>
+      <button class="touch-btn" data-action="prograde"><span><span class="key-icon">↑</span><small>PRO</small></span></button>
+      <button class="touch-btn" data-action="retrograde"><span><span class="key-icon">↓</span><small>RETRO</small></span></button>
+      <button class="touch-btn" data-action="right"><span><span class="key-icon">→</span><small>TURN</small></span></button>
+    </div>
+    <button class="touch-btn throttle" data-action="thrust"><span><span class="key-icon">▲</span><small>THRUST</small></span></button>
+  </nav>
+
+  <div class="panel-scrim" id="panelScrim">
+    <section class="panel" id="panel" role="dialog" aria-modal="true" aria-labelledby="panelTitle"></section>
+  </div>
+</main>
+
+<script>
+(() => {
+  'use strict';
+
+  // Escape-V uses a compact, deterministic n-body model. Celestial positions are
+  // analytic Kepler circles; the ship, forecasts, and collision checks share one
+  // fixed-step gravity integrator so coasting traces the displayed prediction.
+  const canvas = document.getElementById('view');
+  const ctx = canvas.getContext('2d', { alpha: false });
+  const insetCanvas = document.getElementById('insetCanvas');
+  const insetCtx = insetCanvas.getContext('2d');
+  const $ = (id) => document.getElementById(id);
+  const TAU = Math.PI * 2;
+  const STEP = 1 / 60;
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const mix = (a,b,t) => a + (b-a)*t;
+  const hypot = (x,y) => Math.hypot(x,y);
+  const angleDelta = (a,b) => ((a-b+Math.PI*3)%TAU)-Math.PI;
+  const fmt = (n, d=1) => Number.isFinite(n) ? n.toFixed(d) : '—';
+  const compact = (n) => n<1000?String(Math.round(n)):n<1e6?`${(n/1000).toFixed(n<10000?1:0)}k`:n<1e9?`${(n/1e6).toFixed(1)}m`:`${(n/1e9).toFixed(1)}b`;
+  const hash = (str) => { let h=2166136261; for (let i=0;i<str.length;i++) h=Math.imul(h^str.charCodeAt(i),16777619); return h>>>0; };
+  function rng(seed) { let s=seed>>>0; return () => { s=(Math.imul(s,1664525)+1013904223)>>>0; return s/4294967296; }; }
+  const vdir = (angle) => ({ x:-Math.sin(angle), y:Math.cos(angle) });
+  const normAngle = (a) => ((a+Math.PI)%TAU+TAU)%TAU-Math.PI;
+
+  const state = {
+    systemIndex: 0, runSeed:Math.floor(Math.random()*0x100000000), systemName: '', systemAge: 0,
+    bodies: [], stars: [], systemExtent: 2200,
+    ship: { x:0,y:0,vx:0,vy:0,angle:0,omega:0,throttle:0, engineVisual:0, fuel:100,hull:100,
+      upgrades:{engine:0,tank:0,rcs:0,shield:0}, landedId:null, landedAngle:0, lastTurn:0 },
+    missions: [], activeMission: 0, targetOverride: null,
+    money:240, score:0, best: Number(localStorage.getItem('escapeVBest')||0),
+    simTime:0, wallTime:0, paused:false, over:false, panel:null, sound:true,
+    stabilizer:true, warp:1, zoomFactor:1, showSystem:false,
+    viewW:innerWidth, viewH:innerHeight, dpr:1, accumulator:0, lastFrame:0,
+    prediction:[], impact:null, near:null, nearestBody:null,
+    landingAssessment:null, toastTimer:0, audio:null, engineOsc:null, engineGain:null,
+    camera:{x:0,y:0,scale:1}, pinchPoints:new Map(), pinchDistance:0
+  };
+  const input = { left:false,right:false,thrust:false,prograde:false,retrograde:false,warp:false,zoomOut:false,zoomIn:false,view:false };
+
+  const NAME_A = ['Aster','Nacre','Morrow','Vesper','Lumen','Eidolon','Sable','Cinder','Orison','Peregrine','Tarn','Kestrel','Lattice','Mica','Rill','Aural','Hearth','Caldera','Tethys','Moth'];
+  const NAME_B = ['Reach','Deep','Vale','Arc','Crown','Hollow','Drift','Passage','Wake','Field','Shallows','Basin','Glass','Spindle','Anchor','Fold'];
+  const BODY_TINTS = [
+    {base:'#548a88', light:'#9ed0ae', dark:'#183c47'},
+    {base:'#ac7759', light:'#f1bc86', dark:'#543a48'},
+    {base:'#788a9b', light:'#becbd0', dark:'#384454'},
+    {base:'#8a6a98', light:'#d4a5b9', dark:'#3a3552'},
+    {base:'#b68a53', light:'#efcc8a', dark:'#61474a'},
+    {base:'#4a8b9a', light:'#a1d7c5', dark:'#203e5a'}
+  ];
+
+  function genSystem(index, carryShip=false) {
+    const seed = hash(`escape-v-system-${state.runSeed}-${index}-deep-flight`);
+    const random = rng(seed);
+    const oldShip = { ...state.ship };
+    state.systemIndex = index;
+    state.systemName = index === 0 ? 'Nacre Anchorage' : `${NAME_A[Math.floor(random()*NAME_A.length)]} ${NAME_B[Math.floor(random()*NAME_B.length)]}`;
+    state.systemAge = 0;
+    const scale = 1 + Math.min(1.55, Math.max(0,index)*0.115);
+    const gravityScale = 1 + Math.min(1.7, Math.max(0,index)*0.13);
+    const starR = 62 + random()*26;
+    const starMu = 39000 * gravityScale;
+    const star = body({ id:`s${index}-star`, name: index===0 ? 'The Quiet Sun' : `${NAME_A[Math.floor(random()*NAME_A.length)]} / Primary`, kind:'star', radius:starR, mu:starMu,
+      x:0,y:0, orbit:null, tint:{base:'#f2aa64',light:'#ffe1a0',dark:'#a34e46'}, mass:starMu, dangerous:true, market:false, seeded:seed });
+    state.bodies = [star];
+
+    const planetNames = index===0 ? ['Nacre','Cinder','Pale Reach','Vanta'] : Array.from({length:4},()=>NAME_A[Math.floor(random()*NAME_A.length)]);
+    const radii = [650, 1130, 1780, 2520].map((n,i)=>n*scale*(i===3 ? 1.1 : 1));
+    const planetDefs = [
+      {r:65+random()*18,g:.22*gravityScale,tint:BODY_TINTS[0],gas:false},
+      {r:44+random()*19,g:.115*gravityScale,tint:BODY_TINTS[1],gas:false},
+      {r:88+random()*25,g:.17*gravityScale,tint:BODY_TINTS[2],gas:true},
+      {r:54+random()*24,g:.19*gravityScale,tint:BODY_TINTS[3],gas:false}
+    ];
+    const planets=[];
+    for(let i=0;i<4;i++) {
+      const a=radii[i], phase=random()*TAU;
+      const p=planetDefs[i];
+      const orbit={parent:star, a, e:0, phase, omega:Math.sqrt(starMu/(a*a*a))*(random()<.5?-1:1)};
+      const b=body({id:`s${index}-p${i}`,name:planetNames[i],kind:p.gas?'gas':'planet',radius:p.r*scale**.15,mu:p.g*p.r*p.r*scale**.3,
+        orbit,tint:p.tint,mass:p.g*p.r*p.r*scale**.3,market:i===0 || (index>0 && i===2),hasStation:i===0 || (index>0 && i===2),gas:p.gas, seeded:Math.floor(random()*100000)});
+      state.bodies.push(b); planets.push(b);
+    }
+    const home=planets[0];
+    home.name = index===0 ? 'Nacre' : home.name;
+    home.market=true; home.hasStation=true;
+    const moonCount=2+Math.floor(random()*2);
+    for(let i=0;i<moonCount;i++) {
+      const parent = i===moonCount-1 && planets[2] ? planets[2] : home;
+      const a=(i===0?160:i===1?290:480)*scale**.45;
+      const r=(i===0?21:14)+random()*10;
+      const phase=random()*TAU;
+      const tint=BODY_TINTS[Math.floor(random()*BODY_TINTS.length)];
+      const mu=(i===0?.038:.023)*gravityScale*r*r;
+      const orb={parent,a,e:0,phase,omega:Math.sqrt(parent.mu/(a*a*a))*(random()<.5?-1:1)};
+      state.bodies.push(body({id:`s${index}-m${i}`,name:index===0?['Porcelain','Rook','Hearthlet'][i]:NAME_A[Math.floor(random()*NAME_A.length)],kind:'moon',radius:r,mu,orbit:orb,tint,mass:mu,market:i===0 && index===0,hasStation:i===0 && index===0,seeded:Math.floor(random()*100000)}));
+    }
+    state.homeId=home.id;
+    state.relay={ id:`s${index}-relay`, name:index===0?'Hush Relay':'Wayfarer Relay', parent:home, a:home.radius*2.5+45, phase:1.1, omega:Math.sqrt(home.mu/((home.radius*2.5+45)**3))*1.18 };
+    state.systemExtent=Math.max(...state.bodies.filter(b=>b.kind!=='star').map(b=>b.orbit?.a||0))+400;
+    buildStarfield(seed);
+    if (carryShip) {
+      state.ship=oldShip;
+      const angle = Math.atan2(oldShip.vy,oldShip.vx);
+      const travel = {x:Math.cos(angle),y:Math.sin(angle)};
+      const r=state.systemExtent*.98;
+      state.ship.x=-travel.x*r; state.ship.y=-travel.y*r;
+      // Make transit an arrival on the new system's outer edge with retained cruise vector.
+      state.ship.vx=travel.x*Math.max(4,hypot(oldShip.vx,oldShip.vy));
+      state.ship.vy=travel.y*Math.max(4,hypot(oldShip.vx,oldShip.vy));
+      state.ship.landedId=null; state.ship.angle=normAngle(Math.atan2(-travel.x,travel.y)); state.ship.omega=0;
+      state.simTime=0;
+      state.targetOverride=null;
+      state.missions=[];state.activeMission=0;initMissions();
+      flashToast(`SYSTEM TRANSIT COMPLETE · <b>${escapeHtml(state.systemName.toUpperCase())}</b>`);
+    } else {
+      const hp=bodyById(home.id);
+      const p=bodyPosition(hp,0);
+      state.ship.x=p.x; state.ship.y=p.y;
+      const surfaceAngle=0.55;
+      state.ship.landedAngle=surfaceAngle;
+      state.ship.x=p.x+Math.cos(surfaceAngle)*(hp.radius+5);
+      state.ship.y=p.y+Math.sin(surfaceAngle)*(hp.radius+5);
+      const v=bodyVelocity(hp,0);
+      state.ship.vx=v.x; state.ship.vy=v.y;
+      state.ship.angle=normAngle(Math.atan2(-Math.cos(surfaceAngle), Math.sin(surfaceAngle)));
+      state.ship.omega=0; state.ship.throttle=0; state.ship.engineVisual=0;
+      state.ship.landedId=hp.id; state.ship.fuel=100; state.ship.hull=100;
+      state.ship.upgrades={engine:0,tank:0,rcs:0,shield:0};
+      state.money=240; state.score=0; state.activeMission=0; state.targetOverride=null;
+      state.simTime=0;
+      initMissions();
+    }
+  }
+
+  function body(data) {
+    return { ...data, x:data.x||0, y:data.y||0, orbit:data.orbit||null, craters:makeCraters(data.seeded||hash(data.id),data.radius) };
+  }
+  function makeCraters(seed,radius) {
+    const rand=rng(seed); const arr=[];
+    for(let i=0;i<26;i++) { const a=rand()*TAU; const r=radius*(.15+rand()*.82); arr.push({x:Math.cos(a)*r,y:Math.sin(a)*r,rad:radius*(.018+rand()*.06),alpha:.05+rand()*.1}); }
+    return arr;
+  }
+  function bodyById(id) { return state.bodies.find(b=>b.id===id); }
+  function bodyPosition(b,t=state.simTime) {
+    if(!b.orbit) return {x:0,y:0};
+    const o=b.orbit; const parent=bodyPosition(o.parent,t); const a=o.phase+o.omega*t;
+    return {x:parent.x+Math.cos(a)*o.a,y:parent.y+Math.sin(a)*o.a};
+  }
+  function bodyVelocity(b,t=state.simTime) {
+    if(!b.orbit) return {x:0,y:0};
+    const o=b.orbit; const pv=bodyVelocity(o.parent,t); const a=o.phase+o.omega*t;
+    return {x:pv.x-Math.sin(a)*o.a*o.omega,y:pv.y+Math.cos(a)*o.a*o.omega};
+  }
+  function relayPosition(t=state.simTime) {
+    const p=bodyPosition(state.relay.parent,t); const a=state.relay.phase+state.relay.omega*t;
+    return {x:p.x+Math.cos(a)*state.relay.a,y:p.y+Math.sin(a)*state.relay.a};
+  }
+  function relayVelocity(t=state.simTime) {
+    const pv=bodyVelocity(state.relay.parent,t); const a=state.relay.phase+state.relay.omega*t;
+    return {x:pv.x-Math.sin(a)*state.relay.a*state.relay.omega,y:pv.y+Math.cos(a)*state.relay.a*state.relay.omega};
+  }
+  function buildStarfield(seed) {
+    const r=rng(seed^0xadeca7); state.stars=[];
+    for(let i=0;i<800;i++) state.stars.push({x:r()*10000-5000,y:r()*10000-5000,s:.35+r()*1.35,a:.16+r()*.7,phase:r()*TAU});
+  }
+
+  function createMission(index, first=false) {
+    const home=bodyById(state.homeId);
+    const moons=state.bodies.filter(b=>b.kind==='moon');
+    const worlds=state.bodies.filter(b=>b.kind==='planet' && b.id!==home.id && b.kind!=='gas');
+    const level=state.systemIndex;
+    if(first) return {id:`m-${state.systemIndex}-0`,title:'Signal in the dark',name:state.relay.name,bodyId:null,type:'rendezvous',reward:460+level*180,desc:'Match speed with the silent relay. Its beacon is still listening.',targetKind:'relay',complete:false};
+    const choice=(index+state.missions.length+Math.floor(state.systemAge/20))%3;
+    if(choice===0 && moons.length) {
+      const b=moons[(index+state.missions.length)%moons.length];
+      return {id:`m-${state.systemIndex}-${index}`,title:'A small delivery',name:b.name,bodyId:b.id,type:'land',reward:650+level*250,desc:`Set down the archive on ${b.name}. A light hand earns the full fee.`,targetKind:'body',complete:false};
+    }
+    if(choice===1 && worlds.length) {
+      const b=worlds[(index+1)%worlds.length];
+      return {id:`m-${state.systemIndex}-${index}`,title:'Survey the quiet',name:b.name,bodyId:b.id,type:'land',reward:820+level*310,desc:`Touch down on ${b.name} and log its surface signal.`,targetKind:'body',complete:false};
+    }
+    const b=home;
+    return {id:`m-${state.systemIndex}-${index}`,title:'A room with a view',name:state.relay.name,bodyId:null,type:'rendezvous',reward:520+level*210,desc:'Rendezvous with the relay. Keep your closing speed under control.',targetKind:'relay',complete:false};
+  }
+  function initMissions() {
+    state.missions=[];
+    state.missions.push(createMission(0,true));
+    state.missions.push(createMission(1));
+    state.missions.push(createMission(2));
+  }
+  function currentMission() { return state.missions[state.activeMission] || state.missions[0]; }
+  function missionTarget(m=currentMission(),t=state.simTime) {
+    if(!m) return {x:0,y:0,vx:0,vy:0,radius:12,name:'—',kind:'unknown'};
+    if(m.targetKind==='relay') { const p=relayPosition(t),v=relayVelocity(t); return {...p,vx:v.x,vy:v.y,radius:19,name:state.relay.name,kind:'relay'}; }
+    const b=bodyById(m.bodyId); if(!b) return {x:0,y:0,vx:0,vy:0,radius:12,name:m.name,kind:'body'};
+    const p=bodyPosition(b,t),v=bodyVelocity(b,t); return {...p,vx:v.x,vy:v.y,radius:b.radius,name:b.name,kind:b.kind,body:b};
+  }
+  function selectedTarget(t=state.simTime) {
+    if(state.targetOverride) {
+      const ref=state.targetOverride;
+      if(ref.kind==='relay') { const p=relayPosition(t),v=relayVelocity(t); return {...p,vx:v.x,vy:v.y,radius:19,name:state.relay.name,kind:'relay'}; }
+      const b=bodyById(ref.id); if(b) {const p=bodyPosition(b,t),v=bodyVelocity(b,t);return {...p,vx:v.x,vy:v.y,radius:b.radius,name:b.name,kind:b.kind,body:b};}
+      if(ref.kind==='exit') return {x:Math.cos(ref.angle)*state.systemExtent*1.06,y:Math.sin(ref.angle)*state.systemExtent*1.06,vx:0,vy:0,radius:15,name:'System boundary',kind:'exit'};
+    }
+    return missionTarget();
+  }
+  function setTarget(ref) {
+    state.targetOverride=ref;
+    const t=selectedTarget();
+    flashToast(`NAV TARGET SET · <b>${escapeHtml(t.name.toUpperCase())}</b>`);
+    closePanel();
+  }
+  function cycleMission() {
+    if(!state.missions.length) return;
+    state.activeMission=(state.activeMission+1)%state.missions.length;
+    state.targetOverride=null;
+    flashToast(`FLIGHT PLAN ${String(state.activeMission+1).padStart(2,'0')} · <b>${escapeHtml(currentMission().name.toUpperCase())}</b>`);
+  }
+  function completeMission(m) {
+    if(!m || m.complete) return;
+    m.complete=true; state.money+=m.reward; state.score+=m.reward;
+    state.best=Math.max(state.best,state.score); localStorage.setItem('escapeVBest',String(state.best));
+    flashToast(`CONTRACT CLEARED · <b>+CR${m.reward.toLocaleString()}</b>`);
+    const idx=state.missions.indexOf(m);
+    setTimeout(()=>{
+      if(state.over) return;
+      state.missions[idx]=createMission(state.missions.length+state.systemIndex+1);
+      state.activeMission=idx; state.targetOverride=null;
+      updateHud();
+    },900);
+  }
+
+  function worldGravity(x,y,t) {
+    let ax=0,ay=0;
+    for(const b of state.bodies) {
+      const bp=bodyPosition(b,t); let dx=bp.x-x,dy=bp.y-y; let d2=dx*dx+dy*dy;
+      if(d2<1) d2=1;
+      const r=Math.sqrt(d2);
+      const soft=Math.max(2,b.radius*.45);
+      const denom=(d2+soft*soft)**1.5;
+      const k=b.mu/denom;
+      ax+=dx*k; ay+=dy*k;
+    }
+    return {x:ax,y:ay};
+  }
+  function strongestBody(x=state.ship.x,y=state.ship.y,t=state.simTime) {
+    let best=null,bestA=-1,bestD=Infinity;
+    for(const b of state.bodies) {
+      const p=bodyPosition(b,t), d=Math.max(1,hypot(x-p.x,y-p.y));
+      const soft=Math.max(2,b.radius*.45);
+      const a=b.mu*d/((d*d+soft*soft)**1.5);
+      if(a>bestA){best=b;bestA=a;bestD=d;}
+    }
+    return {body:best,accel:bestA,distance:bestD};
+  }
+  function gravityAtSurface(b) { return b.mu/(b.radius*b.radius); }
+  function thrustAcceleration() { return 1.28*(1+state.ship.upgrades.engine*.19); }
+  function rcsAcceleration() { return 4.2*(1+state.ship.upgrades.rcs*.35); }
+  function fuelCapacity() { return 100*(1+state.ship.upgrades.tank*.5); }
+  function rcsCommand() {
+    const s=state.ship,limit=rcsAcceleration();
+    if(input.left)return limit;
+    if(input.right)return -limit;
+    if(input.prograde||input.retrograde) {
+      const base=Math.atan2(-s.vx,s.vy)+(input.retrograde?Math.PI:0);
+      return clamp(angleDelta(base,s.angle)*7-s.omega*3.4,-limit,limit);
+    }
+    if(state.stabilizer&&state.simTime-s.lastTurn>.16)return clamp(-s.omega*6,-limit,limit);
+    return 0;
+  }
+  function updatePhysicsStep(h) {
+    const s=state.ship;
+    state.simTime+=h;
+    state.systemAge+=h;
+    if(s.landedId) {
+      const b=bodyById(s.landedId);
+      if(!b) {s.landedId=null;} else {
+        const bp=bodyPosition(b,state.simTime), bv=bodyVelocity(b,state.simTime);
+        s.x=bp.x+Math.cos(s.landedAngle)*(b.radius+5);
+        s.y=bp.y+Math.sin(s.landedAngle)*(b.radius+5);
+        s.vx=bv.x; s.vy=bv.y;
+        const n={x:Math.cos(s.landedAngle),y:Math.sin(s.landedAngle)};
+        const targetAngle=normAngle(Math.atan2(-n.x,n.y));
+        if(!input.left&&!input.right&&!input.prograde&&!input.retrograde) s.angle=targetAngle;
+        s.omega=0;
+        const targetThrottle=input.thrust && s.fuel>0 ? 1 : 0;
+        s.throttle=moveToward(s.throttle,targetThrottle,h*(targetThrottle?1.15:1.7));
+        s.engineVisual=s.throttle;
+        if(targetThrottle) {
+          s.fuel=Math.max(0,s.fuel-h*(2.3+1.4*s.throttle));
+          if(s.throttle*thrustAcceleration()>gravityAtSurface(b)*1.08) {
+            s.landedId=null;
+            flashToast(`LIFTOFF · <b>${escapeHtml(b.name.toUpperCase())}</b>`);
+            const d=vdir(s.angle); s.vx+=d.x*.08; s.vy+=d.y*.08;
+          }
+        }
+        updateAudio();
+        checkMissionCompletion();
+        return;
+      }
+    }
+
+    if(input.left||input.right)s.lastTurn=state.simTime;
+    const requestedAlpha=rcsCommand();
+    s.omega+=requestedAlpha*h;
+    s.angle=normAngle(s.angle+s.omega*h);
+
+    const desired=input.thrust && s.fuel>0 ? 1 : 0;
+    s.throttle=moveToward(s.throttle,desired,h*(desired?1.15:2.5));
+    s.engineVisual=s.throttle;
+    let ax=0,ay=0;
+    const g=worldGravity(s.x,s.y,state.simTime);
+    ax+=g.x; ay+=g.y;
+    if(s.throttle>0 && s.fuel>0) {
+      const d=vdir(s.angle); const accel=thrustAcceleration()*s.throttle;
+      ax+=d.x*accel; ay+=d.y*accel;
+      s.fuel=Math.max(0,s.fuel-h*(2.3+1.4*s.throttle));
+    }
+    s.vx+=ax*h; s.vy+=ay*h;
+    s.x+=s.vx*h; s.y+=s.vy*h;
+    collideShip();
+    checkMissionCompletion();
+    if(Math.hypot(s.x,s.y)>state.systemExtent*1.08 && !state.over) genSystem(state.systemIndex+1,true);
+    updateAudio();
+  }
+  function moveToward(value,target,amount) { return value<target?Math.min(target,value+amount):Math.max(target,value-amount); }
+  function collisionSpeed(b) {
+    const bv=bodyVelocity(b,state.simTime), rx=state.ship.vx-bv.x, ry=state.ship.vy-bv.y;
+    return Math.hypot(rx,ry);
+  }
+  function collideShip() {
+    const s=state.ship;
+    for(const b of state.bodies) {
+      const bp=bodyPosition(b,state.simTime); const dx=s.x-bp.x,dy=s.y-bp.y; const d=Math.hypot(dx,dy);
+      if(d>b.radius+3.5) continue;
+      if(b.kind==='star') { endRun(`The Quiet Sun took the ship in a single white flash.`); return; }
+      const n={x:dx/(d||1),y:dy/(d||1)};
+      const bv=bodyVelocity(b,state.simTime); const rvx=s.vx-bv.x,rvy=s.vy-bv.y;
+      const radial=rvx*n.x+rvy*n.y;
+      const tangent=Math.abs(rvx*(-n.y)+rvy*n.x);
+      const speed=Math.hypot(rvx,rvy);
+      const expected=normAngle(Math.atan2(-n.x,n.y));
+      const attitude=Math.abs(angleDelta(s.angle,expected))*180/Math.PI;
+      const g=gravityAtSurface(b);
+      const safeSpeed=clamp(1.25/(1+g*.5),.42,1.2);
+      const safe= speed<=safeSpeed && attitude<34;
+      const danger=speed>5.2 || (speed>3.8 && attitude>70);
+      if(safe) {
+        s.landedId=b.id; s.landedAngle=Math.atan2(n.y,n.x); s.angle=expected; s.omega=0;
+        s.x=bp.x+n.x*(b.radius+5);s.y=bp.y+n.y*(b.radius+5);s.vx=bv.x;s.vy=bv.y;s.throttle=0;s.engineVisual=0;
+        flashToast(`SOFT LANDING · <b>${escapeHtml(b.name.toUpperCase())}</b>`);
+        if(b.market) flashToast(`PORT OPEN · <b>ENTER</b> TO RESUPPLY`);
+        checkMissionCompletion(); return;
+      }
+      const damage=clamp(8+speed*8+attitude*.22,10,100)*(1/(1+s.upgrades.shield*.28));
+      s.hull=Math.max(0,s.hull-damage);
+      if(danger || s.hull<=0) { endRun(`Impact at ${b.name}: ${fmt(speed,1)} km/s relative velocity.`); return; }
+      const outward=rvx*n.x+rvy*n.y;
+      if(outward<0) { s.vx-=1.35*outward*n.x; s.vy-=1.35*outward*n.y; }
+      s.vx=bv.x+(s.vx-bv.x)*.58; s.vy=bv.y+(s.vy-bv.y)*.58;
+      s.x=bp.x+n.x*(b.radius+5); s.y=bp.y+n.y*(b.radius+5);
+      flashToast(`HULL STRIKE · <b>${escapeHtml(b.name.toUpperCase())} −${Math.round(damage)}%</b>`);
+      return;
+    }
+  }
+  function checkMissionCompletion() {
+    const m=currentMission(); if(!m || m.complete || state.over) return;
+    if(m.type==='land' && state.ship.landedId===m.bodyId) completeMission(m);
+    if(m.type==='rendezvous') {
+      const t=missionTarget(m); const d=Math.hypot(state.ship.x-t.x,state.ship.y-t.y);
+      const rv=Math.hypot(state.ship.vx-t.vx,state.ship.vy-t.vy);
+      if(d<31 && rv<3.4) completeMission(m);
+    }
+  }
+  function endRun(reason) {
+    if(state.over) return;
+    state.over=true; state.paused=true; state.panel='gameover'; state.warp=1;
+    clearFlightInput();silenceAudio();
+    state.best=Math.max(state.best,state.score); localStorage.setItem('escapeVBest',String(state.best));
+    renderGameOver(reason);
+  }
+
+  function prediction() {
+    const s=state.ship; const points=[]; let x=s.x,y=s.y,vx=s.vx,vy=s.vy,t=state.simTime,angle=s.angle,omega=s.omega;
+    let hit=null; let minTarget={d:Infinity,t:0,p:null};
+    const target=selectedTarget();
+    const horizon=74;
+    const sampleEvery=30; // 0.5 s, with the same 60 Hz integration as flight.
+    if(s.landedId) {
+      const landed=bodyById(s.landedId);
+      let closest={d:Infinity,t:0,p:null};
+      for(let step=0;step<horizon/STEP;step+=sampleEvery) {
+        const future=state.simTime+step*STEP;const bp=bodyPosition(landed,future);
+        const sx=bp.x+Math.cos(s.landedAngle)*(landed.radius+5),sy=bp.y+Math.sin(s.landedAngle)*(landed.radius+5);
+        points.push({x:sx,y:sy,t:step*STEP});
+        let tp;if(target.kind==='relay')tp=relayPosition(future);else if(target.body)tp=bodyPosition(target.body,future);else tp={x:target.x,y:target.y};
+        const d=Math.hypot(sx-tp.x,sy-tp.y);if(d<closest.d)closest={d,t:step*STEP,p:{x:sx,y:sy,tx:tp.x,ty:tp.y}};
+      }
+      state.prediction=points;state.impact=null;state.predictionClosest=closest;return points;
+    }
+    for(let step=0;step<horizon/STEP;step++) {
+      t+=STEP;
+      if(state.stabilizer&&t-s.lastTurn>.16) {
+        const alpha=clamp(-omega*6,-rcsAcceleration(),rcsAcceleration());
+        omega+=alpha*STEP;angle=normAngle(angle+omega*STEP);
+      }
+      const g=worldGravity(x,y,t);
+      vx+=g.x*STEP; vy+=g.y*STEP; x+=vx*STEP; y+=vy*STEP;
+      for(const b of state.bodies) {
+        const bp=bodyPosition(b,t); const d=Math.hypot(x-bp.x,y-bp.y);
+        if(d<=b.radius+3.5) {
+          const bv=bodyVelocity(b,t); const sp=Math.hypot(vx-bv.x,vy-bv.y);
+          const nx=(x-bp.x)/(d||1),ny=(y-bp.y)/(d||1);
+          const expected=normAngle(Math.atan2(-nx,ny));
+          const attitude=Math.abs(angleDelta(angle,expected))*180/Math.PI;
+          const safeSpeed=clamp(1.25/(1+gravityAtSurface(b)*.5),.42,1.2);
+          const safe=b.kind!=='star'&&sp<=safeSpeed&&attitude<34;
+          const risk=b.kind==='star'?'FATAL':safe?'SAFE':sp>5.2||(sp>3.8&&attitude>70)?'FATAL':'RISKY';
+          hit={body:b,x,y,t:t-state.simTime,speed:sp,attitude,safe,risk}; break;
+        }
+      }
+      if(step%sampleEvery===0 || hit) points.push({x,y,t:t-state.simTime});
+      if(target) {
+        let tp;
+        if(target.kind==='relay') tp=relayPosition(t);
+        else if(target.body) tp=bodyPosition(target.body,t);
+        else tp={x:target.x,y:target.y};
+        const d=Math.hypot(x-tp.x,y-tp.y);
+        if(d<minTarget.d) minTarget={d,t:t-state.simTime,p:{x,y,tx:tp.x,ty:tp.y}};
+      }
+      if(hit) break;
+    }
+    state.prediction=points; state.impact=hit; state.predictionClosest=minTarget;
+    return points;
+  }
+
+  function resize() {
+    state.viewW=innerWidth; state.viewH=innerHeight; state.dpr=Math.min(4,devicePixelRatio||1);
+    canvas.width=Math.round(state.viewW*state.dpr); canvas.height=Math.round(state.viewH*state.dpr);
+    canvas.style.width=state.viewW+'px';canvas.style.height=state.viewH+'px';
+    ctx.setTransform(state.dpr,0,0,state.dpr,0,0);
+    const rect=insetCanvas.getBoundingClientRect();
+    if(rect.width) {insetCanvas.width=Math.round(rect.width*state.dpr);insetCanvas.height=Math.round(rect.height*state.dpr);insetCtx.setTransform(state.dpr,0,0,state.dpr,0,0);}
+    const map=$('mapCanvas'); if(map) resizeMapCanvas(map);
+  }
+  function autoCamera(snap=false) {
+    const ship=state.ship, target=selectedTarget(); let tx=target.x,ty=target.y;
+    const focusBody=state.near?.body;
+    const imminent=state.impact&&state.impact.t<20;
+    let x=(ship.x+tx)*.5,y=(ship.y+ty)*.5;
+    if(imminent) { const b=state.impact.body;if(b){const p=bodyPosition(b);x=ship.x*.62+p.x*.38;y=ship.y*.62+p.y*.38;} }
+    if(state.showSystem) {x=0;y=0;}
+    const d=Math.hypot(ship.x-tx,ship.y-ty);
+    const maxRadius=state.showSystem?state.systemExtent:Math.max(target.radius||0,focusBody?.radius||0);
+    let fitSpan=state.showSystem?state.systemExtent*2.18:Math.max(210,d+maxRadius*1.6+95);
+    if(imminent) fitSpan=Math.max(175,(state.impact.body.radius||80)*3.1);
+    const base=Math.min(state.viewW*.82,state.viewH*.73)/fitSpan;
+    let scale=clamp(base*state.zoomFactor,.22,6.2);
+    if(state.showSystem) scale=Math.min(state.viewW,state.viewH)*.42/state.systemExtent*state.zoomFactor;
+    const c=state.camera;
+    const hudClearance=state.showSystem?0:(state.viewW<=760?20:42);
+    if(snap){c.x=x;c.y=y+hudClearance/scale;c.scale=scale;}
+    else {c.x=mix(c.x,x,.09);c.y=mix(c.y,y+hudClearance/scale,.09);c.scale=mix(c.scale,scale,.11);}
+  }
+  function screen(x,y) { return {x:state.viewW*.5+(x-state.camera.x)*state.camera.scale,y:state.viewH*.5-(y-state.camera.y)*state.camera.scale}; }
+  function draw() {
+    const w=state.viewW,h=state.viewH;
+    ctx.fillStyle='#071019';ctx.fillRect(0,0,w,h);
+    drawStars(); drawGrid(); drawOrbits();
+    for(const b of state.bodies) drawBody(b);
+    drawRelay();
+    drawPrediction(); drawTargetMarker(); drawShip(); drawLandingReadout();
+    if(state.showSystem) drawSystemTag();
+    drawImpactMarker();
+    drawInset();
+  }
+  function drawStars() {
+    const w=state.viewW,h=state.viewH,scale=state.camera.scale;
+    const spanX=w/scale,spanY=h/scale;
+    const minX=state.camera.x-spanX/2,maxX=state.camera.x+spanX/2,minY=state.camera.y-spanY/2,maxY=state.camera.y+spanY/2;
+    for(const st of state.stars) {
+      // Repeat a stable field every 10,000 km without allocating at render time.
+      const x=st.x+Math.round((state.camera.x-st.x)/10000)*10000;
+      const y=st.y+Math.round((state.camera.y-st.y)/10000)*10000;
+      if(x<minX||x>maxX||y<minY||y>maxY) continue;
+      const p=screen(x,y), tw=.75+.25*Math.sin(state.wallTime*.0015+st.phase);
+      const size=Math.max(.45,st.s*(.7+Math.min(1.1,scale*.15)));
+      ctx.globalAlpha=st.a*tw;ctx.fillStyle='#b8d7d3';ctx.fillRect(p.x,p.y,size,size);
+    }
+    ctx.globalAlpha=1;
+  }
+  function drawGrid() {
+    if(state.camera.scale<.16) return;
+    const step=state.camera.scale>1.6?100:state.camera.scale>.55?250:500;
+    const left=state.camera.x-state.viewW/state.camera.scale/2,right=state.camera.x+state.viewW/state.camera.scale/2;
+    const top=state.camera.y+state.viewH/state.camera.scale/2,bottom=state.camera.y-state.viewH/state.camera.scale/2;
+    ctx.strokeStyle='rgba(100,153,157,.055)';ctx.lineWidth=1;ctx.beginPath();
+    for(let x=Math.floor(left/step)*step;x<right;x+=step){const p=screen(x,0);ctx.moveTo(p.x,0);ctx.lineTo(p.x,state.viewH);}
+    for(let y=Math.floor(bottom/step)*step;y<top;y+=step){const p=screen(0,y);ctx.moveTo(0,p.y);ctx.lineTo(state.viewW,p.y);}
+    ctx.stroke();
+    const origin=screen(0,0);ctx.strokeStyle='rgba(138,240,207,.14)';ctx.setLineDash([3,7]);ctx.beginPath();ctx.moveTo(origin.x,0);ctx.lineTo(origin.x,state.viewH);ctx.moveTo(0,origin.y);ctx.lineTo(state.viewW,origin.y);ctx.stroke();ctx.setLineDash([]);
+  }
+  function drawOrbits() {
+    for(const b of state.bodies) {
+      if(!b.orbit || (state.camera.scale<.24 && !state.showSystem)) continue;
+      const p=bodyPosition(b); const center=bodyPosition(b.orbit.parent); const px=state.camera.scale*b.orbit.a;
+      if(px<18) continue;
+      const c=screen(center.x,center.y);ctx.beginPath();ctx.ellipse(c.x,c.y,px,px,0,0,TAU);ctx.strokeStyle=state.showSystem?'rgba(145,201,193,.32)':'rgba(145,201,193,.13)';ctx.lineWidth=1;ctx.setLineDash([3,6]);ctx.stroke();ctx.setLineDash([]);
+      const dot=screen(p.x,p.y);ctx.fillStyle='rgba(175,218,209,.4)';ctx.beginPath();ctx.arc(dot.x,dot.y,1.7,0,TAU);ctx.fill();
+    }
+  }
+  function drawBody(b) {
+    const pos=bodyPosition(b);const p=screen(pos.x,pos.y);const r=Math.max(2,b.radius*state.camera.scale);
+    if(p.x+r<-80||p.x-r>state.viewW+80||p.y+r<-80||p.y-r>state.viewH+80) return;
+    if(b.kind==='star') {
+      const halo=ctx.createRadialGradient(p.x,p.y,r*.6,p.x,p.y,r*4.5);
+      halo.addColorStop(0,'rgba(245,174,102,.26)');halo.addColorStop(.42,'rgba(224,128,77,.09)');halo.addColorStop(1,'rgba(224,128,77,0)');
+      ctx.fillStyle=halo;ctx.beginPath();ctx.arc(p.x,p.y,r*4.5,0,TAU);ctx.fill();
+      const g=ctx.createRadialGradient(p.x-r*.27,p.y-r*.34,r*.08,p.x,p.y,r);
+      g.addColorStop(0,b.tint.light);g.addColorStop(.48,b.tint.base);g.addColorStop(1,b.tint.dark);
+      ctx.fillStyle=g;ctx.beginPath();ctx.arc(p.x,p.y,r,0,TAU);ctx.fill();
+      ctx.strokeStyle='rgba(255,219,153,.55)';ctx.lineWidth=1;ctx.beginPath();ctx.arc(p.x,p.y,r+4,0,TAU);ctx.stroke();
+      drawLabel(`${b.name} · μ ${Math.round(b.mu).toLocaleString()}`,p.x,p.y+r+15,'#f4c989','center');return;
+    }
+    if(b.kind==='gas' && r>8) {ctx.beginPath();ctx.ellipse(p.x,p.y,r*1.8,r*.62,-.18,0,TAU);ctx.strokeStyle='rgba(208,177,130,.3)';ctx.lineWidth=Math.max(1,r*.08);ctx.stroke();}
+    ctx.save();ctx.beginPath();ctx.arc(p.x,p.y,r,0,TAU);ctx.clip();
+    const g=ctx.createRadialGradient(p.x-r*.3,p.y-r*.35,r*.05,p.x+r*.15,p.y+r*.2,r*1.2);
+    g.addColorStop(0,b.tint.light);g.addColorStop(.47,b.tint.base);g.addColorStop(1,b.tint.dark);
+    ctx.fillStyle=g;ctx.fillRect(p.x-r,p.y-r,r*2,r*2);
+    if(r>18) {
+      for(const cr of b.craters) {
+        const x=p.x+cr.x*state.camera.scale,y=p.y-cr.y*state.camera.scale,crr=cr.rad*state.camera.scale;
+        if(crr<.8) continue;
+        ctx.beginPath();ctx.arc(x,y,crr,0,TAU);ctx.fillStyle=`rgba(8,18,25,${cr.alpha})`;ctx.fill();
+        ctx.strokeStyle=`rgba(220,237,212,${cr.alpha*.6})`;ctx.lineWidth=Math.max(.5,crr*.08);ctx.stroke();
+      }
+      // Soft limb shadow keeps the shapes readable without hiding surface marks.
+      const sh=ctx.createLinearGradient(p.x-r,p.y,p.x+r,p.y);sh.addColorStop(0,'rgba(0,0,0,.08)');sh.addColorStop(.55,'rgba(0,0,0,.0)');sh.addColorStop(1,'rgba(0,0,0,.5)');
+      ctx.fillStyle=sh;ctx.fillRect(p.x-r,p.y-r,r*2,r*2);
+    }
+    ctx.restore();
+    ctx.strokeStyle='rgba(176,227,207,.32)';ctx.lineWidth=1;ctx.beginPath();ctx.arc(p.x,p.y,r,0,TAU);ctx.stroke();
+    if(b.kind==='planet' && b.market && r>13) drawPort(b,p,r);
+    if(state.showSystem || r>27) drawLabel(`${b.name}  ·  μ ${Math.round(b.mu).toLocaleString()}`,p.x,p.y+r+13,b.market?'#bce9d6':'#8ca6a7','center');
+  }
+  function drawPort(b,p,r) {
+    const a=-.68;const x=p.x+Math.cos(a)*r,y=p.y+Math.sin(a)*r;
+    ctx.save();ctx.translate(x,y);ctx.rotate(a);ctx.strokeStyle='#a4f0d1';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(-5,0);ctx.lineTo(5,0);ctx.moveTo(0,-5);ctx.lineTo(0,5);ctx.stroke();ctx.restore();
+  }
+  function drawLabel(text,x,y,color='rgba(195,218,210,.75)',align='left') {
+    ctx.save();ctx.font='9px Arial, sans-serif';ctx.textAlign=align;ctx.fillStyle='rgba(3,10,15,.72)';ctx.fillText(text,x+(align==='left'?1:0),y+1);ctx.fillStyle=color;ctx.fillText(text,x,y);ctx.restore();
+  }
+  function drawRelay() {
+    const t=relayPosition(),p=screen(t.x,t.y);const selected=selectedTarget().kind==='relay';
+    ctx.save();ctx.translate(p.x,p.y);ctx.rotate(state.simTime*.1);
+    ctx.strokeStyle=selected?'#9af0d1':'rgba(146,223,209,.68)';ctx.lineWidth=1.3;ctx.beginPath();ctx.moveTo(0,-7);ctx.lineTo(6,0);ctx.lineTo(0,7);ctx.lineTo(-6,0);ctx.closePath();ctx.stroke();
+    ctx.fillStyle='#a6f0d1';ctx.fillRect(-1.5,-1.5,3,3);ctx.restore();
+    if(selected || state.showSystem) drawLabel(`${state.relay.name} · μ 0.4`,p.x+10,p.y-9,'#9de9d1','left');
+  }
+  function drawPrediction() {
+    const points=state.prediction;if(points.length<2)return;
+    ctx.lineWidth=1.4;ctx.strokeStyle='rgba(255,201,130,.87)';ctx.setLineDash([]);ctx.beginPath();
+    for(let i=0;i<points.length;i++){const p=screen(points[i].x,points[i].y);if(i===0)ctx.moveTo(p.x,p.y);else ctx.lineTo(p.x,p.y);}ctx.stroke();
+    // Time ticks along the primary inertial prediction.
+    for(let i=1;i<points.length;i+=4){const p=screen(points[i].x,points[i].y);ctx.fillStyle='rgba(255,211,153,.76)';ctx.beginPath();ctx.arc(p.x,p.y,1.5,0,TAU);ctx.fill();if(i%12===1){const label=`+${Math.round(points[i].t)}s`;drawLabel(label,p.x+4,p.y-4,'rgba(255,218,169,.8)');}}
+    const local=state.near?.body;
+    if(local && state.near.distance<local.radius*7) {
+      ctx.lineWidth=1.2;ctx.strokeStyle='rgba(114,217,238,.84)';ctx.setLineDash([4,4]);ctx.beginPath();
+      for(let i=0;i<points.length;i++) {
+        const bp=bodyPosition(local,state.simTime+points[i].t);const now=bodyPosition(local,state.simTime);
+        const p=screen(now.x+points[i].x-bp.x,now.y+points[i].y-bp.y);
+        if(i===0)ctx.moveTo(p.x,p.y);else if(i%2===0)ctx.lineTo(p.x,p.y);
+      }
+      ctx.stroke();ctx.setLineDash([]);
+      const lp=screen(bodyPosition(local).x,bodyPosition(local).y);
+      drawLabel(`LOCAL · ${local.name.toUpperCase()}`,lp.x+10,lp.y-local.radius*state.camera.scale-10,'#86dded');
+    }
+  }
+  function drawTargetMarker() {
+    const t=selectedTarget();if(!t)return;const p=screen(t.x,t.y);const r=Math.max(9,(t.radius||10)*state.camera.scale+8);
+    const visible=p.x>-20&&p.x<state.viewW+20&&p.y>-20&&p.y<state.viewH+20;
+    if(!visible) {
+      const cx=state.viewW/2,cy=state.viewH/2,dx=p.x-cx,dy=p.y-cy;
+      const scale=Math.min((state.viewW/2-25)/Math.abs(dx||1),(state.viewH/2-30)/Math.abs(dy||1));
+      const ex=cx+dx*scale,ey=cy+dy*scale;const a=Math.atan2(dy,dx);
+      ctx.save();ctx.translate(ex,ey);ctx.rotate(a);ctx.fillStyle='#9af0d1';ctx.beginPath();ctx.moveTo(8,0);ctx.lineTo(-5,-4);ctx.lineTo(-3,0);ctx.lineTo(-5,4);ctx.closePath();ctx.fill();ctx.restore();
+      drawLabel(`${t.name} · ${fmt(Math.hypot(t.x-state.ship.x,t.y-state.ship.y),0)} km`,ex,ey+15,'#9be8d1','center');return;
+    }
+    const pulse=1+Math.sin(state.wallTime*.003)*.12;
+    ctx.strokeStyle='rgba(154,240,209,.72)';ctx.lineWidth=1;ctx.setLineDash([4,4]);ctx.beginPath();ctx.arc(p.x,p.y,r*pulse,0,TAU);ctx.stroke();ctx.setLineDash([]);
+    for(let i=0;i<4;i++){const a=i*Math.PI/2;ctx.beginPath();ctx.moveTo(p.x+Math.cos(a)*r*.74,p.y+Math.sin(a)*r*.74);ctx.lineTo(p.x+Math.cos(a)*r*1.05,p.y+Math.sin(a)*r*1.05);ctx.stroke();}
+    if(t.kind==='relay' || t.kind==='exit') drawLabel(t.name,p.x,p.y-r-9,'#9be8d1','center');
+  }
+  function drawShip() {
+    const s=state.ship,p=screen(s.x,s.y),scale=state.camera.scale;
+    const size=clamp(8*scale,.4,17);
+    if(size<3) {
+      ctx.fillStyle='#e8f2e9';ctx.beginPath();ctx.arc(p.x,p.y,Math.max(1.4,size*.6),0,TAU);ctx.fill();
+      const d=vdir(s.angle);const q=screen(s.x+d.x*20,s.y+d.y*20);ctx.strokeStyle='rgba(225,242,231,.76)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(q.x,q.y);ctx.stroke();
+      return;
+    }
+    ctx.save();ctx.translate(p.x,p.y);ctx.rotate(-s.angle);
+    // Exhaust is behind the nozzle and is proportional to current engine power.
+    if(s.engineVisual>.015) {
+      const fl=6+18*s.engineVisual+Math.sin(state.wallTime*.035)*3*s.engineVisual;
+      ctx.fillStyle='rgba(255,174,86,.25)';ctx.beginPath();ctx.moveTo(-3*scale,5*scale);ctx.lineTo(0,(5+fl)*scale);ctx.lineTo(3*scale,5*scale);ctx.closePath();ctx.fill();
+      ctx.fillStyle='#ffc87f';ctx.beginPath();ctx.moveTo(-1.5*scale,5*scale);ctx.lineTo(0,(5+fl*.78)*scale);ctx.lineTo(1.5*scale,5*scale);ctx.closePath();ctx.fill();
+      ctx.fillStyle='#efffe8';ctx.beginPath();ctx.moveTo(-.7*scale,5*scale);ctx.lineTo(0,(5+fl*.42)*scale);ctx.lineTo(.7*scale,5*scale);ctx.closePath();ctx.fill();
+    }
+    // Small one-sided RCS plumes are drawn where the torque is applied.
+    const torque=rcsCommand();
+    if(Math.abs(torque)>.025) {
+      const power=clamp(Math.abs(torque)/rcsAcceleration(),.12,1);
+      const y=torque>0?-3.8:3.8;
+      ctx.globalAlpha=power;ctx.fillStyle='#7bdde7';
+      ctx.beginPath();ctx.moveTo(-3.8*scale,y*scale);ctx.lineTo(-8.8*scale,y*scale);ctx.lineTo(-3.8*scale,(y+1.4)*scale);ctx.closePath();ctx.fill();
+      ctx.beginPath();ctx.moveTo(3.8*scale,-y*scale);ctx.lineTo(8.8*scale,-y*scale);ctx.lineTo(3.8*scale,(-y-1.4)*scale);ctx.closePath();ctx.fill();ctx.globalAlpha=1;
+    }
+    ctx.fillStyle='#d8e5dc';ctx.strokeStyle='#31474d';ctx.lineWidth=Math.max(1,scale*.45);
+    ctx.beginPath();ctx.moveTo(0,-8*scale);ctx.lineTo(4.3*scale,3.5*scale);ctx.lineTo(3*scale,5*scale);ctx.lineTo(-3*scale,5*scale);ctx.lineTo(-4.3*scale,3.5*scale);ctx.closePath();ctx.fill();ctx.stroke();
+    ctx.fillStyle='#344c52';ctx.beginPath();ctx.moveTo(-4*scale,3*scale);ctx.lineTo(-7*scale,7*scale);ctx.lineTo(-2.1*scale,5*scale);ctx.closePath();ctx.fill();ctx.beginPath();ctx.moveTo(4*scale,3*scale);ctx.lineTo(7*scale,7*scale);ctx.lineTo(2.1*scale,5*scale);ctx.closePath();ctx.fill();
+    ctx.fillStyle='#6de0dc';ctx.beginPath();ctx.ellipse(0,-2*scale,1.6*scale,2.3*scale,0,0,TAU);ctx.fill();
+    ctx.restore();
+    // Heading and prograde cues.
+    const d=vdir(s.angle),head=screen(s.x+d.x*33,s.y+d.y*33);
+    ctx.strokeStyle='rgba(221,241,233,.58)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(head.x,head.y);ctx.stroke();
+    const speed=Math.hypot(s.vx,s.vy);if(speed>.25){const q=screen(s.x+s.vx/speed*44,s.y+s.vy/speed*44);ctx.strokeStyle='rgba(255,201,130,.62)';ctx.setLineDash([2,3]);ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(q.x,q.y);ctx.stroke();ctx.setLineDash([]);}
+  }
+  function drawImpactMarker() {
+    const hit=state.impact;if(!hit)return;
+    const bp=bodyPosition(hit.body,state.simTime+hit.t);const dx=hit.x-bp.x,dy=hit.y-bp.y;const m=screen(bp.x+dx,bp.y+dy);
+    const risk=hit.risk||'RISKY';const impactColor=risk==='SAFE'?'#9af0d1':risk==='RISKY'?'#ffc982':'#ff8177';
+    ctx.strokeStyle=impactColor;ctx.lineWidth=1.3;ctx.beginPath();ctx.arc(m.x,m.y,7,0,TAU);ctx.moveTo(m.x-11,m.y);ctx.lineTo(m.x+11,m.y);ctx.moveTo(m.x,m.y-11);ctx.lineTo(m.x,m.y+11);ctx.stroke();
+    drawLabel(`${hit.body.name} · ${fmt(hit.t,1)}s · ${fmt(hit.speed,1)} km/s · ${risk}`,m.x+12,m.y-11,risk==='SAFE'?'#aaf0d7':risk==='RISKY'?'#ffd191':'#ff9187');
+    $('impactWarning').classList.toggle('show',hit.t<12);
+    if(hit.t<12) $('impactWarning').textContent=`IMPACT IN ${fmt(hit.t,1)} S · ${hit.body.name.toUpperCase()} · ${fmt(hit.speed,1)} KM/S · ${risk}`;
+  }
+  function drawLandingReadout() {
+    const a=state.landingAssessment;if(!a)return;
+    if(state.ship.landedId)return;
+    if(a.altitude>Math.max(140,a.body.radius*1.45))return;
+    const p=screen(state.ship.x,state.ship.y);const status=`TOUCHDOWN · ${a.risk}`;
+    const color=a.risk==='SAFE'?'#a6e8d0':a.risk==='RISKY'?'#ffd08d':'#ff8d83';
+    drawLabel(status,p.x+13,p.y-18,color);
+    drawLabel(`REL ${fmt(a.speed,1)} km/s · TILT ${Math.round(a.attitude)}°`,p.x+13,p.y-6,'rgba(202,223,215,.75)');
+  }
+  function drawSystemTag() {
+    ctx.save();ctx.font='10px Arial';ctx.fillStyle='rgba(154,240,209,.65)';ctx.textAlign='center';ctx.fillText(`SYSTEM SURVEY · ${state.systemName.toUpperCase()} · ${state.bodies.length} GRAVITY SOURCES`,state.viewW/2,state.viewH-15);ctx.restore();
+  }
+  function drawInset() {
+    const show=state.camera.scale<.56 || state.showSystem;
+    $('shipInset').style.display=show?'block':'none';
+    if(!show)return;
+    const r=insetCanvas.getBoundingClientRect();const w=r.width,h=r.height;
+    if(!w||!h)return;
+    insetCtx.clearRect(0,0,w,h);insetCtx.fillStyle='rgba(5,13,18,.92)';insetCtx.fillRect(0,0,w,h);
+    const local=state.near?.body;const cs=local?bodyPosition(local):{x:state.ship.x,y:state.ship.y};
+    const sn=local?local.radius+28:50;const scale=Math.min(w,h)/Math.max(100,sn*2.2);
+    if(local) {
+      insetCtx.strokeStyle='rgba(155,203,195,.35)';insetCtx.beginPath();insetCtx.arc(w/2,h/2,local.radius*scale,0,TAU);insetCtx.stroke();
+      const bp=bodyPosition(local);const dx=state.ship.x-bp.x,dy=state.ship.y-bp.y;
+      const sx=w/2+dx*scale,sy=h/2-dy*scale;
+      insetCtx.strokeStyle='rgba(255,201,130,.55)';insetCtx.setLineDash([3,3]);insetCtx.beginPath();insetCtx.moveTo(w/2,h/2);insetCtx.lineTo(sx,sy);insetCtx.stroke();insetCtx.setLineDash([]);
+      drawMiniShip(insetCtx,sx,sy,state.ship.angle,scale,state.ship.engineVisual);
+      const rvx=state.ship.vx-bodyVelocity(local).x,rvy=state.ship.vy-bodyVelocity(local).y;const sp=Math.hypot(rvx,rvy);
+      if(sp>.15){insetCtx.strokeStyle='#ffc982';insetCtx.beginPath();insetCtx.moveTo(sx,sy);insetCtx.lineTo(sx+rvx/sp*22,sy-rvy/sp*22);insetCtx.stroke();}
+    } else drawMiniShip(insetCtx,w/2,h/2,state.ship.angle,scale,state.ship.engineVisual);
+  }
+  function drawMiniShip(c,x,y,a,sc,engine) {
+    c.save();c.translate(x,y);c.rotate(-a);c.fillStyle='#d9eee5';c.strokeStyle='#76e5d9';c.lineWidth=1;c.beginPath();c.moveTo(0,-8);c.lineTo(4,5);c.lineTo(0,3);c.lineTo(-4,5);c.closePath();c.fill();c.stroke();
+    if(engine>.03){c.strokeStyle='#ffb866';c.beginPath();c.moveTo(0,5);c.lineTo(0,5+engine*13);c.stroke();}
+    const torque=rcsCommand();if(Math.abs(torque)>.025){c.strokeStyle='#7bdde7';c.beginPath();c.moveTo(-4,-3);c.lineTo(-10,-3);c.moveTo(4,3);c.lineTo(10,3);c.stroke();}
+    c.restore();
+  }
+
+  function updateDerived() {
+    const s=state.ship;let nearest=null,nearestD=Infinity;
+    for(const b of state.bodies) {const p=bodyPosition(b);const d=Math.hypot(s.x-p.x,s.y-p.y)-b.radius;if(d<nearestD){nearestD=d;nearest=b;}}
+    const strongest=strongestBody();state.near=strongest;state.nearestBody=nearest;
+    const t=selectedTarget();const range=Math.hypot(t.x-s.x,t.y-s.y);const ux=range?(t.x-s.x)/range:0,uy=range?(t.y-s.y)/range:0;
+    const closing=(s.vx-t.vx)*ux+(s.vy-t.vy)*uy;
+    state.targetRange=range;state.closing=closing;
+    if(nearest) {
+      const bp=bodyPosition(nearest),bv=bodyVelocity(nearest);const dx=s.x-bp.x,dy=s.y-bp.y;const dist=Math.hypot(dx,dy);const rvx=s.vx-bv.x,rvy=s.vy-bv.y;const normal={x:dx/(dist||1),y:dy/(dist||1)};
+      const radial=rvx*normal.x+rvy*normal.y,tangent=Math.abs(rvx*(-normal.y)+rvy*normal.x);const speed=Math.hypot(rvx,rvy);const g=gravityAtSurface(nearest);const ideal=normAngle(Math.atan2(-normal.x,normal.y));const attitude=Math.abs(angleDelta(s.angle,ideal))*180/Math.PI;
+      const safe=speed<clamp(1.25/(1+g*.5),.42,1.2)&&attitude<34;
+      const risk=safe?'SAFE':speed>5.2||(speed>3.8&&attitude>70)?'FATAL':'RISKY';
+      state.landingAssessment={body:nearest,speed,radial,tangent,attitude,safe,risk,altitude:Math.max(0,dist-nearest.radius)};
+    }
+  }
+  let predCounter=0;
+  function updateHud() {
+    const s=state.ship,m=currentMission(),t=selectedTarget(),range=state.targetRange||0;
+    const nearest=state.nearestBody;
+    const body=state.near?.body;
+    const nearestPos=nearest?bodyPosition(nearest):{x:0,y:0};
+    const nearestDistance=nearest?Math.hypot(s.x-nearestPos.x,s.y-nearestPos.y):0;
+    const bodyVel=body?bodyVelocity(body):{x:0,y:0};const relSpeed=Math.hypot(s.vx-bodyVel.x,s.vy-bodyVel.y);
+    $('speedRead').innerHTML=`${fmt(relSpeed,1)} <small>km/s</small>`;
+    $('altRead').innerHTML=`${Math.round(Math.max(0,nearestDistance-(nearest?.radius||0))).toLocaleString()} <small>km</small>`;
+    $('nearestRead').textContent=nearest?nearest.name:'—';$('nearestTop').textContent=nearest?nearest.name:'—';
+    $('gravityRead').innerHTML=`${fmt(state.near?.accel||0,2)} <small>km/s²</small>`;
+    $('objectiveKicker').textContent=`ACTIVE FLIGHT PLAN · ${String(state.activeMission+1).padStart(2,'0')}`;
+    $('objectiveTitle').textContent=m?.title||'Find the next horizon';
+    $('targetName').textContent=t.name;$('targetRange').textContent=`${fmt(range,0)} km`;
+    $('closingSpeed').textContent=`${fmt(state.closing||0,1)} km/s`;
+    const closest=state.predictionClosest;
+    if(closest?.p) {
+      const intercept=closest.d<=(t.radius||0)+24;
+      $('pathMeet').textContent=`COAST ${intercept?'INTERCEPT':'MISS'} · ${fmt(closest.d,0)} km ${intercept?'':'MIN · '}AT +${fmt(closest.t,0)} s`;
+      $('pathMeet').style.color=intercept?'#9be8ce':'#e4c28e';
+    } else {$('pathMeet').textContent='COAST PATH · CALCULATING';}
+    $('shipState').textContent=s.landedId?`DOCKED · ${bodyById(s.landedId)?.name||'SURFACE'}`:'IN FLIGHT';
+    $('fuelBar').style.width=`${100*s.fuel/fuelCapacity()}%`;$('fuelValue').textContent=`${Math.round(100*s.fuel/fuelCapacity())}%`;
+    $('hullBar').style.width=`${s.hull}%`;$('hullValue').textContent=`${Math.round(s.hull)}%`;
+    $('engineRead').textContent=s.engineVisual>.04?`${Math.round(s.engineVisual*100)}%`:'COLD';
+    $('bankRead').textContent=`${(s.omega*180/Math.PI).toFixed(1)}°/s`;
+    $('stabilizerState').textContent=state.stabilizer?'ON':'OFF';$('stabilizerChip').textContent=state.stabilizer?'ON':'OFF';
+    $('warpState').textContent=`${state.warp}×`;$('zoomRead').textContent=`${state.zoomFactor.toFixed(1)}×`;
+    $('warpChip').textContent=`${state.warp}×`;$('zoomChip').textContent=`${state.zoomFactor.toFixed(1)}×`;
+    $('moneyRead').textContent=`CR${compact(state.money)} / ${compact(state.score)}`;
+    $('moneyRead').title=`Credits ${Math.round(state.money).toLocaleString()} · score ${Math.round(state.score).toLocaleString()}`;
+    $('sectorLabel').textContent=`DEEP NAVIGATION · SECTOR ${String(state.systemIndex+1).padStart(2,'0')}`;
+    $('frameMode').textContent=state.showSystem?'SYSTEM':state.near&&state.near.distance<state.near.body.radius*7?'LOCAL':'INERTIAL';
+    $('primaryFrame').textContent=state.systemName;
+    $('flightHint').innerHTML=s.landedId?`<b>SPACE</b> take off · <b>ENTER</b> port · <b>T</b> targets · <b>ESC</b> pause`: `<b>SPACE</b> thrust · <b>← →</b> rotate · <b>↑ ↓</b> align · <b>S</b> stabilizer`;
+    $('touchStabilizer').innerHTML=`STAB ${state.stabilizer?'ON':'OFF'}<br><small>S</small>`;
+    $('touchWarp').innerHTML=`WARP ${state.warp}×<br><small>HOLD</small>`;
+    $('impactWarning').classList.toggle('show',!!state.impact&&state.impact.t<12);
+    $('mapOpenButton').textContent=`T · TARGETS / SYSTEM MAP`;
+  }
+
+  function updateFrame(now) {
+    if(!state.lastFrame)state.lastFrame=now;
+    let frame=(now-state.lastFrame)/1000;state.lastFrame=now;frame=Math.min(.12,Math.max(0,frame));state.wallTime=now;
+    if(!state.paused&&!state.over) {
+      const warp=input.warp?4:1;state.warp=warp;
+      state.accumulator+=frame*warp;
+      let steps=0;while(state.accumulator>=STEP&&steps<24){updatePhysicsStep(STEP);state.accumulator-=STEP;steps++;}
+      if(steps>=24)state.accumulator=Math.min(state.accumulator,STEP);
+      if(input.zoomIn)state.zoomFactor=clamp(state.zoomFactor+frame*.65,.45,4.5);
+      if(input.zoomOut)state.zoomFactor=clamp(state.zoomFactor-frame*.65,.45,4.5);
+      if(input.view)state.showSystem=true;else state.showSystem=false;
+    } else {state.warp=1;}
+    updateDerived();autoCamera();
+    // Forecasts use exactly the same coast forces and fixed step as the live ship.
+    if(!state.paused && (++predCounter%4===0 || !state.prediction.length)) prediction();
+    draw();updateHud();
+    requestAnimationFrame(updateFrame);
+  }
+
+  function toggleStabilizer() {state.stabilizer=!state.stabilizer;flashToast(`STABILIZER <b>${state.stabilizer?'ENGAGED':'RELEASED'}</b>`);}
+  function cycleTarget() {cycleMission();}
+  function showPanel(type) {
+    if(type==='station' && (!state.ship.landedId || !bodyById(state.ship.landedId)?.market)) {flashToast('LAND AT A PORT TO OPEN THE STATION');return;}
+    if(type==='map' && state.panel==='map'){closePanel();return;}
+    if(type==='pause' && state.panel==='pause'){closePanel();return;}
+    if(state.over && type!=='gameover')return;
+    state.panel=type;state.paused=true;state.warp=1;clearFlightInput();silenceAudio();
+    $('panelScrim').classList.add('open');
+    if(type==='map')renderMapPanel();else if(type==='station')renderStationPanel();else if(type==='pause')renderPausePanel();
+  }
+  function closePanel() {
+    if(state.over && state.panel==='gameover')return;
+    state.panel=null;state.paused=false;$('panelScrim').classList.remove('open');
+  }
+  function clearFlightInput() {
+    input.left=input.right=input.thrust=input.prograde=input.retrograde=input.warp=input.view=input.zoomIn=input.zoomOut=false;
+  }
+  function panelHead(title,sub) {return `<div class="panel-head"><div><div class="panel-title" id="panelTitle">${title}</div><div class="panel-sub">${sub}</div></div><button class="panel-close" data-close aria-label="Close">×</button></div>`;}
+  function makeMapRows() {
+    const rows=[];const s=state.ship;
+    for(const m of state.missions) {
+      const t=missionTarget(m),d=Math.hypot(t.x-s.x,t.y-s.y);
+      rows.push({ref:m.targetKind==='relay'?{kind:'relay'}:{kind:'body',id:m.bodyId},name:m.name,kind:`${m===currentMission()?'ACTIVE CONTRACT':'CONTRACT'} · ${m.title}${m.complete?' · COMPLETE':''}`,offer:`${m.desc} Reward CR${m.reward.toLocaleString()}`,d,mission:m});
+    }
+    for(const b of state.bodies) {
+      if(b.kind==='star') continue;const p=bodyPosition(b),d=Math.hypot(p.x-s.x,p.y-s.y);
+      rows.push({ref:{kind:'body',id:b.id},name:b.name,kind:`${b.kind.toUpperCase()} · μ ${Math.round(b.mu).toLocaleString()}`,offer:b.market?'Port services: fuel, repair, upgrades.':b.gas?'Atmosphere is not landable.':'No confirmed services.',d,body:b});
+    }
+    const exitAngle=Math.atan2(s.y,s.x);rows.push({ref:{kind:'exit',angle:exitAngle},name:'System boundary',kind:`OUTBOUND ROUTE · SECTOR ${String(state.systemIndex+2).padStart(2,'0')}`,offer:'Travel beyond the last orbit to discover a generated star system.',d:Math.max(0,state.systemExtent*1.06-Math.hypot(s.x,s.y))});
+    return rows;
+  }
+  function renderMapPanel() {
+    const p=$('panel');
+    p.innerHTML=panelHead('Targets & system map',`${state.systemName} · choose a contract or any known place to navigate`)+
+      `<div class="map-layout"><canvas id="mapCanvas"></canvas><div class="target-list" id="targetList"></div></div>`+
+      `<div class="panel-note">Amber shows your coast prediction. Select a row to make it the active navigation target. Flight plans remain available with <b>Tab</b>.</div>`;
+    fillTargetRows();const map=$('mapCanvas');resizeMapCanvas(map);drawMap(map);
+  }
+  function fillTargetRows() {
+    const list=$('targetList');if(!list)return;list.innerHTML='';
+    const selected=state.targetOverride;
+    for(const row of makeMapRows()) {
+      const activeMissionRow=row.mission===currentMission();
+      const el=document.createElement('button');el.className='target-row'+((activeMissionRow&&!selected||selected&&selected.kind===row.ref.kind&&selected.id===row.ref.id)?' selected':'');
+      el.innerHTML=`<span><b>${escapeHtml(row.name)}</b><small>${escapeHtml(row.kind)}<br>${escapeHtml(row.offer)}</small></span><em>${fmt(row.d,0)} km</em>`;
+      el.addEventListener('click',()=>{
+        if(row.mission){state.activeMission=state.missions.indexOf(row.mission);state.targetOverride=null;flashToast(`FLIGHT PLAN ACCEPTED · <b>${escapeHtml(row.mission.name.toUpperCase())}</b>`);closePanel();}
+        else setTarget(row.ref);
+      });list.appendChild(el);
+    }
+  }
+  function resizeMapCanvas(c) {if(!c)return;const r=c.getBoundingClientRect();if(!r.width||!r.height)return;const d=Math.min(4,devicePixelRatio||1);c.width=r.width*d;c.height=r.height*d;}
+  function drawMap(c) {
+    if(!c)return;const x=c.getContext('2d');const d=c.width/c.clientWidth;x.setTransform(d,0,0,d,0,0);const w=c.clientWidth,h=c.clientHeight;
+    x.fillStyle='#07121a';x.fillRect(0,0,w,h);
+    const scale=Math.min(w,h)/(state.systemExtent*2.45);const centerX=w*.5,centerY=h*.5;
+    const mapP=(xx,yy)=>({x:centerX+xx*scale,y:centerY-yy*scale});
+    x.strokeStyle='rgba(149,204,196,.24)';x.setLineDash([3,5]);
+    for(const b of state.bodies)if(b.orbit){const pc=bodyPosition(b.orbit.parent);const p=mapP(pc.x,pc.y);x.beginPath();x.arc(p.x,p.y,b.orbit.a*scale,0,TAU);x.stroke();}
+    x.setLineDash([]);
+    for(const b of state.bodies){const p=bodyPosition(b),q=mapP(p.x,p.y),r=Math.max(2,b.radius*scale);x.fillStyle=b.kind==='star'?'#f5bf7d':b.tint.base;x.beginPath();x.arc(q.x,q.y,r,0,TAU);x.fill();if(b.kind!=='star'){x.fillStyle='#8ca5a1';x.font='8px Arial';x.fillText(b.name,q.x+r+3,q.y+3);}}
+    const rp=relayPosition(),rq=mapP(rp.x,rp.y);x.fillStyle='#91f0d1';x.fillRect(rq.x-2,rq.y-2,4,4);x.fillStyle='#8bb9aa';x.font='8px Arial';x.fillText('RELAY',rq.x+5,rq.y-5);
+    const s=mapP(state.ship.x,state.ship.y);x.strokeStyle='#fff0d2';x.lineWidth=1.5;x.beginPath();x.arc(s.x,s.y,4,0,TAU);x.stroke();
+    const tar=selectedTarget(),tp=mapP(tar.x,tar.y);x.strokeStyle='#9af0d1';x.beginPath();x.arc(tp.x,tp.y,5,0,TAU);x.stroke();
+  }
+  function renderStationPanel() {
+    const b=bodyById(state.ship.landedId);const p=$('panel');const fuelPct=Math.round(100*state.ship.fuel/fuelCapacity());
+    const upgradeInfo=[
+      ['engine','High pressure bell',`Thrust +19% per tier. Current tier ${state.ship.upgrades.engine}.`],
+      ['tank','Folded cryotank',`Fuel capacity +50% per tier. Current tier ${state.ship.upgrades.tank}.`],
+      ['rcs','Gyro lattice',`Turn torque +35% per tier. Current tier ${state.ship.upgrades.rcs}.`],
+      ['shield','Impact honeycomb',`Collision damage −22% per tier. Current tier ${state.ship.upgrades.shield}.`]
+    ];
+    p.innerHTML=panelHead(`${b.name} port`,`${state.systemName} · registry desk / local services`)+
+      `<div class="station-summary"><span>Credits <b>CR ${state.money.toLocaleString()}</b></span><span>Fuel <b>${fuelPct}%</b></span><span>Hull <b>${Math.round(state.ship.hull)}%</b></span><span>Earned this run <b>CR ${state.score.toLocaleString()}</b></span></div>`+
+      `<div class="panel-actions" style="margin:0 0 15px"><button class="action" data-service="fuel">TOP UP FUEL · CR ${fuelCost()}</button><button class="action" data-service="repair">REPAIR HULL · CR ${repairCost()}</button><button class="action" data-service="sell">SELL LAST UPGRADE · +CR ${saleValue()}</button></div>`+
+      `<div class="eyebrow" style="margin:12px 0 8px">Choose a ship improvement</div><div class="upgrade-grid">${upgradeInfo.map(([id,title,desc])=>`<article class="upgrade"><div class="upgrade-head"><b>${title}</b><span>CR ${upgradeCost(id).toLocaleString()}</span></div><p>${desc}</p><button class="action" data-upgrade="${id}" ${state.ship.upgrades[id]>=3?'disabled':''}>${state.ship.upgrades[id]>=3?'MAX TIER':`INSTALL TIER ${state.ship.upgrades[id]+1}`}</button></article>`).join('')}</div>`+
+      `<div class="panel-note">Upgrade effects apply immediately. Each station carries the same core parts; harder routes pay more so every tier has a clear cost and purpose.</div>`;
+    bindStationButtons();
+  }
+  function fuelCost() {return Math.ceil((fuelCapacity()-state.ship.fuel)*2.2);}
+  function repairCost() {return Math.ceil((100-state.ship.hull)*4.5);}
+  function upgradeCost(id) {const base={engine:520,tank:420,rcs:360,shield:480}[id];return base*(state.ship.upgrades[id]+1);}
+  function saleValue() {const u=state.lastUpgrade;return u?Math.floor(u.cost*.6):0;}
+  function bindStationButtons() {
+    document.querySelectorAll('[data-service]').forEach(b=>b.addEventListener('click',()=>{
+      const type=b.dataset.service;
+      if(type==='fuel'){const cost=fuelCost();if(state.money<cost){flashToast('NOT ENOUGH CREDITS');return;}state.money-=cost;state.ship.fuel=fuelCapacity();}
+      if(type==='repair'){const cost=repairCost();if(state.money<cost){flashToast('NOT ENOUGH CREDITS');return;}state.money-=cost;state.ship.hull=100;}
+      if(type==='sell'){const u=state.lastUpgrade;if(!u){flashToast('NO INSTALLED PART TO SELL');return;}state.money+=saleValue();state.ship.upgrades[u.id]=Math.max(0,state.ship.upgrades[u.id]-1);state.lastUpgrade=null;}
+      renderStationPanel();updateHud();
+    }));
+    document.querySelectorAll('[data-upgrade]').forEach(b=>b.addEventListener('click',()=>{
+      const id=b.dataset.upgrade,cost=upgradeCost(id);if(state.money<cost){flashToast('NOT ENOUGH CREDITS');return;}if(state.ship.upgrades[id]>=3)return;
+      state.money-=cost;state.ship.upgrades[id]++;state.lastUpgrade={id,cost};renderStationPanel();updateHud();flashToast(`INSTALLED · <b>${escapeHtml(id.toUpperCase())} TIER ${state.ship.upgrades[id]}</b>`);
+    }));
+  }
+  function renderPausePanel() {
+    const p=$('panel');
+    p.innerHTML=panelHead('Flight suspended','The ship and moving system are held while this panel is open.')+
+      `<div class="controls-grid">
+        ${[['Turn left / right','← / → hold'],['Prograde / retrograde','↑ / ↓ hold'],['Main engine','Space hold'],['Stabilizer','S toggle'],['Time warp','W hold · 4×'],['Zoom','− / = hold · wheel'],['Next flight plan','Tab'],['Targets / system map','T'],['System view','V hold'],['Open port','Enter while landed'],['Pause / help','Esc'],['Touch flight','Bottom control deck']].map(([a,b])=>`<div class="control-line"><span>${a}</span><b>${b}</b></div>`).join('')}
+      </div><div class="panel-actions"><button class="action" id="soundToggle">SOUND · ${state.sound?'ON':'OFF'}</button><button class="action primary" data-close>RESUME FLIGHT</button></div>
+      <div class="panel-note">Turn keys apply RCS torque. With the stabilizer enabled, the RCS arrests spin after release. Prograde and retrograde align through the same RCS. Engine power spools up and down; the amber line is the gravity-bent path if you coast.</div>`;
+    $('soundToggle').addEventListener('click',()=>{state.sound=!state.sound;if(!state.sound)silenceAudio();renderPausePanel();});
+  }
+  function renderGameOver(reason) {
+    const p=$('panel');$('panelScrim').classList.add('open');
+    p.innerHTML=panelHead('Flight recorder · closed',`SECTOR ${String(state.systemIndex+1).padStart(2,'0')} · ${state.systemName}`)+
+      `<div class="eyebrow">Mission income · lifetime best ${state.best.toLocaleString()} credits</div><div class="gameover-score">CR ${state.score.toLocaleString()}</div><div class="gameover-copy">${escapeHtml(reason)}<br><br>The recorder keeps your best contract score. A new expedition begins at Nacre Anchorage.</div><div class="panel-actions"><button class="action primary" id="newRun">NEW EXPEDITION</button></div><div class="credit">ESCAPE-V / FLIGHT SAFETY OFFICE · LOCAL RECORD SAVED</div>`;
+    $('newRun').addEventListener('click',()=>{clearFlightInput();state.runSeed=Math.floor(Math.random()*0x100000000);state.over=false;state.paused=false;state.panel=null;state.prediction=[];state.accumulator=0;state.camera={x:0,y:0,scale:1};genSystem(0,false);updateDerived();autoCamera(true);$('panelScrim').classList.remove('open');updateHud();});
+  }
+  function flashToast(msg) {const el=$('toast');el.innerHTML=msg;el.classList.add('show');clearTimeout(state.toastTimer);state.toastTimer=setTimeout(()=>el.classList.remove('show'),2100);}
+  function escapeHtml(s) {return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+
+  function keyDown(e) {
+    const k=e.key.toLowerCase();
+    if(['arrowleft','arrowright','arrowup','arrowdown',' ','tab','escape','w','v','-','=','+'].includes(k)) e.preventDefault();
+    if(k==='arrowleft')input.left=true;else if(k==='arrowright')input.right=true;else if(k==='arrowup')input.prograde=true;else if(k==='arrowdown')input.retrograde=true;
+    else if(k===' ')input.thrust=true;else if(k==='w')input.warp=true;else if(k==='v')input.view=true;
+    else if(k==='-'||k==='_')input.zoomOut=true;else if(k==='='||k==='+')input.zoomIn=true;
+    else if(k==='s'&&!e.repeat)toggleStabilizer();else if(k==='tab'&&!e.repeat)cycleTarget();
+    else if(k==='t'&&!e.repeat)showPanel('map');else if(k==='escape'&&!e.repeat){if(state.panel==='map'||state.panel==='station'||state.panel==='pause')closePanel();else if(!state.over)showPanel('pause');}
+    else if(k==='enter'&&!e.repeat)showPanel('station');
+  }
+  function keyUp(e) {
+    const k=e.key.toLowerCase();if(k==='arrowleft')input.left=false;else if(k==='arrowright')input.right=false;else if(k==='arrowup')input.prograde=false;else if(k==='arrowdown')input.retrograde=false;
+    else if(k===' ')input.thrust=false;else if(k==='w')input.warp=false;else if(k==='v')input.view=false;else if(k==='-'||k==='_')input.zoomOut=false;else if(k==='='||k==='+')input.zoomIn=false;
+  }
+  function performAction(action,down) {
+    if(action==='left')input.left=down;else if(action==='right')input.right=down;else if(action==='prograde')input.prograde=down;else if(action==='retrograde')input.retrograde=down;else if(action==='thrust')input.thrust=down;
+    else if(action==='warp')input.warp=down;else if(action==='view')input.view=down;
+    else if(down) {
+      if(action==='stabilizer')toggleStabilizer();else if(action==='target')cycleTarget();else if(action==='map')showPanel('map');else if(action==='station')showPanel('station');else if(action==='pause'){if(state.panel==='pause')closePanel();else if(!state.over)showPanel('pause');}
+    }
+  }
+  function bindUI() {
+    addEventListener('resize',resize);addEventListener('keydown',keyDown);addEventListener('keyup',keyUp);addEventListener('blur',()=>{input.left=input.right=input.thrust=input.prograde=input.retrograde=input.warp=input.view=false;});
+    addEventListener('wheel',e=>{state.zoomFactor=clamp(state.zoomFactor*Math.exp(-e.deltaY*.001),.45,4.5);},{passive:true});
+    $('mapOpenButton').addEventListener('click',()=>showPanel('map'));
+    canvas.addEventListener('pointerdown',e=>{
+      if(e.pointerType!=='touch')return;
+      state.pinchPoints.set(e.pointerId,{x:e.clientX,y:e.clientY});
+      if(state.pinchPoints.size===2)state.pinchDistance=touchDistance();
+    });
+    canvas.addEventListener('pointermove',e=>{
+      if(e.pointerType!=='touch'||!state.pinchPoints.has(e.pointerId))return;
+      state.pinchPoints.set(e.pointerId,{x:e.clientX,y:e.clientY});
+      if(state.pinchPoints.size===2){const next=touchDistance();if(state.pinchDistance>0)state.zoomFactor=clamp(state.zoomFactor*next/state.pinchDistance,.45,4.5);state.pinchDistance=next;}
+    });
+    const finishPinch=e=>{state.pinchPoints.delete(e.pointerId);state.pinchDistance=0;};
+    canvas.addEventListener('pointerup',finishPinch);canvas.addEventListener('pointercancel',finishPinch);
+    $('panelScrim').addEventListener('click',e=>{if(e.target===$('panelScrim'))closePanel();});
+    $('panel').addEventListener('click',e=>{if(e.target.closest('[data-close]'))closePanel();});
+    document.querySelectorAll('.touch-btn').forEach(btn=>{
+      const action=btn.dataset.action;
+      btn.addEventListener('pointerdown',e=>{e.preventDefault();btn.setPointerCapture(e.pointerId);btn.classList.add('active');performAction(action,true);});
+      const up=e=>{e.preventDefault();btn.classList.remove('active');performAction(action,false);};
+      btn.addEventListener('pointerup',up);btn.addEventListener('pointercancel',up);btn.addEventListener('lostpointercapture',()=>{btn.classList.remove('active');performAction(action,false);});
+    });
+  }
+  function touchDistance() {
+    const pts=Array.from(state.pinchPoints.values());return pts.length===2?Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y):0;
+  }
+  function updateAudio() {
+    if(!state.sound)return;
+    if(!state.audio) {
+      const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+      try {state.audio=new AC();state.engineOsc=state.audio.createOscillator();state.engineGain=state.audio.createGain();state.engineOsc.type='sawtooth';state.engineOsc.frequency.value=42;state.engineGain.gain.value=0;state.engineOsc.connect(state.engineGain);state.engineGain.connect(state.audio.destination);state.engineOsc.start();}catch(_){return;}
+    }
+    if(state.audio.state==='suspended')state.audio.resume();
+    const target=state.ship.engineVisual*.035;state.engineGain.gain.setTargetAtTime(target,state.audio.currentTime,.07);
+    state.engineOsc.frequency.setTargetAtTime(38+state.ship.engineVisual*34,state.audio.currentTime,.08);
+  }
+  function silenceAudio() {if(state.engineGain&&state.audio)state.engineGain.gain.setTargetAtTime(0,state.audio.currentTime,.04);}
+
+  // Boot fresh at the safe Nacre port with a visible first contract.
+  genSystem(0,false);
+  bindUI();resize();
+  // Start with the ship and relay already framed, while later camera motion eases.
+  state.camera={x:0,y:0,scale:1};updateDerived();autoCamera(true);
+  requestAnimationFrame(updateFrame);
+})();
+</script>
+</body>
+</html>
