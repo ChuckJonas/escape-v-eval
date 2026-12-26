@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#050b12">
+  <meta name="description" content="Escape-V — a compact orbital roguelike">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23050b12'/%3E%3Cpath d='M7 5h5l4 15 4-15h5l-7 23h-4z' fill='%2369e7dc'/%3E%3C/svg%3E">
+  <title>Escape-V</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main id="game" aria-label="Escape-V space flight game">
+    <canvas id="space" aria-hidden="true"></canvas>
+
+    <section id="hud" aria-live="polite">
+      <div class="brand" aria-hidden="true"><span>ESCAPE</span><b>V</b></div>
+
+      <div id="flight-panel" class="hud-panel">
+        <div class="eyebrow">FLIGHT / <span id="system-name">HEARTH</span></div>
+        <div class="readout-grid">
+          <span>SPEED</span><b id="speed-readout">0.0</b><i>km/s</i>
+          <span>ALT</span><b id="alt-readout">0.0</b><i>km</i>
+          <span>REF</span><b id="reference-readout">—</b><i id="mass-readout">MASS ·</i>
+        </div>
+      </div>
+
+      <button id="pause-button" class="icon-button top-button" aria-label="Pause and controls">II</button>
+
+      <div id="objective-panel" class="hud-panel">
+        <div class="eyebrow"><span id="objective-type">PRIMARY CONTRACT</span><span id="objective-step">01</span></div>
+        <div id="objective-name">PRE-FLIGHT</div>
+        <div class="objective-meta">
+          <span id="target-distance">0 km</span>
+          <span id="target-approach">REL 0.0</span>
+          <span id="reward-readout">¢0</span>
+        </div>
+      </div>
+
+      <div id="warning" role="status"><span id="warning-icon">△</span><span id="warning-text"></span></div>
+
+      <div id="impact-card" class="hud-panel">
+        <div class="eyebrow">PREDICTED CONTACT</div>
+        <b id="impact-body">—</b>
+        <span><i id="impact-grade">SAFE</i> · <span id="impact-time">—</span> · <span id="impact-speed">—</span></span>
+      </div>
+
+      <div id="toast" role="status"></div>
+      <div id="tutorial-tip"><span id="tip-key">SPACE</span><span id="tip-text">Hold for main engine</span></div>
+
+      <div id="ship-panel" class="hud-panel">
+        <div class="resource fuel">
+          <label>FUEL <b id="fuel-number">100</b></label>
+          <div class="bar"><i id="fuel-bar"></i></div>
+        </div>
+        <div class="resource hull">
+          <label>HULL <b id="hull-number">100</b></label>
+          <div class="bar"><i id="hull-bar"></i></div>
+        </div>
+        <div class="resource engine">
+          <label>ENGINE <b id="engine-number">0%</b></label>
+          <div class="bar"><i id="engine-bar"></i></div>
+        </div>
+        <div class="status-strip">
+          <span id="stabilizer-readout" class="active">STAB ON</span>
+          <span id="warp-readout">TIME 1×</span>
+          <span id="zoom-readout">ZOOM 1.0×</span>
+        </div>
+        <div class="economy">
+          <span>CREDITS <b id="credits-readout">¢160</b></span>
+          <span>RUN <b id="score-readout">0</b></span>
+          <span>BEST <b id="best-readout">0</b></span>
+        </div>
+      </div>
+    </section>
+
+    <section id="touch-controls" aria-label="Touch flight controls">
+      <div class="touch-secondary">
+        <button data-action="stabilizer" aria-label="Toggle stabilizer">STAB</button>
+        <button data-action="warp" class="hold" aria-label="Hold for time warp">WARP</button>
+        <button data-action="nextTarget" aria-label="Next mission target">NEXT</button>
+        <button data-action="map" aria-label="Open targets and map">MAP</button>
+        <button data-action="systemView" class="hold" aria-label="Hold for system view">VIEW</button>
+        <button data-action="station" aria-label="Open station">DOCK</button>
+      </div>
+      <div class="touch-left">
+        <button data-action="turnLeft" class="hold turn" aria-label="Turn left">↶</button>
+        <button data-action="prograde" class="hold align" aria-label="Point prograde"><span>PRO</span>↑</button>
+        <button data-action="retrograde" class="hold align" aria-label="Point retrograde"><span>RETRO</span>↓</button>
+        <button data-action="turnRight" class="hold turn" aria-label="Turn right">↷</button>
+      </div>
+      <button data-action="thrust" id="touch-thrust" class="hold" aria-label="Main engine"><span>THRUST</span><b>◭</b></button>
+    </section>
+
+    <section id="map-overlay" class="overlay" aria-label="Targets and star system map" aria-hidden="true">
+      <div class="overlay-shell nav-shell">
+        <header>
+          <div><span class="kicker">NAVIGATION</span><h1 id="map-title">HEARTH SYSTEM</h1></div>
+          <button class="close-button" data-close="map" aria-label="Close map">T · CLOSE</button>
+        </header>
+        <div class="map-layout">
+          <div class="map-visual"><canvas id="nav-map"></canvas><div class="map-legend"><span><i class="ship-dot"></i>SHIP</span><span><i class="target-dot"></i>TARGET</span><span>RINGS = ORBITS</span></div></div>
+          <div class="target-browser">
+            <div class="section-label">CONTRACT BOARD <span>SELECT TO ACCEPT · TAB TO CYCLE ACTIVE</span></div>
+            <div id="mission-list" class="card-list"></div>
+            <div class="section-label">PLACES <span>DISTANCE / SERVICES</span></div>
+            <div id="place-list" class="card-list places"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="station-overlay" class="overlay" aria-label="Station services" aria-hidden="true">
+      <div class="overlay-shell station-shell">
+        <header>
+          <div><span class="kicker">SURFACE LINK ESTABLISHED</span><h1 id="station-title">FIELD TERMINAL</h1><p id="station-subtitle">Fuel, repair and certified modifications.</p></div>
+          <button class="close-button" data-close="station" aria-label="Close station">ENTER · DEPART</button>
+        </header>
+        <div class="station-balance"><span>AVAILABLE</span><b id="station-credits">¢0</b><i id="station-flavor">LOCAL DAY 001</i></div>
+        <div class="service-grid">
+          <article class="service-card"><div class="service-icon">F</div><div><h2>Propellant</h2><p id="fuel-service-copy">Fill the main tank.</p></div><button id="buy-fuel">REFUEL · ¢0</button></article>
+          <article class="service-card"><div class="service-icon">H</div><div><h2>Hull work</h2><p id="repair-service-copy">Patch and pressure test.</p></div><button id="buy-repair">REPAIR · ¢0</button></article>
+        </div>
+        <div class="section-label">SHIP MODIFICATIONS <span>OWNED PARTS CAN BE SOLD FOR 60%</span></div>
+        <div id="upgrade-list" class="upgrade-grid"></div>
+      </div>
+    </section>
+
+    <section id="pause-overlay" class="overlay" aria-label="Pause menu" aria-hidden="true">
+      <div class="overlay-shell pause-shell">
+        <header><div><span class="kicker">FLIGHT COMPUTER</span><h1>PAUSED</h1></div><button class="close-button" data-close="pause">ESC · RESUME</button></header>
+        <div class="pause-layout">
+          <div class="pause-actions">
+            <button id="resume-button" class="primary-action">RESUME FLIGHT</button>
+            <button id="sound-button">SOUND · ON</button>
+            <button id="trajectory-button">GUIDANCE · FULL</button>
+            <button id="restart-button" class="danger-action">ABANDON RUN</button>
+            <p>The simulation is paused. Best score is stored on this device.</p>
+          </div>
+          <div class="controls-help">
+            <h2>FLIGHT CONTROLS</h2>
+            <dl>
+              <div><dt>← / →</dt><dd>Turn with RCS</dd></div>
+              <div><dt>↑ / ↓</dt><dd>Hold prograde / retrograde</dd></div>
+              <div><dt>SPACE</dt><dd>Hold main engine</dd></div>
+              <div><dt>S</dt><dd>Toggle rotation stabilizer</dd></div>
+              <div><dt>W</dt><dd>Hold time warp</dd></div>
+              <div><dt>− / =</dt><dd>Zoom out / in</dd></div>
+              <div><dt>TAB</dt><dd>Next active mission</dd></div>
+              <div><dt>T</dt><dd>Targets and system map</dd></div>
+              <div><dt>V</dt><dd>Hold whole-system view</dd></div>
+              <div><dt>ENTER</dt><dd>Open services when landed</dd></div>
+              <div><dt>ESC</dt><dd>Pause / settings / help</dd></div>
+            </dl>
+            <div class="flight-note"><b>FLY THE VECTOR.</b> Cyan predicts your coast in system space. Amber predicts motion around the local body. Burn prograde to raise an orbit; retrograde to lower it.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="end-overlay" class="overlay" aria-label="Run ended" aria-hidden="true">
+      <div class="end-card">
+        <span class="kicker">SIGNAL LOST</span>
+        <h1 id="end-title">VESSEL LOST</h1>
+        <p id="end-cause">Hull integrity reached zero.</p>
+        <div class="end-score"><span>RUN SCORE</span><b id="end-score">0</b><i id="new-best">PERSONAL BEST</i></div>
+        <div class="end-stats" id="end-stats"></div>
+        <button id="new-run-button" class="primary-action">BEGIN NEW RUN</button>
+      </div>
+    </section>
+
+    <div id="rotate-hint">Escape-V is designed for portrait play on phones.</div>
+  </main>
+  <script src="game.js"></script>
+</body>
+</html>

@@ -25,6 +25,7 @@ AI agents built the same 2D space game from [one prompt](prompt.md). Each agent 
 | [Claude Haiku 5.5](games/claude-haiku-5.5--claude-code--max) | Claude Code 2.1.354 | max | [`index.html`](games/claude-haiku-5.5--claude-code--max/index.html) | `./run.sh claude claude-haiku-5-5 max` |
 | [GPT-6 Luna](games/gpt-6-luna--codex--max) | Codex CLI 0.179.0 | max | [`index.html`](games/gpt-6-luna--codex--max/index.html) | `./run.sh codex gpt-6-luna max` |
 | [Claude Opus 5.5](games/claude-opus-5.5--claude-code--xhigh) | Claude Code 2.1.354 | xhigh | [`index.html`](games/claude-opus-5.5--claude-code--xhigh/index.html) | `./run.sh claude claude-opus-5-5 xhigh` |
+| [GPT-5.6 Sol](games/gpt-5.6-sol--codex--max) | Codex CLI 0.179.0 | max | [`index.html`](games/gpt-5.6-sol--codex--max/index.html) | `./run.sh codex gpt-5.6-sol max` |
 | [Claude Opus 4.8](games/claude-opus-4.8--claude-code--max) | Claude Code 2.1.354 | max | [`game/index.html`](games/claude-opus-4.8--claude-code--max/game/index.html) | `./run.sh claude claude-opus-4-8 max` |
 | [Claude Sonnet 4.6](games/claude-sonnet-4.6--claude-code--max) | Claude Code 2.1.354 | max | [`index.html`](games/claude-sonnet-4.6--claude-code--max/index.html) | `./run.sh claude claude-sonnet-4-6 max` |
 | [Claude Opus 4.6](games/claude-opus-4.6--claude-code--max) | Claude Code 2.1.354 | max | [`index.html`](games/claude-opus-4.6--claude-code--max/index.html) | `./run.sh claude claude-opus-4-6 max` |
