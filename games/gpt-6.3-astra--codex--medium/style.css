@@ -1,0 +1,406 @@
+@font-face {
+  font-family: plex;
+  src: url(ibm-plex-mono-latin-500-normal.woff2);
+}
+@font-face {
+  font-family: space;
+  src: url(space-grotesk-latin-700-normal.woff2);
+}
+* {
+  box-sizing: border-box;
+  user-select: none;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+}
+body {
+  margin: 0;
+  background: #090b22;
+  color: #f3f4ff;
+  font:
+    clamp(13px, 0.84vw, 17px) plex,
+    monospace;
+  --mint: #66f7d0;
+  --gold: #ffc578;
+  --edge: #797bb378;
+  --dim: #afb3d7;
+  --gap: clamp(14px, 1.6vw, 34px);
+}
+canvas,
+#hud,
+#overlay {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+#hud {
+  pointer-events: none;
+}
+button,
+#overlay {
+  pointer-events: auto;
+}
+button,
+.panel {
+  color: inherit;
+  font: inherit;
+  background: #101329ea;
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+  box-shadow:
+    0 4px 14px #05051940,
+    inset 0 1px #fff1;
+  padding: 0.7em 1em;
+}
+button {
+  cursor: pointer;
+  background: #1a1e3cf2;
+  border-radius: 7px;
+}
+button:hover,
+button.held,
+.selected {
+  background: #33395a;
+  border-color: #a8ace0;
+}
+button:active {
+  transform: translateY(1px);
+}
+#hud > .panel,
+#actions,
+#notice,
+#touch {
+  position: absolute;
+}
+#flight,
+#objective,
+#account {
+  top: var(--gap);
+}
+#flight {
+  left: var(--gap);
+  width: 16em;
+  padding: 1em 1.2em;
+}
+#account {
+  right: var(--gap);
+  width: 13em;
+}
+#objective,
+#condition,
+#notice {
+  left: 50%;
+  transform: translateX(-50%);
+}
+#objective {
+  text-align: left;
+  width: 25em;
+  border-color: #ffbd716e;
+  padding: 0.85em 1.2em;
+}
+#objective b {
+  font: 1.28em space;
+}
+#objective small {
+  margin-bottom: 0.38em;
+  color: var(--gold);
+}
+#objective div:last-child {
+  margin-top: 0.38em;
+  color: #d4d6eb;
+}
+small {
+  display: block;
+  font-size: 0.8em;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--dim);
+}
+strong,
+h1,
+h2 {
+  font-family: space;
+}
+.logo {
+  font: bold italic 1.6em space;
+  letter-spacing: 0.04em;
+  line-height: 1;
+}
+.logo i {
+  color: #ff9068;
+}
+.logo:before {
+  content: '';
+  display: inline-block;
+  width: 0.83em;
+  height: 0.68em;
+  transform: skew(-22deg);
+  background: linear-gradient(
+    90deg,
+    #ff7455 25%,
+    transparent 25% 37%,
+    #ffa86a 37% 62%,
+    transparent 62% 74%,
+    #ffe29a 74%
+  );
+  margin-right: 0.32em;
+}
+hr {
+  border: none;
+  border-top: 1px solid #9197cc40;
+  margin: 0.8em 0;
+}
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6em;
+}
+.row + .row {
+  margin-top: 0.42em;
+}
+em,
+.mint {
+  font-style: normal;
+  color: var(--mint);
+}
+.gold,
+kbd {
+  color: var(--gold);
+}
+.red {
+  color: #ff826e;
+}
+#actions {
+  right: var(--gap);
+  top: calc(var(--gap) + 6.7em);
+  display: grid;
+  gap: 0.5em;
+  justify-items: end;
+}
+#actions button {
+  padding: 0.48em 0.7em;
+  color: #d9dbef;
+}
+kbd {
+  font: 0.94em plex;
+  display: inline-block;
+  background: #33314a;
+  border: 1px solid #ffffff25;
+  min-width: 1.7em;
+  padding: 0.06em 0.32em;
+  border-radius: 4px;
+  text-align: center;
+}
+#notice {
+  bottom: calc(var(--gap) + 6em);
+  text-align: center;
+  width: max-content;
+  max-width: 96%;
+  pointer-events: auto;
+}
+#notice button {
+  border-color: #ffc57888;
+  padding: 0.7em 1em;
+}
+#condition {
+  bottom: var(--gap);
+  width: min(62em, 96%);
+  display: flex;
+  gap: 1.6em;
+  padding: 1em 1.3em;
+  align-items: center;
+}
+.meter {
+  flex: 1;
+}
+.bar {
+  margin-top: 0.5em;
+  background: #383c57;
+  height: 0.62em;
+  mask: repeating-linear-gradient(90deg, black 0 4.4%, transparent 4.4% 5%);
+}
+.bar div {
+  height: 100%;
+}
+#overlay:not([hidden]) {
+  background: #07091bc9;
+  display: grid;
+  place-items: center;
+  backdrop-filter: blur(5px);
+}
+#sheet {
+  width: min(44em, 96%);
+  max-height: 94dvh;
+  overflow: auto;
+  padding: 1.4em;
+  background: #12152dfc;
+}
+#sheet,
+#sheet * {
+  touch-action: pan-y;
+}
+#sheet button {
+  padding: 0.65em;
+}
+h1,
+h2,
+p {
+  margin: 0.5em 0;
+}
+p {
+  color: #c3c7df;
+  line-height: 1.6;
+}
+#sheet canvas {
+  position: static;
+  height: min(30vh, 18em);
+  background: #090c21;
+  border-radius: 8px;
+  margin: 0.6em 0;
+  cursor: pointer;
+}
+.place {
+  width: 100%;
+  text-align: left;
+}
+.place small {
+  letter-spacing: 0.03em;
+  margin-top: 0.3em;
+}
+.primary {
+  background: #73efd1;
+  color: #09132c;
+  font-weight: bold;
+}
+.primary:hover {
+  background: #b6ffea;
+}
+#touch {
+  display: none;
+}
+@media (max-width: 850px), (pointer: coarse) {
+  body {
+    --gap: 10px;
+    font-size: 12px;
+  }
+  #flight {
+    width: 13.7em;
+    padding: 0.75em;
+    top: 91px;
+  }
+  .logo {
+    font-size: 1.22em;
+  }
+  #objective {
+    width: calc(100% - 136px);
+    left: 10px;
+    transform: none;
+    padding: 0.65em;
+    height: 74px;
+  }
+  #objective b {
+    font-size: 1.08em;
+  }
+  #objective div:last-child {
+    font-size: 0.9em;
+  }
+  #account {
+    width: 110px;
+    padding: 0.6em;
+    height: 74px;
+    display: grid;
+  }
+  #actions {
+    top: 91px;
+    gap: 5px;
+  }
+  #actions button {
+    min-height: 35px;
+    padding: 0.5em;
+  }
+  #touch {
+    display: flex;
+    bottom: calc(10px + env(safe-area-inset-bottom));
+    left: 10px;
+    right: 10px;
+    justify-content: space-between;
+    align-items: end;
+  }
+  #touch button {
+    font-size: 18px;
+    padding: 0;
+    height: 55px;
+    width: 60px;
+  }
+  #touch .pad {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+  #touch .burn {
+    width: 96px;
+    height: 116px;
+    border-color: #ffa06c;
+    background: #522f37;
+    color: #ffce9a;
+  }
+  #touch .held {
+    background: #497995;
+  }
+  #touch small {
+    font-size: 10px;
+    letter-spacing: 0;
+  }
+  #condition {
+    bottom: calc(136px + env(safe-area-inset-bottom));
+    gap: 0.8em;
+    padding: 0.75em;
+  }
+  #condition .status {
+    display: none;
+  }
+  #notice {
+    bottom: calc(190px + env(safe-area-inset-bottom));
+  }
+  #sheet {
+    padding: 0.9em;
+  }
+}
+@media (max-height: 570px) {
+  #flight {
+    top: 5px;
+    font-size: 10px;
+  }
+  #objective {
+    left: 50%;
+    transform: translateX(-50%);
+    width: 235px;
+    top: 5px;
+  }
+  #account {
+    top: 5px;
+  }
+  #actions {
+    top: 84px;
+    display: flex;
+    flex-wrap: wrap;
+    width: 165px;
+    justify-content: end;
+  }
+  #condition {
+    bottom: 4px;
+    width: 48%;
+  }
+  #notice {
+    bottom: 60px;
+  }
+  #touch button {
+    width: 42px;
+    height: 40px;
+  }
+  #touch .burn {
+    height: 86px;
+    width: 64px;
+  }
+}
