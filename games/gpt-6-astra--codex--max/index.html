@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#0b1417" />
+    <meta
+      name="description"
+      content="Escape-V. A small ship, a moving universe. An endless orbital roguelike."
+    />
+    <title>Escape-V — A small ship. A moving universe.</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b1417'/%3E%3Cpath d='M32 7L46 48L32 41L18 48Z' fill='%23e8e9d9'/%3E%3Cpath d='M27 47L32 59L37 47' fill='%23ee9267'/%3E%3C/svg%3E"
+    />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <svg class="svg-defs" aria-hidden="true">
+      <defs>
+        <symbol id="i-map" viewBox="0 0 24 24">
+          <path d="m3 5 6-2 6 2 6-2v16l-6 2-6-2-6 2Zm6-2v16m6-14v16" />
+        </symbol>
+        <symbol id="i-pause" viewBox="0 0 24 24">
+          <path d="M8 5v14M16 5v14" />
+        </symbol>
+        <symbol id="i-arrow" viewBox="0 0 24 24">
+          <path d="M5 12h14m-6-6 6 6-6 6" />
+        </symbol>
+        <symbol id="i-target" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="7" />
+          <circle cx="12" cy="12" r="2" />
+          <path d="M12 1v4m0 14v4M1 12h4m14 0h4" />
+        </symbol>
+        <symbol id="i-ship" viewBox="0 0 24 24">
+          <path d="m12 2 7 18-7-4-7 4Zm-2 18 2 3 2-3" />
+        </symbol>
+        <symbol id="i-volume" viewBox="0 0 24 24">
+          <path
+            d="m11 4-5 4H3v8h3l5 4Zm4 4a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"
+          />
+        </symbol>
+        <symbol id="i-expand" viewBox="0 0 24 24">
+          <path d="M9 3H3v6m12-6h6v6M3 15v6h6m12-6v6h-6" />
+          <circle cx="12" cy="12" r="3" />
+        </symbol>
+        <symbol id="i-close" viewBox="0 0 24 24">
+          <path d="m6 6 12 12M18 6 6 18" />
+        </symbol>
+      </defs>
+    </svg>
+    <main id="game" aria-label="Escape-V space flight game">
+      <canvas
+        id="space"
+        aria-label="Live star system, ship and predicted flight paths"
+      ></canvas>
+      <div class="vignette" aria-hidden="true"></div>
+      <header class="masthead">
+        <div class="identity">
+          <div class="wordmark">
+            ESCAPE<span class="slash">/</span><b>V</b
+            ><span class="edition">FLIGHT SYSTEMS<br />EST. 2086</span>
+          </div>
+          <div class="location">
+            <span class="live-dot"></span><span id="system-name">PEREGRINE</span
+            ><span class="divider">/</span><span id="sector">SECTOR 01</span>
+          </div>
+        </div>
+        <section class="objective" aria-label="Current objective">
+          <div class="eyebrow">
+            <span class="orange">◆</span>
+            <span id="mission-category">COURIER NETWORK</span
+            ><span id="mission-count">01 / 03</span>
+          </div>
+          <div class="objective-line">
+            <h1 id="mission-title">A little further.</h1>
+            <span id="mission-reward">+180 ¤</span>
+          </div>
+          <div class="objective-detail">
+            <span id="mission-detail">Survey Morrow’s relay</span
+            ><button id="next-target" title="Next mission target (Tab)">
+              NEXT <kbd>Tab</kbd><span>↗</span>
+            </button>
+          </div>
+          <div class="mission-progress"><i id="mission-progress"></i></div>
+        </section>
+        <nav class="top-actions">
+          <button class="nav-button" id="map-button">
+            <svg><use href="#i-map" /></svg><span>Star chart</span
+            ><kbd>T</kbd></button
+          ><button
+            class="icon-button"
+            id="pause-button"
+            title="Pause, settings & controls (Esc)"
+            aria-label="Pause, settings and controls"
+          >
+            <svg><use href="#i-pause" /></svg>
+          </button>
+        </nav>
+      </header>
+      <section class="telemetry" aria-label="Flight information">
+        <div class="section-heading">
+          <span>FLIGHT TELEMETRY</span><span class="tiny-dot"></span>
+        </div>
+        <div class="speed">
+          <span id="speed">0</span><span class="unit">m/s</span>
+        </div>
+        <div class="speed-caption">
+          RELATIVE VELOCITY <span id="velocity-trend">—</span>
+        </div>
+        <dl class="flight-data">
+          <div>
+            <dt>Altitude</dt>
+            <dd id="altitude">0 m</dd>
+          </div>
+          <div>
+            <dt>Nearest body</dt>
+            <dd id="nearest">Verdant</dd>
+          </div>
+          <div>
+            <dt>Vertical speed</dt>
+            <dd id="vertical-speed">0 m/s</dd>
+          </div>
+        </dl>
+        <div class="reference-label">
+          <span class="mini-orbit">⊙</span> FRAME
+          <strong id="reference-name">VERDANT</strong>
+        </div>
+        <div class="reference-change" id="reference-change"></div>
+      </section>
+      <aside class="flight-director" aria-label="Flight director">
+        <div class="section-heading">
+          <span class="tiny-dot orange-bg"></span><span>FLIGHT DIRECTOR</span
+          ><span id="director-code">01</span>
+        </div>
+        <div class="director-mode" id="director-mode">Ready when you are.</div>
+        <p id="director-text">
+          Hold Space to lift off. There is a whole sky out there.
+        </p>
+        <div class="director-stats">
+          <span id="director-label">SURFACE STATUS</span
+          ><strong id="director-value">LANDED · SECURE</strong>
+        </div>
+        <button id="station-button" class="station-button">
+          <span>Open Verdant station</span><kbd>↵</kbd
+          ><svg><use href="#i-arrow" /></svg>
+        </button>
+      </aside>
+      <div class="view-tools">
+        <button
+          id="system-view"
+          data-hold="view"
+          title="Hold to see the star system (V)"
+        >
+          <svg><use href="#i-expand" /></svg><span>SYSTEM</span
+          ><kbd>V</kbd></button
+        ><span class="view-divider"></span
+        ><button data-hold="zoomOut" title="Zoom out (-)">−</button
+        ><span id="zoom-label">1.0×</span
+        ><button data-hold="zoomIn" title="Zoom in (=)">+</button
+        ><button id="auto-view" title="Reset automatic framing">AUTO</button>
+      </div>
+      <div id="impact-alert" class="impact-alert" role="status"></div>
+      <section class="scope" id="scope">
+        <div class="section-heading">
+          <span>ATTITUDE</span><span id="heading-value">000°</span>
+        </div>
+        <canvas
+          id="attitude"
+          aria-label="Close view of ship orientation and thrusters"
+        ></canvas>
+        <div class="scope-legend">
+          <span><i></i>HEADING</span><span><i></i>VELOCITY</span>
+        </div>
+      </section>
+      <div class="lower-left">
+        <div class="journey-label">
+          <span class="journey-cross">+</span
+          ><span id="journey-region">THE NEAR REACH</span>
+        </div>
+        <div id="journey-description">A small ship. A moving universe.</div>
+        <div class="path-legend">
+          <span><i class="dashed-line"></i>COAST TRAJECTORY</span
+          ><span><i class="local-line"></i>LOCAL FRAME</span>
+        </div>
+      </div>
+      <section class="comms" id="comms" aria-live="polite">
+        <span class="comms-icon">⌁</span>
+        <div>
+          <span id="comms-speaker">VERDANT CONTROL</span>
+          <p id="comms-text">
+            You’re cleared for departure, courier. Make something of the quiet.
+          </p>
+        </div>
+        <button id="dismiss-comms" aria-label="Dismiss message">×</button>
+      </section>
+      <footer class="ship-status">
+        <div class="ship-id">
+          <svg><use href="#i-ship" /></svg>
+          <div>
+            <strong>KESTREL <span>01</span></strong
+            ><small id="ship-state">SURFACE / SECURE</small>
+          </div>
+        </div>
+        <div class="resource">
+          <div>
+            <span>FUEL</span><strong id="fuel-value">100<span>%</span></strong>
+          </div>
+          <div class="meter"><i id="fuel-meter"></i></div>
+        </div>
+        <div class="resource">
+          <div>
+            <span>HULL</span><strong id="hull-value">100<span>%</span></strong>
+          </div>
+          <div class="meter hull-meter"><i id="hull-meter"></i></div>
+        </div>
+        <div class="resource engine-resource">
+          <div>
+            <span>ENGINE</span><strong id="power-value">0<span>%</span></strong>
+          </div>
+          <div class="engine-bars" id="engine-bars"></div>
+        </div>
+        <div class="status-toggles">
+          <button id="stabilizer-button" class="status-toggle">
+            <span class="state-dot"></span>STAB <b id="stabilizer-value">ON</b
+            ><kbd>S</kbd></button
+          ><button id="warp-button" class="status-toggle" data-hold="warp">
+            TIME <b id="warp-value">1×</b><kbd>W</kbd>
+          </button>
+        </div>
+        <div class="economy">
+          <div>
+            <span>CREDITS</span
+            ><strong id="credits-value">180 <small>¤</small></strong>
+          </div>
+          <div><span>SCORE</span><strong id="score-value">00000</strong></div>
+        </div>
+      </footer>
+      <div class="desktop-controls">
+        <span><kbd>←</kbd><kbd>→</kbd> ROTATE</span
+        ><span><kbd>↑</kbd><kbd>↓</kbd> PRO / RETROGRADE</span
+        ><span><kbd>Space</kbd> THRUST</span
+        ><span><kbd>Esc</kbd> FLIGHT MANUAL</span
+        ><span id="best-label">BEST 00000</span>
+      </div>
+      <div class="touch-controls" aria-label="Touch flight controls">
+        <div class="touch-steering">
+          <div class="touch-align">
+            <button data-hold="prograde" aria-label="Hold to point prograde">
+              ↑<small>PRO</small></button
+            ><button
+              data-hold="retrograde"
+              aria-label="Hold to point retrograde"
+            >
+              ↓<small>RETRO</small>
+            </button>
+          </div>
+          <div class="touch-turn">
+            <button data-hold="left" aria-label="Turn left">↶</button
+            ><button data-hold="right" aria-label="Turn right">↷</button>
+          </div>
+        </div>
+        <div class="touch-utility">
+          <button data-hold="view" aria-label="Hold star system view">
+            <svg><use href="#i-expand" /></svg></button
+          ><button data-hold="warp" aria-label="Hold time warp">
+            W <small>3×</small></button
+          ><button id="touch-stab" aria-label="Toggle stabilizer">
+            S <span class="state-dot"></span>
+          </button>
+        </div>
+        <button
+          class="touch-thrust"
+          data-hold="thrust"
+          aria-label="Hold main engine"
+        >
+          <svg><use href="#i-ship" /></svg><span>THRUST</span
+          ><small>HOLD</small>
+        </button>
+      </div>
+      <div id="modal-layer" class="modal-layer" hidden>
+        <section
+          id="modal"
+          class="modal"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="modal-title"
+        ></section>
+      </div>
+    </main>
+    <noscript
+      >This flight computer needs JavaScript. Please enable it to play
+      Escape-V.</noscript
+    >
+    <script type="module" src="./src/game.js"></script>
+  </body>
+</html>

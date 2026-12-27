@@ -72,6 +72,43 @@
             "text",
             "image"
           ]
+        },
+        {
+          "id": "mistral-5-nano",
+          "name": "Mistral 5 Nano 95B",
+          "reasoning": true,
+          "contextWindow": 262144,
+          "maxTokens": 100000,
+          "thinkingLevelMap": {
+            "off": null,
+            "minimal": null,
+            "medium": null,
+            "xhigh": null,
+            "low": "low",
+            "high": "high",
+            "max": "max"
+          },
+          "compat": {
+            "supportsReasoningEffort": false,
+            "thinkingFormat": "openai",
+            "maxTokensField": "max_tokens",
+            "supportsDeveloperRole": false
+          },
+          "samplingParams": {
+            "temperature": 1.0,
+            "top_p": 1.0,
+            "min_p": 0.005
+          },
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0
+          },
+          "input": [
+            "text",
+            "image"
+          ]
         }
       ]
     },

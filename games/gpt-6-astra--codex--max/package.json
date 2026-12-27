@@ -1,0 +1,10 @@
+{
+  "name": "escape-v",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node serve.mjs",
+    "test": "node tests/physics.mjs"
+  }
+}
