@@ -29,6 +29,7 @@ AI agents built the same 2D space game from [one prompt](prompt.md). Each agent 
 | [Gemini Neon](games/gemini-neon--antigravity--xhigh) | Antigravity CLI 1.6.4 | xhigh | [`index.html`](games/gemini-neon--antigravity--xhigh/index.html) | `./run.sh agy gemini-4-neon xhigh` |
 | [GPT-6.2 Sol](games/gpt-6.2-sol--codex--max) | Codex CLI 0.179.0 | max | [`index.html`](games/gpt-6.2-sol--codex--max/index.html) | `./run.sh codex gpt-6.2-sol max` |
 | [GPT-6.2 Astra](games/gpt-6.2-astra--codex--max) | Codex CLI 0.179.0 | max | [`index.html`](games/gpt-6.2-astra--codex--max/index.html) | `./run.sh codex gpt-6.2-astra max` |
+| [Gemini Hydrogen](games/gemini-hydrogen--antigravity--xhigh) | Antigravity CLI 1.6.4 | xhigh | [`index.html`](games/gemini-hydrogen--antigravity--xhigh/index.html) | `./run.sh agy gemini-4-hydrogen xhigh` |
 | [Gemini Carbon](games/gemini-carbon--antigravity--high) | Antigravity CLI 1.6.4 | high | [`index.html`](games/gemini-carbon--antigravity--high/index.html) | `./run.sh agy gemini-4-carbon high` |
 | [Claude Fable 5.2](games/claude-fable-5.2--claude-code--max) | Claude Code 2.1.354 | max | [`index.html`](games/claude-fable-5.2--claude-code--max/index.html) | `./run.sh claude claude-fable-5-2 max` |
 | [GPT-6.1 Terra](games/gpt-6.1-terra--codex--max) | Codex CLI 0.179.0 | max | [`index.html`](games/gpt-6.1-terra--codex--max/index.html) | `./run.sh codex gpt-6.1-terra max` |

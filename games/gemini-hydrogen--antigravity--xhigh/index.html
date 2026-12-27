@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Escape-V</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='14' fill='%23060a11' stroke='%2358ccff' stroke-width='2'/><polygon points='16,6 22,23 16,19 10,23' fill='%23e7eef6'/></svg>" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <canvas id="game-canvas" aria-label="Escape-V Flight Viewport"></canvas>
+
+  <!-- HUD Layer (pointer-events: none except explicit buttons) -->
+  <div id="hud-root">
+    <!-- Top Left: Flight Telemetry -->
+    <section id="hud-top-left" class="hud-panel" aria-label="Flight Telemetry">
+      <div class="tele-grid">
+        <div class="tele-item"><span class="lbl">SPD</span><span id="hud-spd" class="val">0 m/s</span></div>
+        <div class="tele-item"><span class="lbl">ALT</span><span id="hud-alt" class="val">0m</span></div>
+        <div class="tele-item"><span class="lbl">NEAR</span><span id="hud-near" class="val">Haven</span></div>
+        <div class="tele-item"><span class="lbl">REF</span><span id="hud-ref" class="val">Haven</span></div>
+        <div class="tele-item"><span class="lbl">WARP</span><span id="hud-warp" class="val">1x</span></div>
+        <div class="tele-item"><span class="lbl">ZOOM</span><button id="hud-zoom-btn" type="button" class="val-btn" title="Click or press Z for Auto View">1.15x AUTO</button></div>
+        <div class="tele-item"><span class="lbl">CREDITS</span><span id="hud-money" class="val val-gold">¤ 120</span></div>
+        <div class="tele-item"><span class="lbl">SCORE</span><span id="hud-score" class="val val-mint">0</span></div>
+      </div>
+    </section>
+
+    <!-- Top Center: Current Objective -->
+    <section id="hud-objective" class="hud-panel" aria-label="Current Objective">
+      <div class="obj-top">
+        <span class="obj-kicker">OBJECTIVE</span>
+        <span id="obj-meta" class="obj-meta">REWARD ¤240</span>
+      </div>
+      <div id="obj-title" class="obj-title">First Hop: Pebble</div>
+      <div id="obj-brief" class="obj-brief">Lift off from Haven and land safely on Pebble.</div>
+      <div id="obj-progress-wrap" class="obj-progress-wrap hidden">
+        <div id="obj-progress-fill" class="obj-progress-fill"></div>
+      </div>
+      <div id="sec-orbital-tape" class="sec-tape hidden">
+        <span id="sec-orbital-text"></span>
+      </div>
+    </section>
+
+    <!-- Top Right: Quick Menu Actions -->
+    <div id="hud-top-actions">
+      <button id="btn-next-target" type="button" class="hud-chip" title="Next Mission Target (Tab)">TAB · NEXT</button>
+      <button id="btn-open-map" type="button" class="hud-chip" title="Targets &amp; Map (T)">T · MAP</button>
+      <button id="btn-open-pause" type="button" class="hud-chip" title="Pause, Settings &amp; Help (Esc)">ESC · MENU</button>
+    </div>
+
+    <!-- Low Screen Stack: Alerts, Emergency Beacon & Dialogue -->
+    <div id="hud-low-stack">
+      <div id="hud-alert-banner" class="alert-banner hidden" role="status"></div>
+      <button id="btn-emergency-beacon" type="button" class="beacon-btn hidden">
+        FUEL DRY · CALL GUILD RESCUE DRONE
+      </button>
+      <div id="hud-dialogue" class="dialogue-box hidden">
+        <span id="dialogue-text"></span>
+        <button id="btn-skip-dialogue" type="button" class="btn-skip">SKIP</button>
+      </div>
+    </div>
+
+    <!-- Bottom: Ship Condition -->
+    <section id="hud-bottom-ship" class="hud-panel" aria-label="Ship Condition">
+      <div class="cond-group">
+        <div class="meter">
+          <div class="meter-head"><span>FUEL</span><span id="val-fuel">100/100</span><span id="val-dv" class="dv-tag">ΔV 4640</span></div>
+          <div class="meter-track"><div id="bar-fuel-fill" class="meter-fill fill-fuel"></div></div>
+        </div>
+        <div class="meter">
+          <div class="meter-head"><span>HULL</span><span id="val-hull">100/100</span></div>
+          <div class="meter-track"><div id="bar-hull-fill" class="meter-fill fill-hull"></div></div>
+        </div>
+        <div class="meter">
+          <div class="meter-head"><span>ENGINE</span><span id="val-eng">0%</span></div>
+          <div class="meter-track"><div id="bar-eng-fill" class="meter-fill fill-eng"></div></div>
+        </div>
+      </div>
+      <div class="cond-toggles">
+        <button id="btn-stab-toggle" type="button" class="hud-toggle is-on" title="Toggle Stabilizer (S)">STAB: ON</button>
+        <button id="btn-assist-toggle" type="button" class="hud-toggle hidden" title="Toggle Landing Autopilot (A)">ASSIST: OFF</button>
+        <button id="btn-open-station" type="button" class="hud-station-btn hidden" title="Open Station (Enter)">[ENTER] STATION</button>
+      </div>
+    </section>
+
+    <!-- Touch Controls (Mobile / Touch Mode) -->
+    <div id="touch-controls" aria-label="Touch Flight Controls">
+      <div class="tc-left">
+        <div class="tc-sub-row">
+          <button id="tc-stab" type="button" class="tc-pill is-on">STAB ON</button>
+          <button id="tc-warp" type="button" class="tc-pill">WARP</button>
+          <button id="tc-sysview" type="button" class="tc-pill">SYS</button>
+        </div>
+        <div class="tc-attitude-row">
+          <button id="tc-prograde" type="button" class="tc-btn tc-dir">PRO ↑</button>
+          <button id="tc-retrograde" type="button" class="tc-btn tc-dir">RET ↓</button>
+        </div>
+        <div class="tc-turn-row">
+          <button id="tc-left" type="button" class="tc-btn tc-turn">←</button>
+          <button id="tc-right" type="button" class="tc-btn tc-turn">→</button>
+        </div>
+      </div>
+      <div class="tc-right">
+        <div class="tc-sub-row tc-right-utils">
+          <button id="tc-station" type="button" class="tc-pill tc-port hidden">PORT</button>
+          <button id="tc-next" type="button" class="tc-pill">NEXT</button>
+          <button id="tc-map" type="button" class="tc-pill">MAP</button>
+          <button id="tc-pause" type="button" class="tc-pill">ESC</button>
+        </div>
+        <button id="tc-engine" type="button" class="tc-btn tc-engine">MAIN ENGINE</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Targets Menu & Map Modal (T) -->
+  <div id="modal-map" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Targets and Map">
+    <div class="modal-card modal-wide">
+      <div class="modal-header">
+        <div>
+          <h2>TARGETS &amp; NAVIGATION</h2>
+          <p class="modal-sub">Select a destination or review contracts with distance &amp; payout.</p>
+        </div>
+        <button id="btn-close-map" type="button" class="btn-close">CLOSE [T / ESC]</button>
+      </div>
+
+      <div class="tab-bar">
+        <button id="tab-map-system" type="button" class="tab-btn is-active">STAR SYSTEM</button>
+        <button id="tab-map-galaxy" type="button" class="tab-btn">SECTOR JUMP MAP</button>
+      </div>
+
+      <div class="map-layout">
+        <div class="map-canvas-col">
+          <canvas id="map-preview-canvas"></canvas>
+          <div class="map-section-title">AVAILABLE MISSIONS</div>
+          <div id="map-contracts-list" class="contracts-list"></div>
+        </div>
+        <div class="map-list-col">
+          <div class="map-section-title">PLACES &amp; SERVICES</div>
+          <div id="map-places-list" class="places-list"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Station Modal (Enter when landed) -->
+  <div id="modal-station" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Orbital or Surface Station">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <h2 id="station-title">Station</h2>
+          <p id="station-subtitle" class="modal-sub"></p>
+        </div>
+        <button id="btn-close-station" type="button" class="btn-close">UNDOCK [ESC]</button>
+      </div>
+
+      <div class="station-status-bar">
+        <span id="station-credits" class="val-gold">¤ 120</span>
+        <span id="station-ship-status"></span>
+      </div>
+
+      <div class="station-services">
+        <button id="btn-buy-fuel" type="button" class="btn-action">Refuel +25</button>
+        <button id="btn-buy-fuel-full" type="button" class="btn-action">Fill Tank</button>
+        <button id="btn-buy-repair" type="button" class="btn-action">Repair +25</button>
+        <button id="btn-buy-repair-full" type="button" class="btn-action">Full Repair</button>
+      </div>
+
+      <div class="station-cols">
+        <div>
+          <h3>SHIPWRIGHT UPGRADES</h3>
+          <div id="station-upgrades-stock" class="upgrade-list"></div>
+        </div>
+        <div>
+          <h3>INSTALLED HARDWARE (SELLABLE)</h3>
+          <div id="station-upgrades-installed" class="upgrade-list"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pause, Settings & Controls Help Modal (Esc) -->
+  <div id="modal-pause" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Pause and Controls">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <h2>ESCAPE-V // PAUSED</h2>
+          <p class="modal-sub">Settings &amp; Flight Reference</p>
+        </div>
+        <button id="btn-resume" type="button" class="btn-action">RESUME [ESC]</button>
+      </div>
+
+      <div class="settings-row">
+        <button id="btn-toggle-sound" type="button" class="btn-setting">Sound: ON</button>
+        <button id="btn-toggle-story" type="button" class="btn-setting">Dialogue: ON</button>
+        <button id="btn-toggle-touch" type="button" class="btn-setting">Touch Controls: AUTO</button>
+        <button id="btn-pause-restart" type="button" class="btn-sell">New Run</button>
+      </div>
+
+      <div class="help-grid">
+        <div>
+          <h3>CONTROLS</h3>
+          <table class="controls-table">
+            <tr><td>Turn Left / Right</td><td><code>←</code> / <code>→</code> (hold)</td></tr>
+            <tr><td>Prograde / Retrograde</td><td><code>↑</code> / <code>↓</code> (hold)</td></tr>
+            <tr><td>Main Engine</td><td><code>Space</code> (hold)</td></tr>
+            <tr><td>Stabilizer On / Off</td><td><code>S</code></td></tr>
+            <tr><td>Time Warp (5x)</td><td><code>W</code> (hold)</td></tr>
+            <tr><td>Zoom Out / In</td><td><code>-</code> / <code>=</code>, Wheel, Pinch</td></tr>
+            <tr><td>Next Mission Target</td><td><code>Tab</code></td></tr>
+            <tr><td>Targets &amp; Map</td><td><code>T</code></td></tr>
+            <tr><td>Show Star System</td><td><code>V</code> (hold)</td></tr>
+            <tr><td>Open Station (Landed)</td><td><code>Enter</code></td></tr>
+            <tr><td>Pause / Help</td><td><code>Esc</code></td></tr>
+          </table>
+        </div>
+        <div>
+          <h3>FLIGHT GUIDANCE</h3>
+          <ul class="guide-notes">
+            <li><span class="dot cyan"></span> <strong>Primary Path (Cyan):</strong> Solar coast path with time marks &amp; gold closest-approach intercept (CPA).</li>
+            <li><span class="dot mint"></span> <strong>Secondary Path (Mint):</strong> Orbit &amp; landing trajectory relative to strongest nearby gravity well (PE/AP nodes).</li>
+            <li><span class="dot amber"></span> <strong>Impact Reticle:</strong> Shows exact landing spot, time, speed, and whether touchdown is SAFE, RISKY, or FATAL.</li>
+            <li><strong>Extras:</strong> Installed Landing Autopilot toggles on <code>A</code>; press <code>Z</code> or tap ZOOM to return to Auto View.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Run End Screen (Button-only New Run, NO keyboard shortcut) -->
+  <div id="modal-run-end" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Run Ended">
+    <div class="modal-card modal-narrow">
+      <div class="end-kicker">TELEMETRY LOST</div>
+      <h2>SHIP DESTROYED</h2>
+      <p id="end-reason" class="end-reason"></p>
+
+      <div class="end-score-box">
+        <div>
+          <span class="lbl">FINAL SCORE</span>
+          <div id="end-score" class="big-score">0</div>
+        </div>
+        <div>
+          <span class="lbl">BEST SCORE</span>
+          <div id="end-best-score" class="big-score val-gold">0</div>
+        </div>
+      </div>
+      <div id="end-new-record" class="new-record hidden">NEW CAREER RECORD</div>
+      <p id="end-stats" class="end-stats"></p>
+
+      <button id="btn-new-run" type="button" class="btn-new-run">START NEW RUN</button>
+    </div>
+  </div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
