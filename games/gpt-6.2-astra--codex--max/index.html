@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#0b1019" />
+    <meta
+      name="description"
+      content="Fly a small rocket through a living universe of moons, gravity assists, and survey contracts."
+    />
+    <title>Escape-V · Orbital Flight Deck</title>
+    <link rel="icon" href="./assets/mark.svg" type="image/svg+xml" />
+    <link rel="preload" href="./assets/space-grotesk.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="./assets/ibm-plex-mono.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <div id="console">
+      <header class="topbar">
+        <div class="brand" aria-label="Escape-V orbital flight deck">
+          <img src="./assets/mark.svg" alt="" />
+          <div>
+            <div class="wordmark">ESCAPE<span>-V</span></div>
+            <div class="brand-caption">ORBITAL FLIGHT DECK</div>
+          </div>
+        </div>
+        <div class="sector-head">
+          <i data-icon="orbit"></i>
+          <div>
+            <span class="eyebrow" id="sector-num">SECTOR 01</span
+            ><strong id="system-name">Vela system</strong>
+          </div>
+        </div>
+        <div class="top-actions">
+          <div class="live">
+            <b class="light"></b><span id="live-state">LIVE</span><time id="clock">T+ 00:00</time>
+          </div>
+          <button class="nav-button" data-action="map" aria-label="Open system map (T)">
+            <i data-icon="map"></i><span>System map</span><kbd>T</kbd>
+          </button>
+          <button class="nav-button" data-action="pause" aria-label="Pause, settings and controls (Escape)">
+            <i data-icon="pause"></i><span>Pause</span><kbd>ESC</kbd>
+          </button>
+        </div>
+      </header>
+
+      <main id="field" aria-label="Flight view">
+        <canvas
+          id="space"
+          aria-label="Live orbital flight view with the ship, planets, and navigation guidance"
+        ></canvas>
+        <div class="frame-corner tl"></div>
+        <div class="frame-corner tr"></div>
+        <div class="frame-corner bl"></div>
+        <div class="frame-corner br"></div>
+        <section id="telemetry" class="hud-panel">
+          <div class="panel-heading">
+            <i data-icon="activity"></i>
+            <h2>Flight telemetry</h2>
+            <span class="signal-bars"><b></b><b></b><b></b><b></b></span>
+          </div>
+          <div class="flight-values">
+            <div>
+              <span class="eyebrow">Speed</span>
+              <div><strong id="speed">0.0</strong><small>m/s</small></div>
+            </div>
+            <div>
+              <span class="eyebrow">Altitude</span>
+              <div><strong id="altitude">0</strong><small id="alt-unit">m</small></div>
+            </div>
+          </div>
+          <div class="telemetry-line"><span>Nearest</span><b id="nearest">Pelagos</b></div>
+          <div class="telemetry-line">
+            <span>Gravity ref.</span
+            ><b class="ref-value"><i data-icon="crosshair"></i><span id="grav-ref">Pelagos</span></b>
+          </div>
+          <div id="reference-detail" hidden></div>
+        </section>
+        <section id="objective" class="hud-panel">
+          <div class="panel-heading">
+            <i data-icon="objective"></i>
+            <h2 id="objective-kicker">Active contract</h2>
+            <span id="contract-id">01</span>
+          </div>
+          <h1 id="objective-title">Survey Luma</h1>
+          <p id="objective-note">Pass within 105 m of the surface.</p>
+          <div id="arc-progress" hidden><span id="arc-fill"></span><b id="arc-reading"></b></div>
+          <div class="objective-bottom">
+            <span class="prize"><i data-icon="credit"></i><b id="prize">180</b></span
+            ><span id="objective-distance">—</span
+            ><button
+              data-action="next"
+              class="next-target"
+              aria-label="Next mission target (Tab)"
+              title="Next mission target"
+            >
+              <span>Next</span><kbd>TAB</kbd><i data-icon="next"></i>
+            </button>
+          </div>
+        </section>
+        <div id="path-key">
+          <span><b></b>Coast path</span><span><b></b>Target bearing</span>
+        </div>
+        <div id="warning" aria-live="polite" hidden></div>
+        <div class="low-left">
+          <div id="comms">
+            <div class="comms-glyph"><i data-icon="radio"></i></div>
+            <div class="comms-copy">
+              <div class="eyebrow" id="comms-tag">Flight comms</div>
+              <strong id="message-head">Cleared for launch.</strong>
+              <div id="message-detail">
+                Hold <kbd>SPACE</kbd> to lift off. Use <kbd>←</kbd> <kbd>→</kbd> to turn.
+              </div>
+            </div>
+            <button id="dismiss-comms" aria-label="Dismiss message" title="Dismiss message">
+              <i data-icon="close"></i>
+            </button>
+          </div>
+          <button id="station-button" class="station-button" data-action="station">
+            <i data-icon="station"></i>Open station<kbd>↵</kbd>
+          </button>
+        </div>
+        <div class="view-cluster">
+          <div id="camera-tools">
+            <button data-hold="zoomout" aria-label="Zoom out" title="Zoom out (−)">
+              <i data-icon="minus"></i></button
+            ><span id="zoom-readout">1.0×</span
+            ><button data-hold="zoomin" aria-label="Zoom in" title="Zoom in (=)">
+              <i data-icon="plus"></i></button
+            ><button
+              data-action="auto"
+              id="auto-button"
+              title="Restore automatic view"
+              aria-label="Restore automatic view"
+            >
+              <i data-icon="focus"></i>
+            </button>
+          </div>
+          <button id="scope-card" data-hold="system" aria-label="Hold for full star system view (V)">
+            <div class="scope-head">
+              <i data-icon="scope"></i><span id="scope-title">System scope</span><kbd>V</kbd>
+            </div>
+            <canvas id="scope"></canvas><span class="scope-expand"><i data-icon="expand"></i></span>
+          </button>
+        </div>
+      </main>
+
+      <section id="ship-status" aria-label="Ship condition and earnings">
+        <div class="ship-id">
+          <div class="portrait"><canvas id="ship-portrait"></canvas></div>
+          <div>
+            <span class="eyebrow">Light explorer</span><strong>Kestrel</strong
+            ><span class="ship-state" id="ship-state"><b></b>Landed</span>
+          </div>
+        </div>
+        <div class="gauge fuel">
+          <div class="gauge-head">
+            <span><i data-icon="fuel"></i>Fuel</span><b id="fuel-text">100<small>%</small></b>
+          </div>
+          <div class="bar"><span id="fuel-bar"></span></div>
+        </div>
+        <div class="gauge hull">
+          <div class="gauge-head">
+            <span><i data-icon="shield"></i>Hull</span><b id="hull-text">100<small>%</small></b>
+          </div>
+          <div class="bar"><span id="hull-bar"></span></div>
+        </div>
+        <div class="gauge engine">
+          <div class="gauge-head">
+            <span><i data-icon="thrust"></i>Engine</span><b id="engine-text">0<small>%</small></b>
+          </div>
+          <div class="bar"><span id="engine-bar"></span></div>
+        </div>
+        <div class="wallet">
+          <span class="eyebrow"><i data-icon="credit"></i>Credits</span><strong id="credits">120</strong>
+        </div>
+        <div class="score">
+          <span class="eyebrow"><i data-icon="flag"></i>Score</span><strong id="score">000000</strong>
+        </div>
+      </section>
+      <footer id="key-deck">
+        <div class="control-group">
+          <button data-hold="left" aria-label="Turn counterclockwise"><kbd>←</kbd></button
+          ><button data-hold="right" aria-label="Turn clockwise"><kbd>→</kbd></button><span>Rotate</span>
+        </div>
+        <div class="control-group">
+          <button data-hold="pro" aria-label="Point prograde"><kbd>↑</kbd></button
+          ><button data-hold="retro" aria-label="Point retrograde"><kbd>↓</kbd></button
+          ><span>Pro / retro</span>
+        </div>
+        <div class="control-group">
+          <button data-hold="thrust"><kbd>SPACE</kbd><span>Thrust</span></button>
+        </div>
+        <div class="control-group">
+          <button data-action="stabilizer">
+            <kbd>S</kbd><span>Stabilizer</span><em class="stab-status">ON</em>
+          </button>
+        </div>
+        <div class="control-group">
+          <button data-hold="warp"><kbd>W</kbd><span>Warp</span><em class="warp-status">1×</em></button>
+        </div>
+        <div class="control-group">
+          <button data-hold="system"><kbd>V</kbd><span>System view</span></button>
+        </div>
+        <button class="help-link" data-action="help">
+          <i data-icon="keyboard"></i><span>Controls</span>
+        </button>
+      </footer>
+      <div id="touch-deck" aria-label="Touch flight controls">
+        <div class="touch-turn">
+          <button data-hold="pro" aria-label="Hold to point prograde">
+            <i data-icon="prograde"></i><span>Pro</span></button
+          ><button data-hold="retro" aria-label="Hold to point retrograde">
+            <i data-icon="retrograde"></i><span>Retro</span></button
+          ><button data-hold="left" aria-label="Turn left"><i data-icon="turnl"></i></button
+          ><button data-hold="right" aria-label="Turn right"><i data-icon="turnr"></i></button>
+        </div>
+        <div class="touch-utility">
+          <button data-action="stabilizer" aria-label="Toggle stabilizer">
+            <i data-icon="stabilizer"></i><span>STAB <em class="stab-status">ON</em></span></button
+          ><button data-hold="warp" aria-label="Hold for time warp">
+            <i data-icon="warp"></i><span>WARP <em class="warp-status">1×</em></span>
+          </button>
+        </div>
+        <button class="touch-thrust" data-hold="thrust"><i data-icon="thrust"></i><span>Thrust</span></button>
+      </div>
+    </div>
+    <div id="overlay" hidden>
+      <section
+        id="dialog"
+        tabindex="-1"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="dialog-title"
+      ></section>
+    </div>
+    <script type="module" src="./js/main.js"></script>
+  </body>
+</html>
