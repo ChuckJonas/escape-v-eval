@@ -33,3 +33,14 @@ ENV DISABLE_AUTOUPDATER=1
 # Harness: Codex CLI. GPT-5 needs a version of its time: --build-arg CODEX=0.80.0
 ARG CODEX=0.179.0
 RUN npm install -g @openai/codex@$CODEX
+
+# Harness: Antigravity CLI. The program belongs to root, so it cannot replace itself during a run.
+USER root
+RUN case "$(uname -m)" in \
+    x86_64) F=linux-x64/cli_linux_x64.tar.gz; H=ec5844c3130cd78b9ccdb10ec9bf6f6ec960933b4cc3efe7c23c6a80b4635591d2a4b3cc9d8e25c5afe0b60adddca3452cbea67112bade42f09240ad5e1d3272 ;; \
+    aarch64) F=linux-arm/cli_linux_arm64.tar.gz; H=4ccca64dd7eb8aafcc0513350f4d7f3b46c71c2a71751eca329a0c492b4c59fe627d9e741786dcba0fb02c70143747392eb1380573ce0629690868afee409265 ;; esac \
+  && curl -fsSL -o /tmp/agy.tar.gz "https://storage.googleapis.com/antigravity-public/antigravity-cli/1.6.4-4620199824064512/$F" \
+  && echo "$H  /tmp/agy.tar.gz" | sha512sum -c - && tar -xzf /tmp/agy.tar.gz -C /tmp antigravity \
+  && install -o root -g root -m 755 /tmp/antigravity /usr/local/bin/agy && rm /tmp/agy.tar.gz /tmp/antigravity
+USER node
+ENV AGY_CLI_DISABLE_AUTO_UPDATE=true

@@ -1,5 +1,5 @@
 #!/bin/bash
-# run.sh <claude|pi|codex> <model> <effort> [name]
+# run.sh <claude|pi|codex|agy> <model> <effort> [name]
 # Lets one agent build the game from prompt.md in its own container. The game goes to runs/<name>/game.
 # The effort "default" leaves the effort to the harness. The variables IMAGE and PROMPT pick another image and another prompt.
 set -euo pipefail; cd "$(dirname "$0")"
@@ -31,6 +31,12 @@ codex) # With CODEX_LOGIN, a folder with the auth.json of a ChatGPT subscription
     R=0; codex exec --dangerously-bypass-approvals-and-sandbox --skip-git-repo-check --json - < /prompt.md || R=$?
     # Codex can renew the sign-in during a run.
     if [ -e /login/auth.json ]; then cp ~/.codex/auth.json /login/auth.json; fi; exit $R' ;;
+agy) # AGY_LOGIN is a folder with the sign-in of the Antigravity CLI. The name of the model includes the effort.
+  [ -n "${AGY_LOGIN:-}" ] || { echo "Set AGY_LOGIN first. The README says how."; exit 1; }; ARGS+=(-v "$AGY_LOGIN:/login")
+  RUN='mkdir -p ~/.gemini; cp -R /login/. ~/.gemini/; R=0
+    agy -p "$(cat /prompt.md)" --model "$MODEL-$EFFORT" --dangerously-skip-permissions --output-format stream-json || R=$?
+    # The CLI can renew the sign-in during a run.
+    for f in ~/.gemini/antigravity-cli/*oauth*; do cp "$f" "/login/antigravity-cli/"; done; exit $R' ;;
 *) echo "Unknown harness: $AGENT"; exit 1 ;;
 esac
 

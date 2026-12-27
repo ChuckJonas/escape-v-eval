@@ -6,7 +6,7 @@ AI agents built the same 2D space game from [one prompt](prompt.md). Each agent 
 
 | Path | Content |
 |---|---|
-| [`prompt.md`](prompt.md) | The complete prompt. Each agent got only this text |
+| [`prompt.md`](prompt.md) | The complete prompt |
 | [`games/`](games) | The files of each game, as the agent left them |
 | [`container/`](container) | The container in which the agents worked |
 | [`run.sh`](run.sh) | Starts one agent with the prompt |
@@ -24,6 +24,7 @@ AI agents built the same 2D space game from [one prompt](prompt.md). Each agent 
 | [Muse Glimmer 1.5 30B](games/muse-glimmer-1.5-30b--pi--xhigh) | pi 1.10.0 | xhigh | [`index.html`](games/muse-glimmer-1.5-30b--pi--xhigh/index.html) | `./run.sh pi lmstudio/muse-glimmer-1.5 xhigh` |
 | [Muse Ember 1.1](games/muse-ember-1.1--pi--max) | pi 1.10.0 | max | [`index.html`](games/muse-ember-1.1--pi--max/index.html) | `./run.sh pi openrouter/meta/muse-ember-1.1 max` |
 | [Qwen4 35B A3B](games/qwen4-35b-a3b--pi--xhigh) | pi 1.10.0 | xhigh | [`escape-v/index.html`](games/qwen4-35b-a3b--pi--xhigh/escape-v/index.html) | `./run.sh pi lmstudio/qwen/qwen4-35b-a3b xhigh` |
+| [Gemini Neon](games/gemini-neon--antigravity--xhigh) | Antigravity CLI 1.6.4 | xhigh | [`index.html`](games/gemini-neon--antigravity--xhigh/index.html) | `./run.sh agy gemini-4-neon xhigh` |
 | [GPT-6.2 Sol](games/gpt-6.2-sol--codex--max) | Codex CLI 0.179.0 | max | [`index.html`](games/gpt-6.2-sol--codex--max/index.html) | `./run.sh codex gpt-6.2-sol max` |
 | [Claude Fable 5.2](games/claude-fable-5.2--claude-code--max) | Claude Code 2.1.354 | max | [`index.html`](games/claude-fable-5.2--claude-code--max/index.html) | `./run.sh claude claude-fable-5-2 max` |
 | [GPT-6.1 Terra](games/gpt-6.1-terra--codex--max) | Codex CLI 0.179.0 | max | [`index.html`](games/gpt-6.1-terra--codex--max/index.html) | `./run.sh codex gpt-6.1-terra max` |
@@ -67,6 +68,11 @@ You need Docker and a sign-in or a key for the model. **A run costs money or use
    | `pi` with `openrouter/...` | `OPENROUTER_API_KEY` |
    | `pi` with `lmstudio/...` | None. Load the model in LM Studio and start its server on port 1234 |
    | `codex` | `CODEX_LOGIN`, a folder with the `auth.json` of Codex, or `OPENROUTER_API_KEY` |
+   | `agy` | `AGY_LOGIN`, a folder with the sign-in of the Antigravity CLI. The command below makes it |
+
+   ```bash
+   mkdir -p ~/agy-login && docker run -it --rm -v ~/agy-login:/home/node/.gemini escape-v agy login --no-browser
+   ```
 
 3. Start the agent. For example:
 
