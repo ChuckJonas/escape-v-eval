@@ -16,6 +16,7 @@ AI agents built the same 2D space game from [one prompt](prompt.md). Each agent 
 | Model | Harness | Effort | Open | Command |
 |---|---|---|---|---|
 | [Claude Sonnet 5.6](games/claude-sonnet-5.6--claude-code--medium) | Claude Code 2.1.354 | medium | [`index.html`](games/claude-sonnet-5.6--claude-code--medium/index.html) | `./run.sh claude claude-sonnet-5-6 medium` |
+| [Claude Sonnet 5.6](games/claude-sonnet-5.6--claude-code--max) | Claude Code 2.1.354 | max | [`index.html`](games/claude-sonnet-5.6--claude-code--max/index.html) | `./run.sh claude claude-sonnet-5-6 max` |
 | [Claude Opus 5.6](games/claude-opus-5.6--claude-code--xhigh) | Claude Code 2.1.354 | xhigh | [`index.html`](games/claude-opus-5.6--claude-code--xhigh/index.html) | `./run.sh claude claude-opus-5-6 xhigh` |
 | [DeepSeek V4.1 Flash 1214](games/deepseek-v4.1-flash-1214--pi--max) | pi 1.10.0 | max | [`index.html`](games/deepseek-v4.1-flash-1214--pi--max/index.html) | `./run.sh pi openrouter/deepseek/deepseek-v4.1-flash-1214 max` |
 | [GPT-6.3 Astra](games/gpt-6.3-astra--codex--max) | Codex CLI 0.179.0 | max | [`index.html`](games/gpt-6.3-astra--codex--max/index.html) | `./run.sh codex gpt-6.3-astra max` |

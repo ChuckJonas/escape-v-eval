@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+    <meta name="theme-color" content="#060a13" />
+    <title>Escape-V</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23060a13'/%3E%3Cpath d='M16 4l6 13v7l-3-3h-6l-3 3v-7z' fill='%23e8eef8'/%3E%3Cpath d='M13 24l3 5 3-5z' fill='%23ffb454'/%3E%3C/svg%3E" />
+    <link rel="stylesheet" href="css/style.css" />
+  </head>
+  <body>
+    <canvas id="view" aria-label="The ship and the space around it"></canvas>
+
+    <div id="hud" hidden>
+      <div id="top">
+        <section id="flight" class="panel" aria-label="Flight data">
+          <div class="speed"><b id="f-speed">0</b><span>m/s</span></div>
+          <div id="f-ref" class="ref"></div>
+          <dl>
+            <dt>Alt</dt>
+            <dd class="split"><span id="f-alt-body"></span><span id="f-alt"></span></dd>
+            <dt>Near</dt>
+            <dd class="split"><span id="f-near"></span><span id="f-near-distance"></span></dd>
+            <dt>System</dt>
+            <dd id="f-sys" title="Speed measured from the centre of the system"></dd>
+            <dt>Zoom</dt>
+            <dd><button type="button" tabindex="-1" id="f-zoom" data-action="autozoom" title="Back to automatic zoom (Z)"></button></dd>
+          </dl>
+          <div id="f-orbit" class="orbit"></div>
+          <div id="f-hazard" class="hazard"></div>
+        </section>
+
+        <section id="objective" class="panel" aria-label="Current objective">
+          <div class="head"><span id="o-title"></span><span id="o-count"></span></div>
+          <div id="o-text"></div>
+          <div id="o-warn"></div>
+          <div class="foot"><span id="o-nav"></span><span id="o-meta"></span></div>
+          <div class="bar thin"><i id="o-progress"></i></div>
+        </section>
+
+        <nav id="corner">
+          <button type="button" tabindex="-1" data-action="map">Map <kbd>T</kbd></button>
+          <button type="button" tabindex="-1" data-action="next">Next <kbd>Tab</kbd></button>
+          <button type="button" tabindex="-1" data-action="station" data-needs="station">Station <kbd>Enter</kbd></button>
+          <button type="button" tabindex="-1" data-action="orbit" data-needs="orbit">Orbit <kbd>O</kbd></button>
+          <button type="button" tabindex="-1" data-action="land" data-needs="land">Land <kbd>L</kbd></button>
+          <button type="button" tabindex="-1" data-action="approach" data-needs="approach">Rendezvous <kbd>K</kbd></button>
+          <button type="button" tabindex="-1" data-action="pause">Pause <kbd>Esc</kbd></button>
+        </nav>
+      </div>
+
+      <div id="alerts" aria-live="polite"></div>
+
+      <div id="bottom">
+        <div id="toasts" aria-live="polite"></div>
+        <div id="dialogue" class="panel" hidden>
+          <div class="who"></div>
+          <button type="button" tabindex="-1" class="skip">Skip ✕</button>
+          <div class="line"></div>
+        </div>
+        <div id="hint"></div>
+        <div id="condition" class="panel" aria-label="Ship condition">
+          <div class="gauge fuel"><label>Fuel</label><div class="bar"><i id="c-fuel"></i></div><span id="c-fuel-text"></span></div>
+          <div class="gauge hull"><label>Hull</label><div class="bar"><i id="c-hull"></i></div><span id="c-hull-text"></span></div>
+          <div class="gauge power"><label><span class="long-label">Engine</span><span class="short-label">Eng</span></label><div class="bar"><i id="c-power"></i></div></div>
+          <div class="readouts">
+            <span><label>Stab</label><b id="c-stab"></b></span>
+            <span><label>Warp</label><b id="c-warp"></b></span>
+            <span><label>Money</label><b id="c-money"></b></span>
+            <span><label>Score</label><b id="c-score"></b></span>
+          </div>
+        </div>
+
+        <div id="touch">
+          <div class="utility">
+            <button type="button" tabindex="-1" data-action="next">NEXT</button>
+            <button type="button" tabindex="-1" data-action="map">MAP</button>
+            <button type="button" tabindex="-1" data-hold="view">VIEW</button>
+            <button type="button" tabindex="-1" data-action="stab">STAB</button>
+            <button type="button" tabindex="-1" data-action="station" data-needs="station" class="accent">STATION</button>
+            <button type="button" tabindex="-1" data-action="orbit" data-needs="orbit">ORB</button>
+            <button type="button" tabindex="-1" data-action="land" data-needs="land">LAND</button>
+            <button type="button" tabindex="-1" data-action="approach" data-needs="approach">RDV</button>
+            <button type="button" tabindex="-1" data-action="pause" aria-label="Pause">❚❚</button>
+          </div>
+          <div class="pads">
+            <div class="cluster">
+              <div class="pair">
+                <button type="button" tabindex="-1" data-hold="prograde" class="aim">PRO</button>
+                <button type="button" tabindex="-1" data-hold="retrograde" class="aim">RETRO</button>
+              </div>
+              <div class="pair">
+                <button type="button" tabindex="-1" data-hold="left" class="turn" aria-label="Turn left">⟲</button>
+                <button type="button" tabindex="-1" data-hold="right" class="turn" aria-label="Turn right">⟳</button>
+              </div>
+            </div>
+            <div class="cluster right">
+              <button type="button" tabindex="-1" data-hold="warp" class="warp">WARP</button>
+              <button type="button" tabindex="-1" data-hold="throttle" class="engine">ENGINE</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="screens" hidden></div>
+    <noscript>Escape-V needs JavaScript.</noscript>
+    <script type="module" src="js/main.js"></script>
+  </body>
+</html>

@@ -1,0 +1,1294 @@
+:root {
+  --bg: #060a13;
+  --ink: #d7e3f4;
+  --dim: #8494b0;
+  --line: rgba(130, 160, 210, 0.22);
+  --panel: rgba(8, 13, 24, 0.76);
+  --amber: #ffb454;
+  --cyan: #62d9ff;
+  --violet: #c7a6ff;
+  --green: #7fe0a0;
+  --yellow: #ffd866;
+  --red: #ff5f6d;
+  --mono: ui-monospace, "SFMono-Regular", "SF Mono", Menlo, Consolas, "DejaVu Sans Mono", monospace;
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--ink);
+  font: 13px/1.35 var(--mono);
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  overscroll-behavior: none;
+}
+
+#view {
+  position: fixed;
+  inset: 0;
+  display: block;
+  touch-action: none;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+h1,
+h2,
+h3,
+p,
+dl,
+dd {
+  margin: 0;
+}
+
+/* ------------------------------------------------------------------ panels */
+
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+#top {
+  position: fixed;
+  top: max(10px, env(safe-area-inset-top));
+  left: max(10px, env(safe-area-inset-left));
+  right: max(10px, env(safe-area-inset-right));
+  display: grid;
+  grid-template-columns: 212px minmax(0, 1fr) 212px;
+  gap: 12px;
+  align-items: start;
+  pointer-events: none;
+}
+
+#flight {
+  padding: 8px 11px;
+}
+
+#flight .speed {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+#flight .speed b {
+  font-size: 30px;
+  line-height: 1;
+  color: var(--ink);
+}
+
+#flight .speed span,
+#flight .ref {
+  color: var(--dim);
+}
+
+#flight .ref {
+  margin-bottom: 5px;
+  color: var(--violet);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#flight .ref.changed {
+  animation: ref-changed 1.4s ease-out;
+}
+
+@keyframes ref-changed {
+  0%,
+  35% {
+    color: #fff;
+    background: rgba(199, 166, 255, 0.4);
+  }
+}
+
+#flight dl {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 1px 10px;
+}
+
+#flight dt {
+  color: var(--dim);
+}
+
+#flight dd {
+  text-align: right;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#flight dd.split {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+#f-near {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#f-near-distance {
+  flex: none;
+}
+
+#f-zoom {
+  pointer-events: auto;
+  background: none;
+  border: 0;
+  padding: 0;
+}
+
+#f-zoom.manual {
+  color: var(--amber);
+}
+
+#flight .orbit {
+  margin-top: 4px;
+  color: var(--violet);
+  font-size: 11px;
+}
+
+#flight .hazard {
+  margin-top: 4px;
+  color: var(--amber);
+  font-size: 11px;
+}
+
+#objective {
+  justify-self: center;
+  width: min(580px, 100%);
+  padding: 7px 12px 8px;
+  text-align: center;
+  grid-column: 2;
+}
+
+#flight {
+  grid-column: 1;
+  grid-row: 1;
+}
+
+#objective {
+  grid-row: 1;
+}
+
+#objective .head {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+}
+
+#o-title {
+  font-weight: 700;
+  color: var(--amber);
+}
+
+#o-count {
+  color: var(--dim);
+}
+
+#o-warn {
+  color: var(--amber);
+  font-size: 12px;
+  text-wrap: balance;
+}
+
+#o-warn:empty {
+  display: none;
+}
+
+#objective .foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 12px;
+  color: var(--dim);
+  min-height: 16px;
+}
+
+#o-nav {
+  color: var(--amber);
+  text-align: left;
+}
+
+#o-meta {
+  margin-left: auto;
+  white-space: nowrap;
+}
+
+#corner {
+  grid-column: 3;
+  grid-row: 1;
+  justify-self: end;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 5px;
+  width: 132px;
+  pointer-events: auto;
+}
+
+#corner button {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 9px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  font-size: 12px;
+}
+
+#corner button:hover {
+  border-color: var(--cyan);
+}
+
+#corner button.on {
+  border-color: var(--green);
+  color: var(--green);
+}
+
+#corner button[data-needs="station"] {
+  border-color: var(--amber);
+  color: var(--amber);
+}
+
+kbd {
+  font: inherit;
+  color: var(--dim);
+}
+
+/* -------------------------------------------------------------------- bars */
+
+.bar {
+  position: relative;
+  height: 8px;
+  border-radius: 4px;
+  overflow: hidden;
+  background: rgba(150, 175, 220, 0.14);
+}
+
+.bar i {
+  display: block;
+  height: 100%;
+  width: 100%;
+  transform-origin: left center;
+  background: var(--cyan);
+}
+
+.bar.thin {
+  height: 3px;
+  margin-top: 4px;
+}
+
+.bar.thin i {
+  background: var(--green);
+  transform: scaleX(0);
+}
+
+/* ------------------------------------------------------------------ bottom */
+
+#bottom {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 0 max(6px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(6px, env(safe-area-inset-left));
+  pointer-events: none;
+}
+
+#condition {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 7px 14px;
+}
+
+.gauge {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.gauge .bar {
+  width: 130px;
+}
+
+.gauge span {
+  min-width: 4ch;
+}
+
+.gauge.power .bar {
+  width: 70px;
+}
+
+.gauge.power i {
+  background: var(--amber);
+}
+
+.gauge.hull i {
+  background: var(--green);
+}
+
+.gauge .low i {
+  background: var(--red);
+  animation: pulse 0.7s infinite alternate;
+}
+
+label {
+  color: var(--dim);
+  font-size: 11px;
+  text-transform: uppercase;
+}
+
+.readouts {
+  display: flex;
+  gap: 16px;
+  align-items: baseline;
+}
+
+.readouts span {
+  display: flex;
+  gap: 5px;
+  align-items: baseline;
+  white-space: nowrap;
+}
+
+#c-warp {
+  min-width: 3ch;
+}
+
+#c-warp.active {
+  color: var(--cyan);
+}
+
+#c-stab.off,
+#c-money.debt {
+  color: var(--red);
+}
+
+#toasts {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.toast {
+  padding: 3px 12px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  text-align: center;
+  transition: opacity 0.6s;
+  animation: rise 0.25s ease-out;
+}
+
+.toast.fade {
+  opacity: 0;
+}
+
+.toast.green {
+  color: var(--green);
+}
+
+.toast.red {
+  color: var(--red);
+}
+
+.toast.amber,
+.toast.gold {
+  color: var(--amber);
+}
+
+.toast.violet {
+  color: var(--violet);
+}
+
+#dialogue {
+  --who: var(--amber);
+  display: grid;
+  grid-template-columns: 1fr auto;
+  width: min(660px, 100%);
+  padding: 8px 14px 10px;
+  border-left: 3px solid var(--who);
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+#dialogue .who {
+  color: var(--who);
+  font-weight: 700;
+  font-size: 12px;
+}
+
+#dialogue .skip {
+  background: none;
+  border: 0;
+  color: var(--dim);
+  padding: 0 0 0 16px;
+  font-size: 12px;
+}
+
+#dialogue .line {
+  grid-column: 1 / -1;
+  min-height: 2.7em;
+  font-size: 14px;
+}
+
+#hint {
+  max-width: min(720px, 100%);
+  padding: 4px 14px;
+  border-radius: 6px;
+  background: rgba(20, 52, 78, 0.82);
+  border: 1px solid rgba(98, 217, 255, 0.35);
+  text-align: center;
+  text-wrap: balance;
+}
+
+#alerts {
+  position: fixed;
+  top: 108px;
+  left: 0;
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  pointer-events: none;
+}
+
+.alert {
+  padding: 3px 14px;
+  border-radius: 4px;
+  border: 1px solid currentColor;
+  background: rgba(10, 6, 12, 0.82);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+
+.alert.red {
+  color: var(--red);
+  animation: pulse 0.45s infinite alternate;
+}
+
+.alert.amber {
+  color: var(--amber);
+}
+
+.alert.violet {
+  color: var(--violet);
+}
+
+.alert.gold {
+  color: var(--amber);
+}
+
+@keyframes pulse {
+  to {
+    opacity: 0.45;
+  }
+}
+
+@keyframes rise {
+  from {
+    transform: translateY(8px);
+    opacity: 0;
+  }
+}
+
+/* ------------------------------------------------------------------- touch */
+
+#touch {
+  display: none;
+  flex-direction: column;
+  gap: 8px;
+  width: min(560px, 100%);
+  pointer-events: none;
+}
+
+body.touch #touch {
+  display: flex;
+}
+
+body.touch #corner {
+  display: none;
+}
+
+#touch button {
+  pointer-events: auto;
+  touch-action: none;
+  background: rgba(24, 37, 64, 0.72);
+  border: 1px solid rgba(140, 170, 225, 0.4);
+  border-radius: 12px;
+  font-weight: 700;
+}
+
+#touch button.down,
+#touch button:active,
+#touch button.on {
+  background: rgba(98, 217, 255, 0.38);
+  border-color: var(--cyan);
+}
+
+#touch .utility {
+  display: flex;
+  justify-content: center;
+  gap: 5px;
+}
+
+#touch .utility button {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 44px;
+  padding: 0 2px;
+  font-size: 11px;
+  border-radius: 9px;
+}
+
+#touch .utility button.accent {
+  flex-grow: 1.7;
+  border-color: var(--amber);
+  color: var(--amber);
+}
+
+#touch .pads {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+}
+
+#touch .cluster {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+#touch .cluster.right {
+  flex-direction: row;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+#touch .pair {
+  display: flex;
+  gap: 8px;
+}
+
+#touch .turn {
+  width: 76px;
+  height: 70px;
+  font-size: 34px;
+  line-height: 1;
+}
+
+#touch .aim {
+  width: 76px;
+  height: 46px;
+  font-size: 12px;
+}
+
+#touch .warp {
+  width: 62px;
+  height: 62px;
+  border-radius: 50%;
+  font-size: 11px;
+}
+
+#touch .engine {
+  width: 108px;
+  height: 108px;
+  border-radius: 50%;
+  border-color: var(--amber);
+  background: rgba(130, 70, 24, 0.55);
+  font-size: 14px;
+}
+
+#touch .engine.down {
+  background: rgba(255, 150, 60, 0.6);
+  border-color: var(--amber);
+}
+
+body.touch kbd {
+  display: none;
+}
+
+/* Small text controls get a finger-sized hit area without growing. */
+body.touch #f-zoom,
+body.touch #dialogue .skip {
+  padding-top: 12px;
+  padding-bottom: 12px;
+  margin-top: -12px;
+  margin-bottom: -12px;
+  touch-action: none;
+}
+
+/* ------------------------------------------------------------ large screens */
+
+@media (min-width: 1500px) and (min-height: 850px) {
+  html,
+  body {
+    font-size: 15px;
+  }
+
+  #top {
+    grid-template-columns: 244px minmax(0, 1fr) 244px;
+  }
+
+  #flight .speed b {
+    font-size: 36px;
+  }
+
+  #flight .orbit,
+  #flight .hazard {
+    font-size: 13px;
+  }
+
+  #objective {
+    width: min(660px, 100%);
+  }
+
+  #objective .foot,
+  #o-warn,
+  #corner button {
+    font-size: 14px;
+  }
+
+  #corner {
+    width: 154px;
+  }
+
+  label {
+    font-size: 13px;
+  }
+
+  .gauge .bar {
+    width: 160px;
+  }
+
+  #dialogue {
+    width: min(760px, 100%);
+  }
+
+  #dialogue .who,
+  #dialogue .skip {
+    font-size: 14px;
+  }
+
+  #dialogue .line {
+    font-size: 16px;
+  }
+
+  #hint {
+    max-width: min(900px, 100%);
+  }
+}
+
+/* ----------------------------------------------------------------- compact */
+
+body.compact {
+  font-size: 12px;
+}
+
+body.compact #top {
+  top: max(6px, env(safe-area-inset-top));
+  left: 6px;
+  right: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+body.compact #objective {
+  order: 0;
+  width: 100%;
+  align-self: stretch;
+}
+
+/* Upright on a phone the cue and the distance each get a line of their own,
+   so neither wraps mid-phrase and the panel keeps its height. */
+body.compact:not(.landscape) #objective .foot {
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
+}
+
+body.compact:not(.landscape) #o-nav {
+  min-height: 1.35em;
+}
+
+body.compact:not(.landscape) #o-meta {
+  margin: 0;
+}
+
+body.compact #flight {
+  order: 1;
+  align-self: flex-start;
+  width: 140px;
+  padding: 5px 8px;
+  font-size: 11px;
+}
+
+body.compact #flight .speed b {
+  font-size: 22px;
+}
+
+/* The narrow panel puts the nearest body's distance under its name. */
+body.compact #flight dd.split {
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0;
+}
+
+body.compact #f-near {
+  max-width: 100%;
+  white-space: nowrap;
+}
+
+body.compact #flight dt:nth-of-type(3),
+body.compact #flight dd:nth-of-type(3) {
+  display: none;
+}
+
+body.compact #corner {
+  position: fixed;
+  right: 6px;
+  top: auto;
+  bottom: 40%;
+  width: auto;
+}
+
+body.compact.touch #corner {
+  display: none;
+}
+
+body.compact .alert {
+  font-size: 11px;
+  padding: 2px 8px;
+  text-align: center;
+}
+
+body.compact #condition {
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 12px;
+  width: 100%;
+  padding: 5px 8px;
+}
+
+body.compact .gauge {
+  gap: 5px;
+  font-size: 11px;
+}
+
+body.compact .gauge .bar {
+  width: 52px;
+}
+
+body.compact .gauge.power .bar {
+  width: 30px;
+}
+
+body.compact .long-label,
+body:not(.compact) .short-label {
+  display: none;
+}
+
+body.compact .readouts {
+  width: 100%;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 11px;
+}
+
+body.compact #hint {
+  font-size: 11px;
+  padding: 3px 10px;
+}
+
+body.compact #dialogue .line {
+  font-size: 12px;
+}
+
+body.compact .toast {
+  font-size: 11px;
+}
+
+/* A phone held sideways. The buttons sit at the two sides, under the thumbs,
+   which leaves the bottom middle to the ship's condition and the radio. */
+body.landscape.compact.touch #touch {
+  width: 100%;
+}
+
+body.landscape.compact.touch #touch .pads,
+body.landscape.compact.touch #touch .utility {
+  position: fixed;
+  left: max(6px, env(safe-area-inset-left));
+  right: max(6px, env(safe-area-inset-right));
+}
+
+body.landscape.compact.touch #touch .pads {
+  bottom: max(8px, env(safe-area-inset-bottom));
+}
+
+/* Two rows of small buttons above the big ones: the everyday ones below, the
+   flight computers, once bought, above them on the left. */
+body.landscape.compact.touch #touch .utility {
+  display: grid;
+  grid-template-columns: repeat(3, 50px) 1fr repeat(3, 50px);
+  grid-auto-rows: 36px;
+  gap: 5px;
+  bottom: calc(max(8px, env(safe-area-inset-bottom)) + 132px);
+}
+
+body.landscape.compact.touch #touch .utility button {
+  grid-row: 2;
+  height: 36px;
+  font-size: 10px;
+}
+
+body.landscape.compact.touch #touch .utility [data-action="next"],
+body.landscape.compact.touch #touch .utility [data-action="orbit"] {
+  grid-column: 1;
+}
+
+body.landscape.compact.touch #touch .utility [data-action="map"],
+body.landscape.compact.touch #touch .utility [data-action="land"] {
+  grid-column: 2;
+}
+
+body.landscape.compact.touch #touch .utility [data-hold="view"],
+body.landscape.compact.touch #touch .utility [data-action="approach"] {
+  grid-column: 3;
+}
+
+body.landscape.compact.touch #touch .utility [data-action="orbit"],
+body.landscape.compact.touch #touch .utility [data-action="land"],
+body.landscape.compact.touch #touch .utility [data-action="approach"] {
+  grid-row: 1;
+}
+
+body.landscape.compact.touch #touch .utility [data-action="stab"] {
+  grid-column: 5;
+}
+
+body.landscape.compact.touch #touch .utility [data-action="station"] {
+  grid-column: 6;
+}
+
+body.landscape.compact.touch #touch .utility [data-action="pause"] {
+  grid-column: 7;
+}
+
+/* The right-hand buttons are lower than the left, to leave the close view room. */
+body.landscape.compact.touch #touch .utility [data-action="stab"],
+body.landscape.compact.touch #touch .utility [data-action="station"],
+body.landscape.compact.touch #touch .utility [data-action="pause"] {
+  position: relative;
+  top: 8px;
+}
+
+body.landscape.compact.touch #condition {
+  width: min(470px, calc(100% - 376px));
+}
+
+body.landscape.compact.touch #dialogue,
+body.landscape.compact.touch #hint {
+  width: min(470px, calc(100% - 376px));
+}
+
+/* There is not the height for both: the hint returns when the radio is done. */
+body.landscape.compact #dialogue:not([hidden]) ~ #hint {
+  display: none;
+}
+
+body.landscape.compact #dialogue {
+  padding: 4px 10px 6px;
+}
+
+body.landscape.compact #dialogue .who,
+body.landscape.compact #dialogue .skip,
+body.landscape.compact #dialogue .line {
+  font-size: 11px;
+}
+
+body.landscape.compact #flight {
+  position: fixed;
+  top: 6px;
+  left: 6px;
+}
+
+body.landscape.compact #objective {
+  width: min(440px, 56%);
+  align-self: center;
+}
+
+body.landscape.compact:not(.touch) #dialogue,
+body.landscape.compact:not(.touch) #hint {
+  width: auto;
+  max-width: 50%;
+}
+
+/* ----------------------------------------------------------------- screens */
+
+#screens {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+}
+
+.overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: max(10px, env(safe-area-inset-top)) 10px max(10px, env(safe-area-inset-bottom));
+  background: rgba(4, 7, 14, 0.66);
+}
+
+.overlay.title {
+  background: radial-gradient(ellipse at center, rgba(4, 7, 14, 0.86) 0%, rgba(4, 7, 14, 0.35) 75%);
+}
+
+.overlay.over {
+  background: rgba(10, 4, 8, 0.7);
+  animation: rise 0.5s ease-out;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  width: min(440px, 100%);
+  max-height: 100%;
+  overflow-y: auto;
+  padding: 22px;
+  text-align: center;
+  background: rgba(10, 16, 30, 0.95);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  touch-action: pan-y;
+}
+
+.card.wide {
+  width: min(640px, 100%);
+}
+
+.card.full {
+  width: min(1020px, 100%);
+  height: min(760px, 100%);
+  align-items: stretch;
+  text-align: left;
+  padding: 14px 16px;
+  gap: 10px;
+  overflow: hidden;
+}
+
+.card header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+}
+
+.card header small {
+  color: var(--dim);
+}
+
+h1 {
+  font-size: clamp(38px, 11vw, 64px);
+  letter-spacing: 0.08em;
+  line-height: 1.05;
+}
+
+h1 span {
+  color: var(--amber);
+}
+
+h2 {
+  font-size: 19px;
+}
+
+h3 {
+  align-self: flex-start;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--dim);
+}
+
+.lead {
+  color: var(--dim);
+  max-width: 36ch;
+}
+
+.best {
+  color: var(--dim);
+}
+
+.score {
+  font-size: 46px;
+  color: var(--amber);
+  line-height: 1;
+}
+
+.score small {
+  display: block;
+  font-size: 12px;
+  color: var(--dim);
+}
+
+.row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.row.wrap {
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.row.end {
+  justify-content: flex-end;
+  width: 100%;
+}
+
+.grow {
+  flex: 1;
+  min-width: 0;
+}
+
+.btn {
+  flex: none;
+  padding: 8px 14px;
+  background: rgba(80, 110, 170, 0.18);
+  border: 1px solid rgba(140, 170, 220, 0.35);
+  border-radius: 8px;
+}
+
+.btn:hover:not(:disabled) {
+  border-color: var(--cyan);
+}
+
+.btn.primary {
+  border-color: var(--amber);
+  background: rgba(255, 180, 84, 0.18);
+}
+
+.btn.small {
+  padding: 4px 10px;
+  font-size: 12px;
+}
+
+.btn.big {
+  padding: 13px 34px;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.btn.on {
+  border-color: var(--cyan);
+  background: rgba(98, 217, 255, 0.18);
+}
+
+.btn.danger {
+  border-color: var(--red);
+  color: var(--red);
+}
+
+.btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+table.keys {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 12px;
+}
+
+table.keys th {
+  color: var(--dim);
+  font-weight: 400;
+}
+
+table.keys th,
+table.keys td {
+  padding: 2px 6px;
+  border-bottom: 1px solid rgba(130, 160, 210, 0.12);
+}
+
+ul.help {
+  margin: 0;
+  padding-left: 18px;
+  text-align: left;
+  font-size: 12px;
+}
+
+ul.help li {
+  margin-bottom: 4px;
+}
+
+dl.stats {
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 2px 18px;
+  text-align: left;
+}
+
+dl.stats dt {
+  color: var(--dim);
+}
+
+dl.stats dd {
+  text-align: right;
+}
+
+/* map and station */
+
+.map-body {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 400px;
+  gap: 12px;
+}
+
+canvas.chart {
+  width: min(100%, calc(min(760px, 100vh - 20px) - 90px));
+  aspect-ratio: 1;
+  align-self: start;
+  justify-self: center;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.list,
+.scroll {
+  overflow-y: auto;
+  min-height: 0;
+  touch-action: pan-y;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-right: 4px;
+}
+
+.scroll {
+  flex: 1;
+}
+
+.list h3,
+.scroll h3 {
+  margin-top: 6px;
+}
+
+.item,
+.service,
+.job {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 7px 9px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: rgba(30, 45, 75, 0.25);
+  flex: none;
+}
+
+.item small,
+.service small,
+.job small {
+  display: block;
+  color: var(--dim);
+  font-size: 11px;
+}
+
+.item small.tags {
+  color: var(--green);
+}
+
+.item small.warning {
+  color: var(--amber);
+}
+
+.item.selected {
+  border-color: var(--amber);
+  background: rgba(255, 180, 84, 0.12);
+}
+
+.item .dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+.job {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.service .bar {
+  margin-top: 4px;
+  max-width: 260px;
+}
+
+.service small.ok {
+  color: var(--green);
+}
+
+.station .money {
+  font-size: 18px;
+  color: var(--green);
+}
+
+.note {
+  color: var(--amber);
+  font-size: 12px;
+}
+
+@media (max-width: 760px) {
+  .map-body {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+
+  canvas.chart {
+    width: min(100%, 40vh);
+  }
+
+  .card header h2 {
+    font-size: 16px;
+  }
+}
