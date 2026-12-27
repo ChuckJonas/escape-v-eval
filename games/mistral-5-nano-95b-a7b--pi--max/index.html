@@ -1,0 +1,2150 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#050a12">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23050a12'/%3E%3Cpath d='M16 3l7 22-7-5-7 5z' fill='%2383e6ed'/%3E%3C/svg%3E">
+  <title>ESCAPE-V — Gravity Roguelike</title>
+  <style>:root {
+  color-scheme: dark;
+  --bg: #050a12;
+  --panel: rgba(7, 17, 28, .88);
+  --line: rgba(119, 190, 202, .26);
+  --cyan: #83e6ed;
+  --mint: #a4f2c5;
+  --amber: #ffc978;
+  --red: #ff7d78;
+  --muted: #7993a3;
+  --text: #d8edf0;
+  --mono: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+}
+* { box-sizing: border-box; }
+html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; background: var(--bg); }
+body { font-family: var(--mono); color: var(--text); user-select: none; -webkit-user-select: none; }
+button { font: inherit; }
+#space { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: crosshair; }
+#hud { position: fixed; inset: 0; pointer-events: none; z-index: 5; }
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  box-shadow: 0 8px 30px rgba(0,0,0,.18), inset 0 0 24px rgba(70,160,180,.025);
+  backdrop-filter: blur(5px);
+}
+#flightPanel { position: absolute; left: 18px; top: 18px; width: 268px; padding: 12px 13px 11px; }
+.panel-kicker { display: flex; justify-content: space-between; gap: 8px; color: var(--cyan); font-size: 10px; letter-spacing: .16em; text-transform: uppercase; margin-bottom: 9px; }
+.panel-kicker span:last-child { color: var(--muted); letter-spacing: .06em; }
+.readout-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 8px 12px; }
+.readout { min-width: 0; }
+.readout label, .micro-label { display: block; color: var(--muted); font-size: 9px; letter-spacing: .11em; text-transform: uppercase; margin-bottom: 3px; }
+.readout strong { font-weight: 500; font-size: 16px; line-height: 1.05; white-space: nowrap; }
+.readout small { color: var(--muted); font-size: 9px; margin-left: 4px; }
+#nearestReadout strong { font-size: 12px; display: block; overflow: hidden; text-overflow: ellipsis; }
+.status-grid { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 7px; margin-top: 10px; padding-top: 9px; border-top: 1px solid var(--line); }
+.status-item { min-width: 0; }
+.status-item .status-value { display: block; font-size: 10px; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.status-item .micro-label { margin-bottom: 2px; }
+.bar-row { display: flex; align-items: center; gap: 7px; margin-top: 8px; }
+.bar-row label { width: 37px; color: var(--muted); font-size: 9px; letter-spacing: .08em; }
+.bar-track { height: 5px; flex: 1; background: rgba(126,176,190,.14); overflow: hidden; border-radius: 1px; }
+.bar-fill { height: 100%; width: 100%; background: var(--cyan); transition: width .12s linear, background-color .2s; }
+#hullFill { background: var(--mint); }
+.bar-row output { width: 34px; text-align: right; color: var(--text); font-size: 10px; }
+#moneyPanel { position: absolute; right: 18px; top: 18px; width: 194px; padding: 11px 13px; text-align: right; }
+#moneyPanel .panel-kicker { justify-content: flex-end; margin-bottom: 6px; }
+.money-line { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font-size: 11px; color: var(--muted); }
+.money-line b { color: var(--amber); font-size: 15px; font-weight: 500; }
+#scoreLine b { color: var(--cyan); }
+#objective { position: absolute; left: 50%; top: 18px; transform: translateX(-50%); width: min(480px, calc(100vw - 560px)); min-width: 280px; text-align: center; padding: 8px 14px 10px; }
+#objective .obj-kicker { color: var(--amber); font-size: 9px; letter-spacing: .15em; text-transform: uppercase; }
+#objectiveName { margin-top: 4px; color: #f2f5e9; font-size: 17px; letter-spacing: .025em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#objectiveMeta { margin-top: 5px; color: var(--muted); font-size: 10px; line-height: 1.35; }
+#conditionBar { position: absolute; left: 18px; right: 18px; bottom: 16px; min-height: 46px; padding: 8px 13px; display: flex; align-items: center; gap: 18px; }
+.condition-block { display: flex; align-items: center; gap: 7px; white-space: nowrap; }
+.condition-block label { color: var(--muted); font-size: 9px; letter-spacing: .1em; }
+.condition-block b { font-size: 12px; font-weight: 500; }
+#conditionMessage { margin-left: auto; color: var(--cyan); font-size: 10px; text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 42%; }
+#toastLayer { position: absolute; left: 50%; bottom: 82px; transform: translateX(-50%); width: min(620px, calc(100vw - 40px)); display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.toast { pointer-events: auto; max-width: 100%; padding: 7px 12px; border-left: 2px solid var(--cyan); background: rgba(5,14,24,.9); color: var(--text); font-size: 11px; line-height: 1.35; text-align: left; box-shadow: 0 4px 20px rgba(0,0,0,.25); }
+.toast.warn { border-color: var(--amber); color: var(--amber); }
+.toast.danger { border-color: var(--red); color: var(--red); }
+.toast .toast-skip { margin-left: 10px; padding: 0; border: 0; background: none; color: var(--muted); cursor: pointer; font-size: 10px; }
+#touchControls { display: none; position: absolute; inset: auto 0 0 0; height: 174px; pointer-events: none; z-index: 8; }
+.touch-left { position: absolute; left: 12px; bottom: 39px; width: 142px; display: grid; grid-template-columns: repeat(2, 1fr); gap: 7px; pointer-events: auto; }
+.touch-btn, .engine-touch {
+  border: 1px solid rgba(131,230,237,.42); background: rgba(8,24,36,.78); color: var(--cyan);
+  border-radius: 9px; min-height: 46px; padding: 5px; touch-action: none; user-select: none;
+  font-size: 17px; line-height: 1; box-shadow: inset 0 0 16px rgba(80,190,200,.05);
+}
+.touch-btn small { display: block; margin-top: 5px; color: var(--muted); font-size: 8px; letter-spacing: .06em; }
+.touch-btn.active, .engine-touch.active { background: rgba(50,133,145,.65); color: white; box-shadow: 0 0 18px rgba(131,230,237,.22); }
+.engine-touch { position: absolute; right: 19px; bottom: 42px; width: 112px; height: 112px; border-radius: 50%; font-size: 12px; letter-spacing: .08em; pointer-events: auto; border-color: rgba(255,201,120,.65); color: var(--amber); }
+.engine-touch small { display: block; margin-top: 7px; font-size: 9px; color: var(--muted); }
+.touch-utils { position: absolute; left: 7px; right: 7px; bottom: 6px; height: 29px; display: grid; grid-template-columns: repeat(7, minmax(0,1fr)); gap: 4px; pointer-events: auto; }
+.touch-utils .touch-btn { min-height: 28px; padding: 3px 1px; border-radius: 5px; font-size: 8px; letter-spacing: .02em; }
+#modalBackdrop { position: fixed; inset: 0; z-index: 20; display: flex; align-items: center; justify-content: center; padding: 24px; background: rgba(2,7,13,.74); backdrop-filter: blur(4px); }
+#modalBackdrop.hidden, #endScreen.hidden { display: none; }
+#modal { width: min(860px, 100%); max-height: calc(100vh - 48px); overflow: auto; padding: 22px 24px; background: rgba(7,18,29,.98); border: 1px solid rgba(131,230,237,.42); box-shadow: 0 20px 80px rgba(0,0,0,.5); }
+.modal-head { display: flex; justify-content: space-between; align-items: start; gap: 16px; border-bottom: 1px solid var(--line); padding-bottom: 14px; margin-bottom: 15px; }
+.modal-head h2 { margin: 0; color: var(--cyan); font-size: 20px; font-weight: 500; letter-spacing: .08em; }
+.modal-head p { margin: 5px 0 0; color: var(--muted); font-size: 11px; line-height: 1.45; }
+.close-btn, .modal-action, .map-row button, .upgrade-card button {
+  border: 1px solid rgba(131,230,237,.35); background: rgba(18,48,59,.5); color: var(--cyan); padding: 7px 10px; cursor: pointer; font-size: 10px; letter-spacing: .05em;
+}
+.close-btn { flex-shrink: 0; }
+.modal-action:hover, .map-row button:hover, .upgrade-card button:hover, .close-btn:hover { background: rgba(65,137,148,.6); color: white; }
+.modal-action:disabled, .map-row button:disabled, .upgrade-card button:disabled { opacity: .35; cursor: default; }
+.map-layout { display: grid; grid-template-columns: 1fr 1.15fr; gap: 20px; }
+#mapCanvas { width: 100%; height: 260px; border: 1px solid var(--line); background: rgba(3,10,18,.8); }
+.map-list, .mission-list { display: flex; flex-direction: column; gap: 6px; max-height: 360px; overflow: auto; padding-right: 3px; }
+.map-row { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; gap: 8px; padding: 7px 8px; border-bottom: 1px solid rgba(119,190,202,.12); }
+.map-row .place-name { font-size: 11px; color: var(--text); }
+.map-row .place-detail { margin-top: 3px; color: var(--muted); font-size: 9px; line-height: 1.35; }
+.map-row button { white-space: nowrap; padding: 6px 8px; }
+.mission-card, .upgrade-card { border: 1px solid var(--line); background: rgba(10,27,38,.55); padding: 10px; margin-bottom: 8px; }
+.mission-card h3, .upgrade-card h3 { margin: 0 0 5px; color: var(--text); font-size: 12px; font-weight: 500; }
+.mission-card p, .upgrade-card p { margin: 4px 0 8px; color: var(--muted); font-size: 10px; line-height: 1.45; }
+.card-footer { display: flex; justify-content: space-between; align-items: center; gap: 8px; color: var(--amber); font-size: 10px; }
+.station-services { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; margin-bottom: 20px; }
+.station-services .modal-action { min-height: 54px; }
+.upgrade-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 9px; }
+.owned-list { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); }
+.help-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.help-grid h3 { color: var(--amber); font-size: 12px; font-weight: 500; }
+.help-grid table { width: 100%; border-collapse: collapse; font-size: 10px; line-height: 1.5; }
+.help-grid td { padding: 4px 6px; border-bottom: 1px solid rgba(119,190,202,.12); vertical-align: top; }
+.help-grid td:first-child { color: var(--cyan); white-space: nowrap; }
+.help-note { color: var(--muted); font-size: 10px; line-height: 1.6; }
+#endScreen { position: fixed; inset: 0; z-index: 30; display: flex; align-items: center; justify-content: center; padding: 24px; background: rgba(3,8,14,.88); }
+.end-card { width: min(500px,100%); padding: 28px; border: 1px solid rgba(255,125,120,.48); background: rgba(10,18,27,.98); text-align: center; box-shadow: 0 20px 80px rgba(0,0,0,.55); }
+.end-card .end-kicker { color: var(--red); font-size: 11px; letter-spacing: .22em; }
+.end-card h1 { margin: 12px 0 8px; font-size: 32px; font-weight: 500; letter-spacing: .14em; color: #f2e9df; }
+.end-card p { color: var(--muted); font-size: 11px; line-height: 1.6; }
+.end-stats { display: flex; justify-content: center; gap: 28px; margin: 24px 0; }
+.end-stats div { color: var(--muted); font-size: 10px; }
+.end-stats b { display: block; margin-top: 5px; color: var(--cyan); font-size: 22px; font-weight: 500; }
+#newRunButton { border: 1px solid var(--amber); background: rgba(93,66,29,.35); color: var(--amber); padding: 13px 24px; cursor: pointer; font-size: 12px; letter-spacing: .14em; }
+#newRunButton:hover { background: rgba(139,94,36,.6); color: white; }
+.hidden { display: none !important; }
+@media (max-width: 700px) {
+  #flightPanel { left: 7px; right: 7px; top: 7px; width: auto; padding: 8px 9px; }
+  .panel-kicker { margin-bottom: 6px; font-size: 9px; }
+  .readout-grid { grid-template-columns: repeat(4, minmax(0,1fr)); gap: 5px 7px; }
+  .readout strong { font-size: 13px; }
+  .readout small { font-size: 8px; margin-left: 2px; }
+  #localSpeedValue { display: none; }
+  #nearestReadout strong { font-size: 9px; }
+  .readout label, .micro-label { font-size: 8px; }
+  .status-grid { grid-template-columns: repeat(4, minmax(0,1fr)); gap: 5px; margin-top: 6px; padding-top: 6px; }
+  .status-item .status-value { font-size: 9px; }
+  #flightPanel .bar-row { display: inline-flex; width: calc(50% - 3px); margin-top: 6px; gap: 5px; vertical-align: top; }
+  .bar-row label, .bar-row output { font-size: 8px; width: 30px; }
+  #moneyPanel { left: 7px; right: 7px; top: 119px; width: auto; padding: 5px 9px; display: flex; justify-content: space-between; align-items: center; text-align: left; }
+  #moneyPanel .panel-kicker { display: none; }
+  .money-line { gap: 8px; font-size: 9px; }
+  .money-line b { font-size: 11px; }
+  #objective { left: 7px; right: 7px; top: 151px; transform: none; width: auto; min-width: 0; padding: 6px 8px; }
+  #objective .obj-kicker { font-size: 8px; }
+  #objectiveName { font-size: 14px; margin-top: 3px; }
+  #objectiveMeta { font-size: 9px; margin-top: 3px; }
+  #conditionBar { left: 7px; right: 7px; bottom: 178px; min-height: 30px; padding: 5px 8px; gap: 9px; }
+  .condition-block { gap: 4px; }
+  .condition-block label { font-size: 8px; }
+  .condition-block b { font-size: 10px; }
+  #conditionMessage { display: none; }
+  #toastLayer { bottom: 215px; width: calc(100vw - 20px); }
+  .toast { font-size: 10px; padding: 6px 8px; }
+  #touchControls { display: block; }
+  #modalBackdrop { padding: 10px; align-items: flex-start; }
+  #modal { max-height: calc(100vh - 20px); padding: 16px 14px; }
+  .modal-head h2 { font-size: 17px; }
+  .map-layout, .help-grid { grid-template-columns: 1fr; gap: 12px; }
+  #mapCanvas { height: 180px; }
+  .map-list, .mission-list { max-height: none; }
+  .station-services, .upgrade-grid { grid-template-columns: 1fr; }
+  .end-card { padding: 22px 17px; }
+  .end-card h1 { font-size: 27px; }
+}
+@media (max-width: 370px) {
+  .touch-left { left: 8px; width: 126px; }
+  .engine-touch { right: 12px; width: 96px; height: 96px; }
+  .touch-utils .touch-btn { font-size: 7px; }
+}
+</style>
+</head>
+<body>
+  <canvas id="space" aria-label="Escape-V flight view"></canvas>
+  <div id="hud">
+    <section id="flightPanel" class="panel" aria-label="Flight information">
+      <div class="panel-kicker"><span>FLIGHT / ESCAPE-V</span><span id="frameValue">SYSTEM</span></div>
+      <div class="readout-grid">
+        <div class="readout"><label>SPEED</label><strong id="speedValue">0.0</strong><small>m/s</small><div class="micro-label" id="localSpeedValue">0.0 local</div></div>
+        <div class="readout"><label>ALTITUDE</label><strong id="altitudeValue">—</strong></div>
+        <div class="readout" id="nearestReadout"><label>NEAREST / MASS</label><strong id="nearestValue">—</strong></div>
+        <div class="readout"><label>TARGET RANGE</label><strong id="targetRangeValue">—</strong></div>
+      </div>
+      <div class="bar-row"><label>FUEL</label><div class="bar-track"><div id="fuelFill" class="bar-fill"></div></div><output id="fuelValue">78 / 100</output></div>
+      <div class="bar-row"><label>HULL</label><div class="bar-track"><div id="hullFill" class="bar-fill"></div></div><output id="hullValue">100 / 100</output></div>
+      <div class="status-grid">
+        <div class="status-item"><span class="micro-label">ENGINE</span><span class="status-value" id="engineValue">0%</span></div>
+        <div class="status-item"><span class="micro-label">STABILIZER</span><span class="status-value" id="stabilizerValue">ON</span></div>
+        <div class="status-item"><span class="micro-label">TIME WARP</span><span class="status-value" id="warpValue">×1 normal</span></div>
+        <div class="status-item"><span class="micro-label">ZOOM</span><span class="status-value" id="zoomValue">1.00×</span></div>
+      </div>
+    </section>
+    <section id="moneyPanel" class="panel" aria-label="Credits and score">
+      <div class="panel-kicker"><span id="systemValue">SYS 01</span><span id="bestValue">BEST ¢0</span></div>
+      <div class="money-line" id="moneyLine"><span>CREDITS</span><b id="moneyValue">¢900</b></div>
+      <div class="money-line" id="scoreLine"><span>MISSION SCORE</span><b id="scoreValue">¢0</b></div>
+    </section>
+    <section id="objective" class="panel" aria-live="polite">
+      <div class="obj-kicker" id="objectiveKicker">MAIN OBJECTIVE</div>
+      <div id="objectiveName">Survey a nearby world</div>
+      <div id="objectiveMeta">Hold SPACE for liftoff · ENTER for station</div>
+    </section>
+    <div id="conditionBar" class="panel">
+      <div class="condition-block"><label>SHIP</label><b id="conditionFuel">78 FUEL</b></div>
+      <div class="condition-block"><b id="conditionHull">100 HULL</b></div>
+      <div class="condition-block"><b id="conditionEngine">ENGINE 0%</b></div>
+      <div class="condition-block"><b id="conditionStabilizer">STABILIZER ON</b></div>
+      <div id="conditionMessage">LANDED · SPACE liftoff / ENTER services</div>
+    </div>
+    <div id="toastLayer" aria-live="polite"></div>
+  </div>
+
+  <div id="touchControls" aria-label="Touch flight controls">
+    <div class="touch-left">
+      <button class="touch-btn" data-key="ArrowUp" aria-label="Hold prograde">↑<small>PROGRADE</small></button>
+      <button class="touch-btn" data-key="ArrowDown" aria-label="Hold retrograde">↓<small>RETRO</small></button>
+      <button class="touch-btn" data-key="ArrowLeft" aria-label="Hold turn left">←<small>TURN CCW</small></button>
+      <button class="touch-btn" data-key="ArrowRight" aria-label="Hold turn right">→<small>TURN CW</small></button>
+    </div>
+    <button class="engine-touch" data-key="Space" aria-label="Hold main engine">MAIN<br>ENGINE<small>HOLD TO THRUST</small></button>
+    <div class="touch-utils">
+      <button class="touch-btn" data-key="s" aria-label="Toggle stabilizer">STAB<small>S</small></button>
+      <button class="touch-btn" data-key="w" aria-label="Hold time warp">WARP<small>W</small></button>
+      <button class="touch-btn" data-key="Tab" aria-label="Next mission target">TARGET<small>TAB</small></button>
+      <button class="touch-btn" data-key="t" aria-label="Open targets and map">MAP<small>T</small></button>
+      <button class="touch-btn" data-key="v" aria-label="Hold star system view">SYSTEM<small>V</small></button>
+      <button class="touch-btn" data-key="Enter" aria-label="Open station when landed">DOCK<small>ENTER</small></button>
+      <button class="touch-btn" data-key="Escape" aria-label="Pause settings and help">MENU<small>ESC</small></button>
+    </div>
+  </div>
+
+  <div id="modalBackdrop" class="hidden">
+    <div id="modal" role="dialog" aria-modal="true"></div>
+  </div>
+  <div id="endScreen" class="hidden">
+    <div class="end-card">
+      <div class="end-kicker">SIGNAL LOST / RUN COMPLETE</div>
+      <h1>ESCAPE-V</h1>
+      <p id="endReason">The ship was lost. Every trajectory was real; every next run is different.</p>
+      <div class="end-stats"><div>MISSION SCORE<b id="endScore">¢0</b></div><div>BEST EVER<b id="endBest">¢0</b></div></div>
+      <button id="newRunButton">BEGIN A NEW RUN</button>
+      <p class="help-note">A new run starts only from this button. The next universe will be procedurally different.</p>
+    </div>
+  </div>
+  <script>'use strict';
+
+/* ESCAPE-V — a small, deterministic gravity sandbox.
+ * World units are intentionally close together; navigation displays use their
+ * arcade metre labels directly. Orbits are analytic; the ship uses fixed-step
+ * numerical integration through those moving gravitational fields.
+ */
+const TAU = Math.PI * 2;
+const BASE_DT = 1 / 60;
+const WARP_RATE = 4;
+const SHIP_RADIUS = 1.8;
+const BASE_THRUST = 24;
+const BASE_RCS = 2.5;
+const BEST_KEY = 'escape-v-best-v1';
+
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const length = (x, y) => Math.hypot(x, y);
+const wrapAngle = a => {
+  while (a > Math.PI) a -= TAU;
+  while (a < -Math.PI) a += TAU;
+  return a;
+};
+const dot = (ax, ay, bx, by) => ax * bx + ay * by;
+const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return function () {
+    a |= 0; a = a + 0x6D2B79F5 | 0;
+    let t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+function hashString(s) {
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return h >>> 0;
+}
+function fmtNumber(v, digits = 1) {
+  if (!Number.isFinite(v)) return '—';
+  const a = Math.abs(v);
+  if (a >= 10000) return Math.round(v).toLocaleString('en-US');
+  if (a >= 100) return v.toFixed(0);
+  return v.toFixed(digits);
+}
+function fmtDistance(v) {
+  if (!Number.isFinite(v)) return '—';
+  if (v < 1000) return `${Math.round(v)} m`;
+  return `${(v / 1000).toFixed(v >= 10000 ? 0 : 1)} km`;
+}
+function fmtSpeed(v) { return `${fmtNumber(v, 1)} m/s`; }
+function fmtCredits(v) { return `¢${Math.round(v).toLocaleString('en-US')}`; }
+function setText(id, value) {
+  const el = document.getElementById(id);
+  if (el && el.textContent !== String(value)) el.textContent = value;
+}
+function loadBest() {
+  try { return Number(localStorage.getItem(BEST_KEY)) || 0; } catch (_) { return 0; }
+}
+function saveBest(value) {
+  try { localStorage.setItem(BEST_KEY, String(value)); } catch (_) { /* private browsing */ }
+}
+
+const input = {
+  left: false, right: false, prograde: false, retrograde: false,
+  engine: false, warp: false, systemView: false, zoomOut: false, zoomIn: false
+};
+let ship = null;
+let systems = new Map();
+let currentSystemIndex = 0;
+let simTime = 0;
+let runSeed = 1;
+let money = 0;
+let score = 0;
+let bestScore = loadBest();
+let mainMission = null;
+let trackedMission = null;
+let targetBody = null;
+let mode = 'landed';
+let landedBody = null;
+let surfaceNormal = { x: 0, y: -1 };
+let takeoffBody = null;
+let takeoffTimer = 0;
+let prediction = null;
+let predictionClock = 0;
+let lastFrameTime = 0;
+let accumulator = 0;
+let camera = { x: 0, y: 0, scale: 1 };
+let desiredCamera = { x: 0, y: 0, scale: 1 };
+let zoomBias = 1;
+let viewScaleSmooth = 1;
+let modalType = null;
+let paused = false;
+let soundOn = true;
+let audioContext = null;
+let engineOscillator = null;
+let engineGain = null;
+let lastToastAt = 0;
+let distressUsed = new Set();
+let impactWarningPlayed = false;
+let lastHeatWarningAt = -Infinity;
+let missionSerialGlobal = 0;
+let currentFrameBody = null;
+let nearestBody = null;
+let toastCounter = 0;
+
+const PLANET_NAMES = ['Kestrel', 'Vesper', 'Nacre', 'Orison', 'Tern', 'Lio', 'Morrow'];
+const MOON_NAMES = ['Pip', 'Lumen', 'Mote', 'Cinder', 'Rook', 'Iris', 'Bit'];
+const CACHE_NAMES = ['Mira’s Echo', 'Dead Air', 'The Quiet Box'];
+const STAR_NAMES = ['Aster', 'Rhea', 'Talos', 'Nox', 'Vela', 'Eidolon', 'Pyra'];
+const PLANET_COLORS = ['#8eb7c5', '#b39ac2', '#80b89d', '#c49a82', '#91a4cf', '#b5b47e'];
+const MOON_COLORS = ['#a6b1ad', '#b5a99d', '#879da8', '#b0a58f'];
+
+function fixedBody(id, name, kind, origin, radius, mu, extra = {}) {
+  return { id, name, kind, parent: null, origin: { ...origin }, radius, mu,
+    landable: false, station: false, ...extra };
+}
+function orbitingBody(id, name, kind, parent, orbitRadius, angle0, omega, radius, mu, extra = {}) {
+  return { id, name, kind, parent, orbitRadius, angle0, omega, radius, mu,
+    landable: true, station: false, ...extra };
+}
+
+/* Analytic Keplerian circular orbits make future body positions exact and cheap.
+ * Moons inherit their planet's motion; the ship still feels every massive body. */
+function bodyState(body, t, parentState = null) {
+  if (!body.parent) {
+    return { x: body.origin.x, y: body.origin.y, vx: body.vx || 0, vy: body.vy || 0 };
+  }
+  const p = parentState || bodyState(body.parent, t);
+  const a = body.angle0 + body.omega * t;
+  const c = Math.cos(a), s = Math.sin(a);
+  const r = body.orbitRadius;
+  return {
+    x: p.x + c * r, y: p.y + s * r,
+    vx: p.vx - s * r * body.omega, vy: p.vy + c * r * body.omega
+  };
+}
+function bodyStateAt(body, t) { return bodyState(body, t); }
+
+function createSystem(index) {
+  if (systems.has(index)) return systems.get(index);
+  const previous = index > 0 ? systems.get(index - 1) : null;
+  let origin = { x: 0, y: 0 };
+  if (previous) {
+    const spacing = Math.max(2700, (previous.maxRadius + 500) * 4);
+    origin = { x: previous.origin.x + spacing,
+      y: previous.origin.y + (((runSeed >>> (index % 24)) & 255) / 255 - .5) * 240 };
+  }
+  const localRandom = mulberry32((runSeed ^ Math.imul(index + 1, 0x9E3779B1)) >>> 0);
+  const starMu = 160000 * (1 + index * .13);
+  const star = fixedBody(`s${index}-star`, `${STAR_NAMES[index % STAR_NAMES.length]} ${String(index + 1).padStart(2, '0')}`,
+    'star', origin, 30 + Math.min(index, 8), starMu,
+    { color: index % 3 === 0 ? '#ffd58a' : index % 3 === 1 ? '#f5b78c' : '#ffe6ad',
+      systemIndex: index, massRatio: 1 });
+  const system = { index, origin, star, planets: [], moons: [], caches: [], debris: [], gates: [],
+    bodies: [star], maxRadius: 0, missions: [], missionSerial: 0, rng: localRandom };
+  const baseRadii = [190, 295, 425];
+  for (let i = 0; i < 3; i++) {
+    const orbitRadius = baseRadii[i] + index * 22 + (localRandom() - .5) * 24;
+    const angle0 = localRandom() * TAU;
+    const omega = Math.sqrt(starMu / (orbitRadius * orbitRadius * orbitRadius));
+    const planetRadius = [18, 23, 28][i] + Math.min(index, 8) * .45;
+    const mu = starMu * [.008, .011, .016][i];
+    const planet = orbitingBody(`s${index}-p${i}`, PLANET_NAMES[(i + index) % PLANET_NAMES.length],
+      'planet', star, orbitRadius, angle0, omega, planetRadius, mu,
+      { color: PLANET_COLORS[(i + index) % PLANET_COLORS.length], systemIndex: index,
+        massRatio: mu / starMu, station: true, atmosphere: i !== 2 });
+    system.planets.push(planet); system.bodies.push(planet);
+    const moonCount = i === 0 ? 2 : 1;
+    for (let j = 0; j < moonCount; j++) {
+      const moonOrbit = planetRadius * 2.75 + j * 22 + localRandom() * 5;
+      const moonAngle = localRandom() * TAU;
+      const moonOmega = Math.sqrt(mu / (moonOrbit * moonOrbit * moonOrbit));
+      const moonRadius = 4.6 + localRandom() * 1.8 + j * .6;
+      const moonMu = mu * (.020 + j * .006);
+      const moon = orbitingBody(`s${index}-p${i}m${j}`,
+        `${MOON_NAMES[(i * 2 + j + index) % MOON_NAMES.length]}`, 'moon', planet,
+        moonOrbit, moonAngle, moonOmega, moonRadius, moonMu,
+        { color: MOON_COLORS[(i + j + index) % MOON_COLORS.length], systemIndex: index,
+          massRatio: moonMu / starMu, station: i === 0 && j === 0 });
+      system.moons.push(moon); system.bodies.push(moon);
+    }
+  }
+  // A non-solid derelict scanner trigger adds an optional discovery without
+  // introducing another lethal collision surface.
+  const cacheOrbit = 145 + localRandom() * 245 + index * 12;
+  const cacheAngle = localRandom() * TAU;
+  const cacheOmega = Math.sqrt(starMu / (cacheOrbit ** 3));
+  const cache = orbitingBody(`s${index}-cache`, CACHE_NAMES[index % CACHE_NAMES.length],
+    'cache', star, cacheOrbit, cacheAngle, cacheOmega, 4.5, 0,
+    { landable: false, systemIndex: index, color: '#ffc978',
+      offers: 'Derelict signal · optional recovery' });
+  system.caches.push(cache); system.bodies.push(cache);
+  const debrisCount = 3 + Math.min(index, 7);
+  for (let i = 0; i < debrisCount; i++) {
+    const orbitRadius = 125 + localRandom() * 390 + index * 12;
+    const angle0 = localRandom() * TAU;
+    const omega = Math.sqrt(starMu / (orbitRadius ** 3));
+    const debris = orbitingBody(`s${index}-d${i}`, `Debris ${i + 1}`, 'debris', star,
+      orbitRadius, angle0, omega, 1.2 + localRandom() * 1.5, 0,
+      { landable: false, systemIndex: index, hazard: true, color: '#71818a' });
+    system.debris.push(debris); system.bodies.push(debris);
+  }
+  const gateOrigin = { x: origin.x + baseRadii[2] + index * 22 + 175, y: origin.y };
+  const gate = fixedBody(`s${index}-gate`, `Corridor ${String(index + 1).padStart(2, '0')}`,
+    'gate', gateOrigin, 14, 0,
+    { landable: false, systemIndex: index, color: '#83e6ed', offers: 'Outbound corridor' });
+  system.gates.push(gate); system.bodies.push(gate);
+  system.maxRadius = Math.max(...system.planets.map(p => p.orbitRadius)) + 80;
+  systems.set(index, system);
+  return system;
+}
+function ensureSystemsThrough(index) {
+  let highest = -1;
+  for (const key of systems.keys()) highest = Math.max(highest, key);
+  while (highest < index + 2) { createSystem(highest + 1); highest++; }
+}
+function activeBodies() {
+  const result = [];
+  // A bounded two-system neighbourhood includes distant stellar gravity and
+  // approaching collisions while keeping long-run work predictable.
+  for (let index = currentSystemIndex - 2; index <= currentSystemIndex + 2; index++) {
+    const system = systems.get(index);
+    if (system) for (const body of system.bodies) result.push(body);
+  }
+  return result;
+}
+function allMassiveBodies() {
+  const result = [];
+  for (const system of systems.values()) {
+    for (const body of system.bodies) if (body.mu > 0) result.push(body);
+  }
+  return result;
+}
+
+function makeShip() {
+  return {
+    x: 0, y: 0, vx: 0, vy: 0, angle: -Math.PI / 2, av: 0,
+    fuel: 78, maxFuel: 100, hull: 100, maxHull: 100,
+    enginePower: 0, stabilizer: true, rcsTorque: 0,
+    upgrades: [], takeoffGrace: 0, lastCollision: null
+  };
+}
+function upgradeLevel(id) { return ship.upgrades.filter(u => u.id === id).length; }
+function shipMassFactor(fuel = ship?.fuel || 0) {
+  return 1 + fuel * .0018 + upgradeLevel('tank') * .12;
+}
+function thrustAccel(fuel = ship?.fuel || 0) {
+  return BASE_THRUST * (1 + .22 * upgradeLevel('engine')) / shipMassFactor(fuel);
+}
+function rcsAccel() { return BASE_RCS * (1 + .25 * upgradeLevel('rcs')); }
+function fuelBurnRate() { return 2.4 * Math.pow(.85, upgradeLevel('efficiency')); }
+
+function placeLanded(body, normalAngle = -Math.PI / 2) {
+  const state = bodyState(body, simTime);
+  surfaceNormal = { x: Math.cos(normalAngle), y: Math.sin(normalAngle) };
+  landedBody = body;
+  prediction = null;
+  mode = 'landed';
+  ship.x = state.x + surfaceNormal.x * (body.radius + SHIP_RADIUS + .25);
+  ship.y = state.y + surfaceNormal.y * (body.radius + SHIP_RADIUS + .25);
+  ship.vx = state.vx; ship.vy = state.vy;
+  ship.angle = normalAngle; ship.av = 0; ship.enginePower = 0;
+  takeoffBody = null; takeoffTimer = 0;
+}
+function takeOff() {
+  if (mode !== 'landed' || !landedBody) return;
+  if (ship.fuel <= 0) { toast('No fuel for ignition. Open services or call the distress beacon.', 'warn'); return; }
+  const body = landedBody;
+  const state = bodyState(body, simTime);
+  // Ignition starts at a small clearance and with the nose radially outward.
+  // The engine then supplies the actual lift; no position/speed cheat is used
+  // for any flight aid. Outward motion is protected from self-collision briefly.
+  ship.x = state.x + surfaceNormal.x * (body.radius + SHIP_RADIUS + 4);
+  ship.y = state.y + surfaceNormal.y * (body.radius + SHIP_RADIUS + 4);
+  ship.vx = state.vx; ship.vy = state.vy;
+  ship.angle = chooseTakeoffHeading(body, surfaceNormal);
+  ship.av = 0; ship.enginePower = .55;
+  prediction = null;
+  mode = 'flying'; landedBody = null; takeoffBody = body; takeoffTimer = .8;
+  toast('Ignition. Main engine lifting off — hold SPACE to climb.', '');
+}
+
+function makeMission(system, target, kind, serial, status = 'available') {
+  const risk = kind === 'jump' ? 3 : kind === 'recover' ? 1.5 : target.kind === 'moon' ? 1.2 : 2;
+  const orbitPart = target.parent ? target.orbitRadius * .42 : 180;
+  const reward = Math.round((150 + orbitPart + risk * 85) * (1 + system.index * .28));
+  const titles = {
+    survey: `Survey ${target.name}`,
+    land: `Touch down on ${target.name}`,
+    jump: `Thread Corridor ${String(system.index + 1).padStart(2, '0')}`,
+    recover: `Recover ${target.name}`
+  };
+  const descriptions = {
+    survey: `Make a close pass by ${target.name}. The moving moon/planet ephemeris is included in your flight path.`,
+    land: `Bring the rocket to a slow, upright touchdown on ${target.name}. Rough impacts cost hull.`,
+    jump: `Fly through the outbound beacon and continue into the next procedural star system.`,
+    recover: `Investigate ${target.name}, a moving derelict signal. Fly through its scanner zone to recover the cargo and Mira’s story fragment.`
+  };
+  return { id: `${system.index}-${serial}-${kind}-${missionSerialGlobal++}`,
+    systemIndex: system.index, target, kind, title: titles[kind], description: descriptions[kind],
+    reward, status, serial };
+}
+function missionCandidates(system, exclude) {
+  return [...system.planets, ...system.moons].filter(b => b !== exclude && b.landable);
+}
+function generateSystemMissions(index) {
+  const system = systems.get(index);
+  if (!system || system.missions.length) return;
+  const home = index === 0 ? system.moons[0] : null;
+  let candidates = missionCandidates(system, home);
+  if (!candidates.length) candidates = missionCandidates(system, null);
+  if (index === 0 && home) {
+    const hs = bodyState(home, simTime);
+    const farther = candidates.filter(c => {
+      const cs = bodyState(c, simTime); return Math.hypot(cs.x - hs.x, cs.y - hs.y) > 120;
+    });
+    if (farther.length) candidates = farther;
+  }
+  const firstTarget = candidates[Math.floor(system.rng() * candidates.length)] || system.planets[0];
+  const hasActiveMain = mainMission && mainMission.status === 'active';
+  const first = makeMission(system, firstTarget, 'survey', 0, hasActiveMain ? 'available' : 'active');
+  system.missions.push(first);
+  if (!hasActiveMain) { mainMission = first; trackedMission = first; targetBody = first.target; }
+  const sideCount = Math.min(2, candidates.length);
+  for (let j = 0; j < sideCount; j++) {
+    let target = candidates[Math.floor(system.rng() * candidates.length)];
+    if (!target) target = system.planets[0];
+    const kind = j === 1 && target.landable ? 'land' : 'survey';
+    system.missions.push(makeMission(system, target, kind, j + 1, 'available'));
+  }
+  if (system.caches[0]) {
+    system.missions.push(makeMission(system, system.caches[0], 'recover', 20, 'available'));
+  }
+}
+function advanceMainMission(system) {
+  system.missionSerial++;
+  let target, kind;
+  if (system.missionSerial >= 3) {
+    target = system.gates[0]; kind = 'jump';
+  } else {
+    const candidates = missionCandidates(system, landedBody);
+    target = candidates[Math.floor(system.rng() * Math.max(1, candidates.length))] || system.planets[0];
+    kind = system.missionSerial === 1 ? 'land' : 'survey';
+  }
+  const next = makeMission(system, target, kind, system.missionSerial + 3, 'active');
+  system.missions.push(next);
+  mainMission = next; trackedMission = next; targetBody = target;
+  toast(`New main objective: ${next.title} · ${fmtCredits(next.reward)}`, '');
+}
+function acceptMission(mission) {
+  if (!mission || mission.status === 'complete') return;
+  if (mission.status === 'available') mission.status = 'accepted';
+  trackedMission = mission; targetBody = mission.target;
+  toast(`${mission.title} tracked${mission.status === 'accepted' ? ' · contract accepted' : ''}.`, '');
+  refreshModalIfOpen();
+}
+function cycleTarget() {
+  if (mode === 'end') return;
+  const system = systems.get(currentSystemIndex);
+  let list = system ? system.missions.filter(m => m.status !== 'complete') : [];
+  if (!list.length && mainMission && mainMission.status !== 'complete') list = [mainMission];
+  if (!list.length) {
+    const bodies = system ? system.bodies.filter(b => b.kind !== 'debris') : [];
+    if (bodies.length) { targetBody = bodies[0]; trackedMission = null; }
+    return;
+  }
+  let index = list.indexOf(trackedMission);
+  index = (index + 1) % list.length;
+  const next = list[index];
+  if (next.status === 'available') next.status = 'accepted';
+  trackedMission = next; targetBody = next.target;
+  toast(`TARGET: ${next.title} · ${fmtCredits(next.reward)}`, '');
+  refreshModalIfOpen();
+}
+function completeMission(mission) {
+  if (!mission || mission.status === 'complete') return;
+  mission.status = 'complete';
+  money += mission.reward; score += mission.reward;
+  toast(`MISSION COMPLETE · ${mission.title} · +${fmtCredits(mission.reward)}`, '');
+  if (mission.kind === 'recover') {
+    toast(`MIRA: “${mission.target.name} is still warm. Somebody left a map inside—keep flying, pilot.”`, '');
+  }
+  playChime();
+  if (mission === mainMission) {
+    const oldSystem = systems.get(mission.systemIndex);
+    if (mission.kind === 'jump') {
+      mainMission = null; trackedMission = null;
+      const nextIndex = mission.systemIndex + 1;
+      ensureSystemsThrough(nextIndex);
+      // The beacon awards the contract and reveals the next contracts, but the
+      // ship still has to fly to the next star. Proximity owns system entry.
+      generateSystemMissions(nextIndex);
+      if (!mainMission) {
+        const nextSystem = systems.get(nextIndex);
+        // Physical proximity may have generated the next system's contracts
+        // before this corridor was completed. Activate its existing opener;
+        // do not append a duplicate survey to an already populated system.
+        const first = nextSystem.missions.find(m => m.serial === 0 && m.status !== 'complete');
+        if (first) {
+          first.status = 'active'; mainMission = first; trackedMission = first; targetBody = first.target;
+        } else advanceMainMission(nextSystem);
+      }
+    } else {
+      advanceMainMission(oldSystem);
+    }
+  } else if (trackedMission === mission || (trackedMission === null && targetBody === mission.target)) {
+    trackedMission = mainMission && mainMission.status === 'active' ? mainMission : null;
+    targetBody = trackedMission ? trackedMission.target : mission.target;
+  }
+}
+function checkMissions() {
+  if (!targetBody || mode === 'end') return;
+  const candidates = [];
+  if (mainMission && mainMission.status === 'active') candidates.push(mainMission);
+  // Only the tracked contract or a free-nav target can complete. Restrict the
+  // scan to those references and the current neighbourhood, not every mission
+  // ever generated in an endless run.
+  const relevant = new Set([currentSystemIndex, mainMission?.systemIndex,
+    trackedMission?.systemIndex, targetBody?.systemIndex].filter(v => Number.isInteger(v)));
+  for (const index of relevant) {
+    const system = systems.get(index); if (!system) continue;
+    for (const m of system.missions) if (m.status === 'accepted' && m !== mainMission) candidates.push(m);
+  }
+  for (const mission of candidates) {
+    if (mission.status === 'complete') continue;
+    // Only the tracked contract is completed by a fly-by, or a free-nav target
+    // that happens to be the main objective. This prevents accidental rewards.
+    if (trackedMission !== mission && !(trackedMission === null && targetBody === mission.target)) continue;
+    const state = bodyState(mission.target, simTime);
+    const d = Math.hypot(ship.x - state.x, ship.y - state.y);
+    if (mode === 'landed' && mission.kind !== 'land') continue;
+    let reached = false;
+    if (mission.kind === 'land') reached = mode === 'landed' && landedBody === mission.target;
+    else {
+      const trigger = mission.target.kind === 'gate' ? mission.target.radius + 34 :
+        mission.target.kind === 'cache' ? mission.target.radius + 24 : mission.target.radius * 3 + SHIP_RADIUS;
+      reached = d <= trigger;
+    }
+    if (reached) completeMission(mission);
+  }
+}
+
+const UPGRADE_DEFS = [
+  { id: 'engine', name: 'Vector nozzles', description: '+22% main-engine thrust per level. More climb authority in heavy gravity.', base: 420 },
+  { id: 'rcs', name: 'RCS servo kit', description: '+25% reaction-control torque per level for tighter turns and stabilizer stops.', base: 360 },
+  { id: 'tank', name: 'Auxiliary tank', description: '+30 fuel capacity and +0.12 dry mass per level; propellant also adds mass.', base: 300 },
+  { id: 'armor', name: 'Ablative hull', description: '+25 maximum hull per level. Rough landings and debris become less catastrophic.', base: 390 },
+  { id: 'efficiency', name: 'Lean-burn controller', description: '−15% fuel consumption per level while the main engine is firing.', base: 460 },
+  { id: 'nav', name: 'Deep-space nav computer', description: 'Extends predictive paths and adds earlier intercept/impact information.', base: 330 }
+];
+function stationOffers(body) {
+  if (body.offers && body.offers.length) return body.offers;
+  const random = mulberry32((runSeed ^ hashString(body.id)) >>> 0);
+  const pool = [...UPGRADE_DEFS];
+  for (let i = pool.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]];
+  }
+  body.offers = pool.slice(0, 3).map(def => ({ ...def,
+    price: Math.round(def.base * (1 + (body.systemIndex || 0) * .17)), sold: false }));
+  return body.offers;
+}
+function fuelPrice(amount, body) { return Math.ceil(amount * 2.15 * (1 + (body?.systemIndex || 0) * .06)); }
+function repairPrice(amount, body) { return Math.ceil(amount * 1.7 * (1 + (body?.systemIndex || 0) * .06)); }
+function buyFuel(body) {
+  const amount = Math.min(25, ship.maxFuel - ship.fuel);
+  if (amount <= 0) return;
+  const price = fuelPrice(amount, body);
+  if (money < price) { toast('Not enough credits for fuel.', 'warn'); return; }
+  money -= price; ship.fuel += amount;
+  toast(`Refueled ${Math.round(amount)} units · −${fmtCredits(price)}`, '');
+}
+function buyRepair(body) {
+  const amount = Math.min(30, ship.maxHull - ship.hull);
+  if (amount <= 0) return;
+  const price = repairPrice(amount, body);
+  if (money < price) { toast('Not enough credits for repairs.', 'warn'); return; }
+  money -= price; ship.hull += amount;
+  toast(`Hull repaired ${Math.round(amount)} · −${fmtCredits(price)}`, '');
+}
+function buyUpgrade(body, offer) {
+  if (offer.sold || money < offer.price) { toast('Not enough credits for that upgrade.', 'warn'); return; }
+  money -= offer.price; offer.sold = true;
+  const offerIndex = body.offers.indexOf(offer);
+  ship.upgrades.push({ id: offer.id, price: offer.price, sourceBody: body.id, offerIndex });
+  if (offer.id === 'tank') ship.maxFuel += 30;
+  if (offer.id === 'armor') ship.maxHull += 25;
+  toast(`${offer.name} installed · ${fmtCredits(offer.price)}`, '');
+  refreshModalIfOpen();
+}
+function sellUpgrade(index) {
+  const owned = ship.upgrades[index];
+  if (!owned) return;
+  const refund = Math.max(1, Math.floor(owned.price * .45));
+  money += refund;
+  for (const system of systems.values()) {
+    const source = system.bodies.find(body => body.id === owned.sourceBody);
+    if (source?.offers?.[owned.offerIndex]?.id === owned.id) source.offers[owned.offerIndex].sold = false;
+  }
+  ship.upgrades.splice(index, 1);
+  if (owned.id === 'tank') { ship.maxFuel -= 30; ship.fuel = Math.min(ship.fuel, ship.maxFuel); }
+  if (owned.id === 'armor') { ship.maxHull -= 25; ship.hull = Math.min(ship.hull, ship.maxHull); }
+  toast(`Upgrade sold · +${fmtCredits(refund)}`, '');
+  refreshModalIfOpen();
+}
+function emergencyFuel(body) {
+  const key = `system-${body.systemIndex}`;
+  if (distressUsed.has(key)) { toast('No further distress fuel at this station.', 'warn'); return; }
+  distressUsed.add(key); ship.fuel = Math.min(ship.maxFuel, ship.fuel + 15);
+  toast('Distress beacon answered: 15 units of emergency fuel. Use it wisely.', 'warn');
+}
+
+function newRun() {
+  runSeed = (Date.now() ^ Math.floor(Math.random() * 0xFFFFFFFF)) >>> 0;
+  systems = new Map(); simTime = 0; currentSystemIndex = 0;
+  money = 900; score = 0; mainMission = null; trackedMission = null; targetBody = null;
+  prediction = null; predictionClock = 0; zoomBias = 1; paused = false; modalType = null;
+  distressUsed = new Set(); impactWarningPlayed = false; lastHeatWarningAt = -Infinity; missionSerialGlobal = 0;
+  ship = makeShip();
+  for (const key of Object.keys(input)) input[key] = false;
+  createSystem(0); ensureSystemsThrough(0);
+  const home = systems.get(0).moons[0];
+  placeLanded(home, -Math.PI / 2);
+  generateSystemMissions(0);
+  if (!targetBody && mainMission) targetBody = mainMission.target;
+  document.getElementById('toastLayer').innerHTML = '';
+  document.getElementById('endScreen').classList.add('hidden');
+  document.getElementById('modalBackdrop').classList.add('hidden');
+  closePause();
+  updateHud();
+  layoutResponsiveHud();
+  smoothCamera(0, true);
+  toast(`VESPER CONTROL: You are safe on ${home.name}. Hold SPACE for liftoff; ENTER opens the station.`, '');
+}
+function endRun(reason) {
+  if (mode === 'end') return;
+  if (ship) ship.hull = 0;
+  mode = 'end'; paused = false;
+  for (const key of Object.keys(input)) input[key] = false;
+  bestScore = Math.max(bestScore, score); saveBest(bestScore);
+  setText('endReason', reason || 'Hull integrity lost. The universe keeps its secrets.');
+  setText('endScore', fmtCredits(score)); setText('endBest', fmtCredits(bestScore));
+  document.getElementById('endScreen').classList.remove('hidden');
+  document.getElementById('modalBackdrop').classList.add('hidden'); modalType = null;
+}
+
+/* --------------------------------------------------------------------------
+ * Flight dynamics and trajectory prediction
+ * -------------------------------------------------------------------------- */
+
+function navigationFrame() {
+  const bodies = activeBodies();
+  let best = null, bestScore = -1;
+  for (const body of bodies) {
+    if (body.mu <= 0) continue;
+    const s = bodyState(body, simTime);
+    const d = Math.hypot(ship.x - s.x, ship.y - s.y);
+    const clearance = Math.max(1, d - body.radius);
+    const influence = body.mu / (clearance * clearance);
+    if (influence > bestScore) { bestScore = influence; best = body; }
+  }
+  if (!best && landedBody) best = landedBody;
+  return best;
+}
+function nearestSolidBody() {
+  let best = null, bestD = Infinity;
+  for (const body of activeBodies()) {
+    if (body.kind === 'gate' || body.kind === 'cache') continue;
+    const s = bodyState(body, simTime);
+    const d = Math.hypot(ship.x - s.x, ship.y - s.y) - body.radius;
+    if (d < bestD) { bestD = d; best = body; }
+  }
+  return best;
+}
+function predictionEphemeris(bodies, t, parentIndices) {
+  // Bodies are generated parent-first. Reuse the already computed parent in
+  // this array; no object mutation or per-timestep map lookup is needed.
+  const states = new Array(bodies.length);
+  for (let i = 0; i < bodies.length; i++) {
+    const parentIndex = parentIndices[i];
+    states[i] = bodyState(bodies[i], t, parentIndex >= 0 ? states[parentIndex] : null);
+  }
+  return states;
+}
+function gravityAt(x, y, t, bodies, states = null) {
+  let ax = 0, ay = 0;
+  for (let i = 0; i < bodies.length; i++) {
+    const body = bodies[i];
+    if (body.mu <= 0) continue;
+    const s = states ? states[i] : bodyState(body, t);
+    const dx = s.x - x, dy = s.y - y;
+    const d2 = dx * dx + dy * dy;
+    if (d2 < .0001) continue;
+    const d = Math.sqrt(d2);
+    // A small softening radius avoids a singularity inside a body. Solid-body
+    // collisions are handled separately before this value can become useful.
+    const softened = Math.max(d, body.radius * .72);
+    const a = body.mu / (softened * softened + 1);
+    ax += dx / d * a; ay += dy / d * a;
+  }
+  return { x: ax, y: ay };
+}
+function ballisticStep(state, t, h, bodies, states = null) {
+  const g = gravityAt(state.x, state.y, t, bodies, states);
+  state.vx += g.x * h; state.vy += g.y * h;
+  state.x += state.vx * h; state.y += state.vy * h;
+}
+
+function segmentCircleHit(body, oldX, oldY, newX, newY, t0, t1, aState = null, bState = null) {
+  const a = aState || bodyState(body, t0), b = bState || bodyState(body, t1);
+  const p0x = oldX - a.x, p0y = oldY - a.y;
+  const p1x = newX - b.x, p1y = newY - b.y;
+  const dx = p1x - p0x, dy = p1y - p0y;
+  const r = body.radius + SHIP_RADIUS;
+  const c = p0x * p0x + p0y * p0y - r * r;
+  if (c <= 0) {
+    const d = Math.hypot(p1x, p1y) || 1;
+    return { u: 0, nx: p1x / d, ny: p1y / d };
+  }
+  const aa = dx * dx + dy * dy;
+  if (aa < 1e-12) return null;
+  const bb = 2 * (p0x * dx + p0y * dy);
+  const disc = bb * bb - 4 * aa * c;
+  if (disc < 0) return null;
+  const u = (-bb - Math.sqrt(disc)) / (2 * aa);
+  if (u < 0 || u > 1) return null;
+  const x = p0x + dx * u, y = p0y + dy * u;
+  const d = Math.hypot(x, y) || 1;
+  return { u, nx: x / d, ny: y / d };
+}
+/* Choose only the ignition attitude; all subsequent motion is integrated by
+ * the same engine and gravity model as normal flight. This small departure
+ * check prevents a moving neighbour from being mistaken for a safe liftoff
+ * vector when the player presses SPACE without first steering manually. */
+function chooseTakeoffHeading(body, normal) {
+  const bodies = activeBodies();
+  const initial = bodyState(body, simTime);
+  const startX = initial.x + normal.x * (body.radius + SHIP_RADIUS + 4);
+  const startY = initial.y + normal.y * (body.radius + SHIP_RADIUS + 4);
+  const baseAngle = Math.atan2(normal.y, normal.x);
+  const offsets = [0, .26, -.26, .52, -.52, .78, -.78, 1.05, -1.05, 1.30, -1.30,
+    Math.PI / 2, -Math.PI / 2, Math.PI * .75, -Math.PI * .75, Math.PI, -Math.PI];
+  const worldRate = input.warp ? WARP_RATE : 1;
+  let best = null;
+  for (const offset of offsets) {
+    const angle = baseAngle + offset;
+    if (Math.abs(offset) < Math.PI * .75 && dot(Math.cos(angle), Math.sin(angle), normal.x, normal.y) < .05) continue;
+    const state = { x: startX, y: startY, vx: initial.vx, vy: initial.vy };
+    let power = .55, fuel = ship.fuel, minClearance = Infinity, firstHit = null, heatExposure = 0;
+    for (let i = 0; i < 180; i++) {
+      power = Math.min(1, power + BASE_DT * 3.4);
+      const burn = fuelBurnRate() * power * BASE_DT;
+      const canFire = fuel > 0;
+      fuel = Math.max(0, fuel - (canFire ? burn : 0));
+      // Mirror physicsTick(): each pilot tick contains worldRate identical
+      // gravity substeps, while engine impulse is divided by worldRate.
+      for (let j = 0; j < worldRate; j++) {
+        const t0 = simTime + (i * worldRate + j) * BASE_DT, t1 = t0 + BASE_DT;
+        const oldX = state.x, oldY = state.y;
+        const g = gravityAt(state.x, state.y, t0, bodies);
+        const thrust = canFire ? thrustAccel(fuel) * power / worldRate : 0;
+        state.vx += (g.x + Math.cos(angle) * thrust) * BASE_DT;
+        state.vy += (g.y + Math.sin(angle) * thrust) * BASE_DT;
+        state.x += state.vx * BASE_DT; state.y += state.vy * BASE_DT;
+        let stepHit = false;
+        for (const other of bodies) {
+          if (other.kind === 'gate' || other.kind === 'cache') continue;
+          const hit = segmentCircleHit(other, oldX, oldY, state.x, state.y, t0, t1);
+          if (!hit) continue;
+          if (other === body && i < 48) {
+            const os = bodyState(other, t1);
+            if (dot(state.x - os.x, state.y - os.y, state.vx - os.vx, state.vy - os.vy) >= -.05) continue;
+          }
+          if (!firstHit) firstHit = { time: (i + (j + 1) / worldRate) * BASE_DT, body: other.name };
+          stepHit = true; break;
+        }
+        for (const other of bodies) {
+          if (other.mu <= 0 || other.kind === 'gate') continue;
+          const os = bodyState(other, t1);
+          minClearance = Math.min(minClearance, Math.hypot(state.x - os.x, state.y - os.y) - other.radius - SHIP_RADIUS);
+        }
+        for (let index = currentSystemIndex - 1; index <= currentSystemIndex + 1; index++) {
+          const system = systems.get(index);
+          if (!system) continue;
+          const ss = bodyState(system.star, t1);
+          if (Math.hypot(state.x - ss.x, state.y - ss.y) < system.star.radius * 3 + 35) heatExposure += BASE_DT;
+        }
+        if (stepHit) break;
+      }
+      if (firstHit && firstHit.time < 2.8) break;
+    }
+    const score = (firstHit ? firstHit.time * 1000 + minClearance : 1000000 + minClearance * 100 - Math.abs(offset) * 10) - heatExposure * 20000;
+    if (!best || score > best.score) best = { angle, score, hit: firstHit };
+  }
+  return best ? best.angle : baseAngle;
+}
+function impactInfo(body, hit, t0, t1, oldVx, oldVy, newVx, newVy, heading) {
+  const mid = bodyState(body, (t0 + t1) * .5);
+  const rvx = (oldVx + newVx) * .5 - mid.vx;
+  const rvy = (oldVy + newVy) * .5 - mid.vy;
+  const speed = Math.hypot(rvx, rvy);
+  const closing = -(rvx * hit.nx + rvy * hit.ny);
+  const tangent = Math.abs(rvx * -hit.ny + rvy * hit.nx);
+  const upright = dot(Math.cos(heading), Math.sin(heading), hit.nx, hit.ny) > .65;
+  let risk = 'risky';
+  if (body.kind === 'debris') {
+    const damage = Math.max(1, (speed - 2) * 5);
+    risk = damage >= ship.hull ? 'fatal' : 'risky';
+  } else if (body.kind === 'star' || !body.landable || speed >= 19 || closing >= 15) risk = 'fatal';
+  else if (closing <= 4.0 && tangent <= 3.0 && upright && speed < 6) risk = 'safe';
+  return { body, time: t1 - simTime, nx: hit.nx, ny: hit.ny,
+    speed, closing, tangent, upright, risk };
+}
+function damageShip(amount, reason) {
+  if (amount <= 0 || mode === 'end') return;
+  ship.hull = Math.max(0, ship.hull - amount);
+  if (ship.hull <= 0) endRun(reason);
+  else if (amount > 4) toast(`${reason} · hull ${Math.ceil(ship.hull)}%`, 'danger');
+}
+function attachAfterCollision(body, normal, t) {
+  const s = bodyState(body, t);
+  landedBody = body; mode = 'landed'; takeoffBody = null; takeoffTimer = 0; prediction = null;
+  surfaceNormal = { x: normal.x, y: normal.y };
+  ship.x = s.x + normal.x * (body.radius + SHIP_RADIUS + .25);
+  ship.y = s.y + normal.y * (body.radius + SHIP_RADIUS + .25);
+  ship.vx = s.vx; ship.vy = s.vy;
+  ship.av = 0; ship.enginePower = 0;
+}
+function bounceOff(body, hit, t1) {
+  const s = bodyState(body, t1);
+  const r = body.radius + SHIP_RADIUS + .8;
+  ship.x = s.x + hit.nx * r; ship.y = s.y + hit.ny * r;
+  let rvx = ship.vx - s.vx, rvy = ship.vy - s.vy;
+  const vn = dot(rvx, rvy, hit.nx, hit.ny);
+  if (vn < 0) { rvx -= hit.nx * vn * 1.35; rvy -= hit.ny * vn * 1.35; }
+  ship.vx = s.vx + rvx; ship.vy = s.vy + rvy;
+}
+function handleCollisions(oldX, oldY, newX, newY, t0, t1, oldVx, oldVy, bodies) {
+  let first = null;
+  for (const body of bodies) {
+    if (body.kind === 'gate' || body.kind === 'cache') continue; // non-solid navigation/recovery triggers
+    const hit = segmentCircleHit(body, oldX, oldY, newX, newY, t0, t1);
+    if (!hit) continue;
+    // A just-launched ship is allowed to move away from its departure surface.
+    // It remains subject to gravity and collisions as soon as it comes back.
+    if (takeoffBody === body && takeoffTimer > 0) {
+      const s = bodyState(body, t1);
+      const outward = dot(ship.x - s.x, ship.y - s.y, ship.vx - s.vx, ship.vy - s.vy);
+      if (outward >= -.05) continue;
+    }
+    if (!first || hit.u < first.hit.u) first = { body, hit };
+  }
+  if (!first) return false;
+  const { body, hit } = first;
+  const info = impactInfo(body, hit, t0, t1, oldVx, oldVy, ship.vx, ship.vy, ship.angle);
+  ship.lastCollision = info;
+  if (body.kind === 'debris') {
+    const damage = Math.max(1, (info.speed - 2) * 5);
+    damageShip(damage, `Debris impact at ${fmtSpeed(info.speed)}`);
+    bounceOff(body, hit, t1);
+    return true;
+  }
+  if (body.kind === 'star') {
+    endRun(`Stellar contact on ${body.name} at ${fmtSpeed(info.speed)}`);
+    return true;
+  }
+  if (!body.landable) {
+    endRun(`Fatal impact on ${body.name} at ${fmtSpeed(info.speed)}`);
+    return true;
+  }
+  if (info.risk === 'fatal') {
+    // FATAL is a physical outcome, not merely damage that a large hull can
+    // occasionally absorb. Prediction and collision outcomes use one rule.
+    endRun(`Fatal impact on ${body.name} at ${fmtSpeed(info.speed)}`);
+    return true;
+  }
+  const safe = info.risk === 'safe';
+  if (!safe) {
+    const roughDamage = Math.max(2, (info.speed - 3) * 4 + (info.upright ? 0 : 8));
+    damageShip(roughDamage, `Rough landing on ${body.name} · ${fmtSpeed(info.speed)}`);
+    if (mode === 'end') return true;
+  }
+  attachAfterCollision(body, hit, t1);
+  toast(safe ? `Safe touchdown on ${body.name}. ENTER for services; SPACE for liftoff.` :
+    `Rough touchdown on ${body.name}; hull damaged. ENTER for services.`, safe ? '' : 'warn');
+  return true;
+}
+function applyHeat(t, h) {
+  if (mode !== 'flying') return;
+  for (let index = currentSystemIndex - 1; index <= currentSystemIndex + 1; index++) {
+    const system = systems.get(index);
+    if (!system) continue;
+    const s = bodyState(system.star, t);
+    const d = Math.hypot(ship.x - s.x, ship.y - s.y);
+    const heatRadius = system.star.radius * 3 + 35;
+    if (d < heatRadius) {
+      const now = performance.now();
+      if (now - lastHeatWarningAt > 1500) {
+        lastHeatWarningAt = now;
+        toast(`STELLAR HEAT near ${system.star.name} · hull is taking damage`, 'danger');
+      }
+      damageShip((2.5 + system.index * .45) * h, `Stellar heat near ${system.star.name}`);
+      if (mode === 'end') return;
+    }
+  }
+}
+
+function updatePilotControls(realDt) {
+  if (mode !== 'flying' && mode !== 'landed') return;
+  if (input.engine && ship.fuel > 0) {
+    if (mode === 'landed') takeOff();
+    ship.enginePower = Math.min(1, ship.enginePower + realDt * 3.4);
+  } else {
+    ship.enginePower = 0;
+  }
+  if (mode === 'flying' && input.engine && ship.enginePower > 0) {
+    const before = ship.fuel;
+    ship.fuel = Math.max(0, ship.fuel - fuelBurnRate() * ship.enginePower * realDt);
+    if (before > 0 && ship.fuel === 0) toast('Fuel exhausted. Coast to a station or use a distress beacon.', 'warn');
+  }
+  const turnKeys = input.left || input.right;
+  const guidanceKey = input.prograde || input.retrograde;
+  if (turnKeys || guidanceKey) ship.stabilizeTimer = 0;
+  else ship.stabilizeTimer = (ship.stabilizeTimer || 0) + realDt;
+
+  let torque = 0;
+  const maxTorque = rcsAccel();
+  if (guidanceKey && mode === 'flying') {
+    // Prograde/retrograde use the same inertial velocity shown by the green
+    // VEL marker. Local relative velocity remains available in LOCAL NAV.
+    const vx = ship.vx, vy = ship.vy;
+    const speed = Math.hypot(vx, vy);
+    if (speed > .35) {
+      let desired = Math.atan2(vy, vx) + (input.retrograde ? Math.PI : 0);
+      const error = wrapAngle(desired - ship.angle);
+      const desiredRate = clamp(error * 2.5, -2, 2);
+      torque = clamp((desiredRate - ship.av) * 14.0, -maxTorque, maxTorque);
+    } else {
+      torque = clamp(-ship.av * 8, -maxTorque, maxTorque);
+    }
+  } else if (turnKeys && !(input.left && input.right)) {
+    // Positive mathematical angle is clockwise on the canvas; left is CCW.
+    const direction = (input.right ? 1 : 0) - (input.left ? 1 : 0);
+    torque = direction * maxTorque;
+  } else if (ship.stabilizer && !turnKeys && !guidanceKey && ship.stabilizeTimer > .12 && mode === 'flying') {
+    // The stabilizer only cancels rotation. It never selects a heading.
+    torque = clamp(-ship.av * 12, -maxTorque, maxTorque);
+  }
+  ship.rcsTorque = torque;
+}
+
+function integrateFlyingSubstep(h, controlScale) {
+  if (mode !== 'flying') return;
+  const bodies = activeBodies();
+  const t0 = simTime, t1 = t0 + h;
+  const oldX = ship.x, oldY = ship.y, oldVx = ship.vx, oldVy = ship.vy;
+  const g = gravityAt(ship.x, ship.y, t0, bodies);
+  let thrustX = 0, thrustY = 0;
+  if (input.engine && ship.fuel > 0 && ship.enginePower > 0) {
+    const a = thrustAccel() * ship.enginePower * controlScale;
+    thrustX = Math.cos(ship.angle) * a; thrustY = Math.sin(ship.angle) * a;
+  }
+  // Actuator impulse is integrated in pilot time. During warp gravity and
+  // ephemerides advance by h, while RCS/main-engine effect per real second is
+  // deliberately unchanged, as required by the baseline controls.
+  ship.vx += (g.x + thrustX) * h;
+  ship.vy += (g.y + thrustY) * h;
+  ship.x += ship.vx * h; ship.y += ship.vy * h;
+  // Attitude is advanced once per pilot tick in physicsTick(), not once per
+  // world substep. This keeps RCS response identical during time warp.
+  simTime = t1;
+  takeoffTimer = Math.max(0, takeoffTimer - h * controlScale);
+  if (takeoffTimer === 0) takeoffBody = null;
+  handleCollisions(oldX, oldY, ship.x, ship.y, t0, t1, oldVx, oldVy, bodies);
+  applyHeat(t1, h);
+}
+function advanceLandedSubstep(h) {
+  simTime += h;
+  if (landedBody) {
+    const s = bodyState(landedBody, simTime);
+    ship.x = s.x + surfaceNormal.x * (landedBody.radius + SHIP_RADIUS + .25);
+    ship.y = s.y + surfaceNormal.y * (landedBody.radius + SHIP_RADIUS + .25);
+    ship.vx = s.vx; ship.vy = s.vy;
+  }
+}
+function advanceAttitude() {
+  if (mode !== 'flying') return;
+  const oldAv = ship.av;
+  ship.av += ship.rcsTorque * BASE_DT;
+  if (ship.stabilizer && !input.left && !input.right && !input.prograde && !input.retrograde &&
+      ((oldAv > 0 && ship.av < 0) || (oldAv < 0 && ship.av > 0))) ship.av = 0;
+  ship.angle = wrapAngle(ship.angle + ship.av * BASE_DT);
+}
+function physicsTick() {
+  if (paused || mode === 'end') return;
+  const warping = input.warp && mode !== 'end';
+  const rate = warping ? WARP_RATE : 1;
+  updatePilotControls(BASE_DT);
+  for (let i = 0; i < rate; i++) {
+    if (mode === 'landed') advanceLandedSubstep(BASE_DT);
+    else integrateFlyingSubstep(BASE_DT, 1 / rate);
+    if (mode === 'end') return;
+  }
+  advanceAttitude();
+  // Entering a newly generated system is based on the nearest stellar origin,
+  // not on an invisible boundary or a teleport.
+  let nearestIndex = currentSystemIndex, nearestD = Infinity;
+  for (let index = currentSystemIndex - 2; index <= currentSystemIndex + 2; index++) {
+    const system = systems.get(index);
+    if (!system) continue;
+    const d = Math.hypot(ship.x - system.origin.x, ship.y - system.origin.y);
+    if (d < nearestD) { nearestD = d; nearestIndex = index; }
+  }
+  if (nearestIndex !== currentSystemIndex && nearestD < 1800) {
+    currentSystemIndex = nearestIndex;
+    ensureSystemsThrough(currentSystemIndex);
+    generateSystemMissions(currentSystemIndex);
+    toast(`Entering ${systems.get(currentSystemIndex).star.name} system. New contracts are on the map (T).`, '');
+  }
+  checkMissions();
+}
+
+function predictedImpactRisk(info) {
+  if (!info) return '';
+  return info.risk === 'safe' ? 'SAFE' : info.risk === 'fatal' ? 'FATAL' : 'RISKY';
+}
+function buildPrediction() {
+  if (!ship || mode !== 'flying' || !targetBody) { prediction = null; return; }
+  const bodies = activeBodies();
+  const bodyIndices = new Map();
+  bodies.forEach((body, index) => bodyIndices.set(body, index));
+  const parentIndices = bodies.map(body => body.parent ?
+    (bodyIndices.has(body.parent) ? bodyIndices.get(body.parent) : -1) : -2);
+  let ephemeris = predictionEphemeris(bodies, simTime, parentIndices);
+  let predictionTime = simTime;
+  const targetIndex = bodies.indexOf(targetBody);
+  const state = { x: ship.x, y: ship.y, vx: ship.vx, vy: ship.vy };
+  // The path is integrated in world time, but its labels and horizon are in
+  // real seconds at the currently held warp rate.
+  const warpRate = input.warp ? WARP_RATE : 1;
+  const points = [{ x: state.x, y: state.y, t: simTime }];
+  // Each nav level adds eight real seconds; the cap keeps late-run prediction
+// bounded even after several station upgrades.
+const maxSteps = Math.min(1440, 720 + upgradeLevel('nav') * 480) * warpRate;
+  let impact = null, intercept = null;
+  let closestTarget = Infinity;
+  let predictedHeading = ship.angle, angularVelocity = ship.av;
+  let stabilizeElapsed = (input.left || input.right || input.prograde || input.retrograde) ? 0 : (ship.stabilizeTimer || 0);
+  let tickTorque = 0;
+  for (let i = 0; i < maxSteps; i++) {
+    if (i % warpRate === 0) {
+      stabilizeElapsed += BASE_DT;
+      tickTorque = ship.stabilizer && stabilizeElapsed > .12 ? clamp(-angularVelocity * 12, -rcsAccel(), rcsAccel()) : 0;
+    }
+    const oldX = state.x, oldY = state.y, oldVx = state.vx, oldVy = state.vy;
+    const t0 = predictionTime, t1 = t0 + BASE_DT;
+    ballisticStep(state, t0, BASE_DT, bodies, ephemeris);
+    const nextEphemeris = predictionEphemeris(bodies, t1, parentIndices);
+    let first = null;
+    for (let bodyIndex = 0; bodyIndex < bodies.length; bodyIndex++) {
+      const body = bodies[bodyIndex];
+      if (body.kind === 'gate' || body.kind === 'cache') continue;
+      const hit = segmentCircleHit(body, oldX, oldY, state.x, state.y, t0, t1,
+        ephemeris[bodyIndex], nextEphemeris[bodyIndex]);
+      if (!hit) continue;
+      if (takeoffBody === body && takeoffTimer > 0 && (i / warpRate) * BASE_DT < .8) {
+        const s = bodyState(body, t1);
+        if (dot(state.x - s.x, state.y - s.y, state.vx - s.vx, state.vy - s.vy) >= -.05) continue;
+      }
+      if (!first || hit.u < first.hit.u) first = { body, hit };
+    }
+    if (first) {
+      const info = impactInfo(first.body, first.hit, t0, t1, oldVx, oldVy,
+        state.vx, state.vy, predictedHeading);
+      info.time = (t1 - simTime) / warpRate;
+      impact = info;
+      points.push({ x: state.x, y: state.y, t: t1 });
+      break;
+    }
+    points.push({ x: state.x, y: state.y, t: t1 });
+    const ts = targetIndex >= 0 ? nextEphemeris[targetIndex] : bodyState(targetBody, t1);
+    const d = Math.hypot(state.x - ts.x, state.y - ts.y);
+    const trigger = targetBody.kind === 'gate' ? targetBody.radius + 34 :
+      targetBody.kind === 'cache' ? targetBody.radius + 24 : targetBody.radius * 3 + SHIP_RADIUS;
+    if (d < closestTarget) { closestTarget = d; }
+    if (d <= trigger && !intercept) intercept = { time: (t1 - simTime) / warpRate, x: ts.x, y: ts.y };
+    // Attitude is updated once per pilot tick, matching advanceAttitude().
+    // This keeps impact upright/safe classifications trustworthy even when the
+    // stabilizer is cancelling an existing rotation.
+    if ((i + 1) % warpRate === 0) {
+      const oldAv = angularVelocity;
+      angularVelocity += tickTorque * BASE_DT;
+      if (ship.stabilizer && ((oldAv > 0 && angularVelocity < 0) || (oldAv < 0 && angularVelocity > 0))) angularVelocity = 0;
+      predictedHeading = wrapAngle(predictedHeading + angularVelocity * BASE_DT);
+    }
+    ephemeris = nextEphemeris;
+    predictionTime = t1;
+  }
+  prediction = { points, impact, intercept, builtAt: simTime, rate: warpRate, target: targetBody,
+    systemIndex: currentSystemIndex, frameBody: navigationFrame() };
+  const imminent = impact && impact.time < 2.5 && impact.risk !== 'safe';
+  if (imminent && !impactWarningPlayed) { playWarning(); impactWarningPlayed = true; }
+  if (!imminent) impactWarningPlayed = false;
+}
+
+/* --------------------------------------------------------------------------
+ * Interface, dialogue, station services, and sound
+ * -------------------------------------------------------------------------- */
+function toast(message, type = '') {
+  const layer = document.getElementById('toastLayer');
+  if (!layer) return;
+  while (layer.children.length >= 3) layer.removeChild(layer.firstChild);
+  const el = document.createElement('div');
+  el.className = `toast ${type || ''}`;
+  const text = document.createElement('span'); text.textContent = message; el.appendChild(text);
+  const skip = document.createElement('button'); skip.className = 'toast-skip'; skip.textContent = 'SKIP ×';
+  skip.title = 'Skip this message'; skip.addEventListener('click', () => el.remove()); el.appendChild(skip);
+  layer.appendChild(el);
+  setTimeout(() => { if (el.parentNode) el.remove(); }, 6500);
+}
+function clearFlightInput() {
+  for (const key of Object.keys(input)) input[key] = false;
+  syncTouchButtons();
+}
+function ensureAudio() {
+  if (!soundOn) return;
+  try {
+    if (!audioContext) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      audioContext = new AC();
+      engineOscillator = audioContext.createOscillator();
+      engineGain = audioContext.createGain();
+      engineOscillator.type = 'sawtooth'; engineOscillator.frequency.value = 72;
+      engineGain.gain.value = 0;
+      engineOscillator.connect(engineGain); engineGain.connect(audioContext.destination);
+      engineOscillator.start();
+    }
+    if (audioContext.state === 'suspended') audioContext.resume();
+  } catch (_) { /* Audio is optional. */ }
+}
+function updateAudio() {
+  if (!audioContext || !engineGain || !engineOscillator) return;
+  const now = audioContext.currentTime;
+  const active = soundOn && mode === 'flying' && input.engine && ship && ship.fuel > 0;
+  engineGain.gain.setTargetAtTime(active ? .018 + ship.enginePower * .025 : 0, now, .04);
+  engineOscillator.frequency.setTargetAtTime(65 + (ship?.enginePower || 0) * 45, now, .05);
+}
+function tone(freq, duration, volume = .035, type = 'sine') {
+  if (!soundOn) return;
+  ensureAudio(); if (!audioContext) return;
+  const osc = audioContext.createOscillator(), gain = audioContext.createGain();
+  osc.type = type; osc.frequency.value = freq;
+  gain.gain.setValueAtTime(volume, audioContext.currentTime);
+  gain.gain.exponentialRampToValueAtTime(.0001, audioContext.currentTime + duration);
+  osc.connect(gain); gain.connect(audioContext.destination);
+  osc.start(); osc.stop(audioContext.currentTime + duration);
+}
+function playChime() { tone(660, .16, .035); setTimeout(() => tone(990, .22, .025), 110); }
+function playWarning() { tone(180, .18, .045, 'square'); }
+
+function escapeHtml(value) {
+  return String(value).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+function findBodyById(id) {
+  for (const system of systems.values()) for (const body of system.bodies) if (body.id === id) return body;
+  return null;
+}
+function findMissionById(id) {
+  for (const system of systems.values()) for (const mission of system.missions) if (mission.id === id) return mission;
+  return null;
+}
+function targetTelemetry() {
+  if (!targetBody || !ship) return { d: 0, closing: 0, state: { x: 0, y: 0, vx: 0, vy: 0 } };
+  const s = bodyState(targetBody, simTime);
+  const dx = s.x - ship.x, dy = s.y - ship.y;
+  const d = Math.hypot(dx, dy) || 1;
+  const rvx = ship.vx - s.vx, rvy = ship.vy - s.vy;
+  // Positive means the range is shrinking (the ship is approaching).
+  // rv is ship-relative-to-target, while dx points from ship to target.
+  const closing = dx / d * rvx + dy / d * rvy;
+  return { d, closing, state: s };
+}
+function massLabel(body) {
+  if (!body) return '—';
+  const system = systems.get(body.systemIndex);
+  const stellar = system ? system.star.mu : 160000;
+  if (body.kind === 'star') return '1.00×';
+  if (body.mu <= 0) return 'no mass';
+  const ratio = body.mu / stellar;
+  return ratio < .001 ? `${ratio.toExponential(1)}×` : `${ratio.toFixed(3)}×`;
+}
+function updateHud() {
+  if (!ship) return;
+  currentFrameBody = navigationFrame(); nearestBody = nearestSolidBody();
+  const speed = Math.hypot(ship.vx, ship.vy);
+  let localSpeed = speed, altitude = 0, frameName = 'SYSTEM';
+  if (currentFrameBody) {
+    const s = bodyState(currentFrameBody, simTime);
+    localSpeed = Math.hypot(ship.vx - s.vx, ship.vy - s.vy);
+    altitude = Math.max(0, Math.hypot(ship.x - s.x, ship.y - s.y) - currentFrameBody.radius);
+    frameName = currentFrameBody.name;
+  } else if (nearestBody) {
+    const s = bodyState(nearestBody, simTime); altitude = Math.max(0, Math.hypot(ship.x - s.x, ship.y - s.y) - nearestBody.radius);
+    frameName = nearestBody.name;
+  }
+  setText('speedValue', fmtNumber(speed)); setText('localSpeedValue', `${fmtNumber(localSpeed)} local`);
+  setText('targetRangeValue', targetBody ? fmtDistance(targetTelemetry().d) : '—');
+  setText('altitudeValue', fmtDistance(altitude)); setText('frameValue', frameName);
+  setText('nearestValue', nearestBody ? `${nearestBody.name} · ${massLabel(nearestBody)}` : 'Deep space');
+  setText('fuelValue', `${Math.ceil(ship.fuel)} / ${ship.maxFuel}`);
+  setText('hullValue', `${Math.ceil(ship.hull)} / ${ship.maxHull}`);
+  document.getElementById('fuelFill').style.width = `${clamp(ship.fuel / ship.maxFuel * 100, 0, 100)}%`;
+  document.getElementById('hullFill').style.width = `${clamp(ship.hull / ship.maxHull * 100, 0, 100)}%`;
+  document.getElementById('fuelFill').style.backgroundColor = ship.fuel < 20 ? 'var(--red)' : '';
+  document.getElementById('hullFill').style.backgroundColor = ship.hull < 35 ? 'var(--red)' : '';
+  setText('engineValue', `${Math.round(ship.enginePower * 100)}% · ${thrustAccel().toFixed(1)} m/s²`);
+  setText('stabilizerValue', ship.stabilizer ? 'ON · damping' : 'OFF · free spin');
+  setText('warpValue', input.warp && mode !== 'end' ? `×${WARP_RATE} HOLD` : '×1 normal');
+  setText('zoomValue', `${viewScaleSmooth.toFixed(2)}×`);
+  setText('moneyValue', fmtCredits(money)); setText('scoreValue', fmtCredits(score));
+  setText('bestValue', `BEST ${fmtCredits(bestScore)}`); setText('systemValue', `SYS ${String(currentSystemIndex + 1).padStart(2, '0')}`);
+  setText('conditionFuel', `${Math.ceil(ship.fuel)} FUEL`); setText('conditionHull', `${Math.ceil(ship.hull)} HULL`);
+  setText('conditionEngine', `ENGINE ${Math.round(ship.enginePower * 100)}%`);
+  setText('conditionStabilizer', ship.stabilizer ? 'STABILIZER ON' : 'STABILIZER OFF');
+  const telemetry = targetTelemetry();
+  let kicker = 'FREE NAVIGATION', name = targetBody?.name || 'Choose a target', meta = '';
+  if (trackedMission && trackedMission.status !== 'complete') {
+    kicker = trackedMission === mainMission ? 'MAIN OBJECTIVE' : 'SIDE CONTRACT';
+    name = trackedMission.title;
+    const approach = telemetry.closing >= 0 ? `APPROACH ${fmtSpeed(telemetry.closing)}` : `SEPARATING ${fmtSpeed(-telemetry.closing)}`;
+    meta = `${fmtDistance(telemetry.d)} · ${approach} · REWARD ${fmtCredits(trackedMission.reward)}`;
+  } else if (targetBody) {
+    const approach = telemetry.closing >= 0 ? `APPROACH ${fmtSpeed(telemetry.closing)}` : `SEPARATING ${fmtSpeed(-telemetry.closing)}`;
+    meta = `${fmtDistance(telemetry.d)} · ${approach} · MASS ${massLabel(targetBody)}`;
+    if (mainMission && mainMission.status === 'active') meta += ` · MAIN: ${mainMission.title}`;
+  }
+  setText('objectiveKicker', kicker); setText('objectiveName', name); setText('objectiveMeta', meta);
+  const condition = mode === 'landed' ? 'LANDED · SPACE liftoff / ENTER services' :
+    input.warp ? `TIME WARP ×${WARP_RATE} · release W for normal speed` :
+    ship.fuel <= 0 ? 'NO FUEL · coast, land, or call distress' : 'Coasting under moving gravity';
+  setText('conditionMessage', condition);
+  updateAudio();
+}
+
+function showModal(type) {
+  modalType = type; paused = true; accumulator = 0;
+  clearFlightInput();
+  document.getElementById('modalBackdrop').classList.remove('hidden');
+  if (type === 'map') renderMap();
+  else if (type === 'station') renderStation();
+  else if (type === 'pause') renderPause();
+  else if (type === 'help') renderHelp();
+}
+function closeModal() {
+  modalType = null; paused = false;
+  document.getElementById('modalBackdrop').classList.add('hidden');
+  clearFlightInput(); accumulator = 0;
+}
+function togglePause() {
+  if (mode === 'end') return;
+  if (modalType) closeModal();
+  else showModal('pause');
+}
+function refreshModalIfOpen() {
+  if (!modalType) return;
+  if (modalType === 'map') renderMap();
+  else if (modalType === 'station' && landedBody) renderStation();
+}
+function renderPause() {
+  document.getElementById('modal').innerHTML = `
+    <div class="modal-head"><div><h2>FLIGHT PAUSED</h2><p>The simulation is holding. Your run and best score are safe.</p></div>
+      <button class="close-btn" data-close>RESUME · ESC</button></div>
+    <div class="station-services">
+      <button class="modal-action" data-close>RESUME FLIGHT</button>
+      <button class="modal-action" data-sound>SOUND: ${soundOn ? 'ON' : 'OFF'}</button>
+      <button class="modal-action" data-help>CONTROLS &amp; HELP</button>
+    </div>
+    <p class="help-note">ESC toggles this menu. Sound can also be switched here at any time. A new run is available only from the run-end screen.</p>`;
+}
+function renderHelp() {
+  document.getElementById('modal').innerHTML = `
+    <div class="modal-head"><div><h2>FLIGHT MANUAL</h2><p>No manual required for the basics: hold SPACE to lift off from the starting moon.</p></div>
+      <button class="close-btn" data-close>CLOSE · ESC</button></div>
+    <div class="help-grid">
+      <div><h3>KEYBOARD / RIGHT-HAND FLIGHT</h3><table>
+        <tr><td>← / →</td><td>Hold RCS turn left (CCW) / right. Release to let the stabilizer stop rotation.</td></tr>
+        <tr><td>↑ / ↓</td><td>Hold to point along / against the inertial velocity shown by the green VEL marker.</td></tr>
+        <tr><td>SPACE</td><td>Hold main engine; ignition also lifts off a landed ship.</td></tr>
+        <tr><td>S</td><td>Toggle stabilizer. Off means you keep rotating after release.</td></tr>
+        <tr><td>W</td><td>Hold for ×4 simulation warp; release returns to normal. Actuator effect does not increase.</td></tr>
+        <tr><td>- / =</td><td>Hold to zoom out / in. Mouse wheel and two-finger pinch also work.</td></tr>
+        <tr><td>TAB</td><td>Next mission target; available contracts are accepted as you track them.</td></tr>
+        <tr><td>T</td><td>Targets, orbital map, distances, offers, and mission acceptance.</td></tr>
+        <tr><td>V</td><td>Hold to show the whole current star system.</td></tr>
+        <tr><td>ENTER</td><td>Open station/field services when landed; confirm a highlighted menu item.</td></tr>
+        <tr><td>ESC</td><td>Pause, settings, sound, and this help screen.</td></tr>
+      </table></div>
+      <div><h3>TOUCH / LEFT + RIGHT THUMBS</h3><p class="help-note">The four arrow buttons at lower left hold turn/prograde/retrograde. The large amber button at lower right is the main engine. The seven small buttons along the bottom are STAB, WARP, TARGET, MAP, SYSTEM, DOCK, and MENU. Pinch with two fingers on the flight view to zoom.</p>
+      <h3>READING THE FLIGHT PATH</h3><p class="help-note">Cyan is the primary inertial path; time marks show future positions. Green local guidance uses the strongest nearby gravitational body. A body impact marker reports time, speed, and SAFE/RISKY/FATAL risk. Paths include moving bodies and stop at the first solid impact.</p>
+      <h3>THE LOOP</h3><p class="help-note">Track a contract with TAB or T. Fly close for surveys, make a careful landing for touchdown contracts, and thread the corridor to reach the next generated system. Refuel, repair, buy upgrades, or sell them at stations. Score counts every mission credit earned, even after spending.</p></div>
+    </div>`;
+}
+
+function renderMap() {
+  const system = systems.get(currentSystemIndex) || systems.values().next().value;
+  if (!system) return;
+  const telemetryBodies = [...system.bodies];
+  const next = systems.get(system.index + 1);
+  if (next) telemetryBodies.push(next.star, ...next.gates);
+  const rows = telemetryBodies.map(body => {
+    const s = bodyState(body, simTime); const d = Math.hypot(ship.x - s.x, ship.y - s.y);
+    const offer = body.kind === 'cache' ? 'Derelict signal · recovery contract' : body.kind === 'gate' ? 'Next system corridor' : body.station ? 'Fuel · repair · upgrades' :
+      body.kind === 'star' ? 'Stellar gravity / heat hazard' : body.kind === 'debris' ? 'Hazard · no landing' : 'Gravity well · landing possible';
+    return `<div class="map-row"><div><div class="place-name">${escapeHtml(body.name)}</div>
+      <div class="place-detail">${fmtDistance(d)} · ${escapeHtml(massLabel(body))} · ${escapeHtml(offer)}</div></div>
+      <button data-place="${escapeHtml(body.id)}">TARGET</button></div>`;
+  }).join('');
+  const missionCards = system.missions.map(m => {
+    const s = bodyState(m.target, simTime); const d = Math.hypot(ship.x - s.x, ship.y - s.y);
+    const status = m.status === 'complete' ? 'COMPLETE' : m.status === 'active' ? 'MAIN' : m.status === 'accepted' ? 'ACCEPTED' : 'AVAILABLE';
+    return `<div class="mission-card"><h3>${escapeHtml(m.title)} · ${status}</h3>
+      <p>${escapeHtml(m.description)}</p><div class="card-footer"><span>${fmtDistance(d)} · ${fmtCredits(m.reward)}</span>
+      <button data-mission="${escapeHtml(m.id)}" ${m.status === 'complete' ? 'disabled' : ''}>${m.status === 'available' ? 'ACCEPT + TRACK' : 'TRACK'}</button></div></div>`;
+  }).join('');
+  document.getElementById('modal').innerHTML = `
+    <div class="modal-head"><div><h2>TARGETS / ${escapeHtml(system.star.name)} SYSTEM</h2>
+      <p>Arrows highlight menu items, ENTER confirms. TAB cycles contracts without leaving the flight controls.</p></div>
+      <button class="close-btn" data-close>CLOSE · ESC</button></div>
+    <div class="map-layout"><canvas id="mapCanvas"></canvas><div class="map-list">${rows}</div></div>
+    <h3 style="color:var(--amber);font-size:12px;font-weight:500">CONTRACTS IN THIS SYSTEM</h3><div class="mission-list">${missionCards || '<p class="help-note">No active contracts. Fly onward.</p>'}</div>`;
+  requestAnimationFrame(drawMapCanvas);
+}
+function drawMapCanvas() {
+  const canvas = document.getElementById('mapCanvas'); if (!canvas) return;
+  const system = systems.get(currentSystemIndex); if (!system) return;
+  const rect = canvas.getBoundingClientRect(); const dpr = Math.min(window.devicePixelRatio || 1, 4);
+  canvas.width = Math.max(1, Math.round(rect.width * dpr)); canvas.height = Math.max(1, Math.round(rect.height * dpr));
+  const ctx = canvas.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const w = rect.width, h = rect.height; ctx.clearRect(0, 0, w, h); ctx.fillStyle = '#030a12'; ctx.fillRect(0, 0, w, h);
+  const range = systemViewExtent(system), scale = Math.min(w, h) / (range * 2.25);
+  const cx = w / 2, cy = h / 2;
+  const project = (x, y) => ({ x: cx + (x - system.origin.x) * scale, y: cy + (y - system.origin.y) * scale });
+  ctx.strokeStyle = 'rgba(100,180,195,.18)'; ctx.lineWidth = 1;
+  for (const p of system.planets) {
+    ctx.beginPath(); ctx.arc(cx, cy, p.orbitRadius * scale, 0, TAU); ctx.stroke();
+  }
+  const star = project(system.origin.x, system.origin.y);
+  ctx.fillStyle = '#ffd58a'; ctx.beginPath(); ctx.arc(star.x, star.y, Math.max(3, system.star.radius * scale), 0, TAU); ctx.fill();
+  for (const body of [...system.planets, ...system.moons, ...system.caches, ...system.debris, ...system.gates]) {
+    const s = bodyState(body, simTime), p = project(s.x, s.y);
+    if (body.kind === 'cache') {
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(simTime * .7);
+      ctx.strokeStyle = '#ffc978'; ctx.lineWidth = 1.2;
+      const r = Math.max(3, body.radius * scale);
+      ctx.beginPath(); ctx.moveTo(r, 0); ctx.lineTo(0, r); ctx.lineTo(-r, 0); ctx.lineTo(0, -r); ctx.closePath(); ctx.stroke();
+      ctx.restore();
+    } else {
+      ctx.fillStyle = body.kind === 'gate' ? '#83e6ed' : body.color || '#a6b1ad';
+      ctx.beginPath(); ctx.arc(p.x, p.y, Math.max(2, body.radius * scale), 0, TAU); ctx.fill();
+    }
+  }
+  if (currentSystemIndex === system.index) {
+    const p = project(ship.x, ship.y); ctx.strokeStyle = '#a4f2c5'; ctx.beginPath(); ctx.arc(p.x, p.y, 5, 0, TAU); ctx.stroke();
+  }
+  ctx.fillStyle = '#7993a3'; ctx.font = '9px monospace'; ctx.fillText('ORBITAL EPHEMERIS · NOT TO SCALE', 8, h - 8);
+}
+
+function renderStation() {
+  const body = landedBody; if (!body) { closeModal(); return; }
+  const fuelAmount = Math.min(25, ship.maxFuel - ship.fuel), repairAmount = Math.min(30, ship.maxHull - ship.hull);
+  const fp = fuelPrice(fuelAmount, body), rp = repairPrice(repairAmount, body);
+  const distressKey = `system-${body.systemIndex}`;
+  const offers = body.station ? stationOffers(body) : [];
+  const offerCards = offers.map((offer, i) => `<div class="upgrade-card"><h3>${escapeHtml(offer.name)}</h3>
+    <p>${escapeHtml(offer.description)}</p><div class="card-footer"><span>${fmtCredits(offer.price)}</span>
+    <button data-upgrade="${i}" ${offer.sold || money < offer.price ? 'disabled' : ''}>${offer.sold ? 'INSTALLED' : 'BUY'}</button></div></div>`).join('');
+  const owned = ship.upgrades.map((u, i) => {
+    const def = UPGRADE_DEFS.find(d => d.id === u.id);
+    return `<div class="map-row"><div><div class="place-name">${escapeHtml(def?.name || u.id)}</div><div class="place-detail">Installed upgrade · sell for 45%</div></div>
+      <button data-sell="${i}">SELL +${fmtCredits(Math.floor(u.price * .45))}</button></div>`;
+  }).join('');
+  document.getElementById('modal').innerHTML = `
+    <div class="modal-head"><div><h2>${body.station ? escapeHtml(body.name) + ' STATION' : 'FIELD LANDER · ' + escapeHtml(body.name)}</h2>
+      <p>${body.station ? 'Mira at Vesper Control: “Take your time. The gravity is not going anywhere.”' : 'No full station here, but the emergency beacon can answer once per system.'}</p></div>
+      <button class="close-btn" data-close>CLOSE · ESC</button></div>
+    <div class="station-services">
+      <button class="modal-action" data-service="fuel" ${fuelAmount <= 0 || money < fp ? 'disabled' : ''}>REFUEL +${Math.round(fuelAmount)}<br><small>${fmtCredits(fp)}</small></button>
+      <button class="modal-action" data-service="repair" ${repairAmount <= 0 || money < rp ? 'disabled' : ''}>REPAIR +${Math.round(repairAmount)} HULL<br><small>${fmtCredits(rp)}</small></button>
+      <button class="modal-action" data-service="distress" ${distressUsed.has(distressKey) ? 'disabled' : ''}>DISTRESS +15 FUEL<br><small>ONE PER SYSTEM</small></button>
+    </div>
+    <p class="help-note">CREDITS ${fmtCredits(money)} · FUEL ${Math.ceil(ship.fuel)}/${ship.maxFuel} · HULL ${Math.ceil(ship.hull)}/${ship.maxHull}. Upgrades are optional; familiar systems become easier as your ship improves.</p>
+    ${body.station ? `<h3 style="color:var(--amber);font-size:12px;font-weight:500">AVAILABLE UPGRADES</h3><div class="upgrade-grid">${offerCards || '<p class="help-note">No upgrade stock at this port.</p>'}</div>` : ''}
+    <div class="owned-list"><h3 style="color:var(--amber);font-size:12px;font-weight:500">INSTALLED / SELL IN A PINCH</h3>${owned || '<p class="help-note">No upgrades installed. Your stock rocket is ready.</p>'}</div>`;
+}
+
+function handleModalKey(event) {
+  if (!modalType) return false;
+  if (event.key === 'Escape') { event.preventDefault(); closeModal(); return true; }
+  if ((event.key === 't' || event.key === 'T') && modalType === 'map') {
+    event.preventDefault(); closeModal(); return true;
+  }
+  if (event.key === 'Tab') { event.preventDefault(); cycleTarget(); return true; }
+  const buttons = [...document.querySelectorAll('#modal button:not(:disabled)')];
+  if (!buttons.length) return true;
+  if (event.key === 'ArrowDown' || event.key === 'ArrowRight' || event.key === 'ArrowUp' || event.key === 'ArrowLeft') {
+    event.preventDefault();
+    const current = buttons.indexOf(document.activeElement);
+    let next = current + (event.key === 'ArrowDown' || event.key === 'ArrowRight' ? 1 : -1);
+    if (current < 0) next = 0; next = (next + buttons.length) % buttons.length;
+    buttons[next].focus(); return true;
+  }
+  if (event.key === 'Enter') {
+    event.preventDefault();
+    const button = document.activeElement && buttons.includes(document.activeElement) ? document.activeElement : buttons[0];
+    button.click(); return true;
+  }
+  return true;
+}
+function toggleSound() {
+  soundOn = !soundOn;
+  if (!soundOn && audioContext) { engineGain.gain.setTargetAtTime(0, audioContext.currentTime, .03); }
+  else ensureAudio();
+  renderPause(); updateHud();
+}
+
+/* --------------------------------------------------------------------------
+ * Canvas view, vector guidance, and the retro-technical rendering layer
+ * -------------------------------------------------------------------------- */
+const spaceCanvas = document.getElementById('space');
+const spaceCtx = spaceCanvas.getContext('2d');
+let viewportWidth = 0, viewportHeight = 0, pixelRatio = 1;
+let phoneHudTop = 215;
+const backgroundStars = [];
+{
+  const random = mulberry32(0x51A7E);
+  for (let i = 0; i < 190; i++) backgroundStars.push({ x: random(), y: random(), r: .35 + random() * 1.15, a: .18 + random() * .5 });
+}
+function resizeCanvas() {
+  viewportWidth = window.innerWidth; viewportHeight = window.innerHeight;
+  pixelRatio = Math.min(window.devicePixelRatio || 1, 4);
+  spaceCanvas.width = Math.round(viewportWidth * pixelRatio);
+  spaceCanvas.height = Math.round(viewportHeight * pixelRatio);
+  spaceCanvas.style.width = `${viewportWidth}px`; spaceCanvas.style.height = `${viewportHeight}px`;
+  spaceCtx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+  layoutResponsiveHud();
+}
+window.addEventListener('resize', resizeCanvas);
+function isPhoneLayout() { return viewportWidth <= 700; }
+function layoutResponsiveHud() {
+  const moneyPanel = document.getElementById('moneyPanel');
+  const objective = document.getElementById('objective');
+  if (!isPhoneLayout()) {
+    phoneHudTop = 120; moneyPanel.style.top = ''; objective.style.top = '';
+    return;
+  }
+  const flightBottom = document.getElementById('flightPanel').getBoundingClientRect().bottom;
+  moneyPanel.style.top = `${flightBottom + 4}px`;
+  const moneyBottom = moneyPanel.getBoundingClientRect().bottom;
+  objective.style.top = `${moneyBottom + 4}px`;
+  phoneHudTop = objective.getBoundingClientRect().bottom + 8;
+}
+function viewRect() {
+  if (isPhoneLayout()) return { left: 8, right: viewportWidth - 8, top: phoneHudTop, bottom: Math.max(phoneHudTop + 90, viewportHeight - 260) };
+  return { left: 20, right: viewportWidth - 20, top: 120, bottom: viewportHeight - 78 };
+}
+function viewCenter() {
+  const r = viewRect(); return { x: (r.left + r.right) / 2, y: (r.top + r.bottom) / 2 };
+}
+function worldToScreen(x, y) {
+  const c = viewCenter();
+  return { x: c.x + (x - camera.x) * camera.scale, y: c.y + (y - camera.y) * camera.scale };
+}
+function screenToWorld(x, y) {
+  const c = viewCenter(); return { x: camera.x + (x - c.x) / camera.scale, y: camera.y + (y - c.y) / camera.scale };
+}
+function fitScale(spanX, spanY) {
+  const r = viewRect();
+  return Math.min((r.right - r.left) / Math.max(1, spanX), (r.bottom - r.top) / Math.max(1, spanY));
+}
+function systemViewExtent(system) {
+  let extent = system.maxRadius + 100;
+  for (const gate of system.gates) {
+    extent = Math.max(extent, Math.hypot(gate.origin.x - system.origin.x, gate.origin.y - system.origin.y) + 60);
+  }
+  return extent;
+}
+function updateDesiredCamera() {
+  if (!ship || !targetBody) return;
+  const r = viewRect(), ts = bodyState(targetBody, simTime);
+  let cx = (ship.x + ts.x) * .5, cy = (ship.y + ts.y) * .5;
+  let autoScale;
+  const system = systems.get(currentSystemIndex);
+  if (input.systemView && system) {
+    const starState = bodyState(system.star, simTime);
+    const shipDistance = Math.hypot(ship.x - starState.x, ship.y - starState.y);
+    const range = Math.max(systemViewExtent(system), shipDistance + 130);
+    cx = (starState.x + ship.x) * .5; cy = (starState.y + ship.y) * .5;
+    autoScale = fitScale(range * 2, range * 2);
+  } else {
+    const imminentImpact = prediction?.impact && prediction.impact.time < 3.5;
+    let closeBody = imminentImpact ? prediction.impact.body : null;
+    if (!closeBody && mode === 'landed') closeBody = landedBody;
+    if (!closeBody && currentFrameBody) {
+      const fs = bodyState(currentFrameBody, simTime);
+      const surfaceDistance = Math.hypot(ship.x - fs.x, ship.y - fs.y) - currentFrameBody.radius;
+      if (surfaceDistance < currentFrameBody.radius * 1.25) closeBody = currentFrameBody;
+    }
+    if (closeBody) {
+      const bs = bodyState(closeBody, simTime);
+      cx = (ship.x + bs.x) * .5; cy = (ship.y + bs.y) * .5;
+      const closeSpan = closeBody.radius * (mode === 'landed' ? 16 : 11) + (mode === 'landed' ? 70 : 45);
+      autoScale = fitScale(closeSpan, closeSpan);
+      if (mode === 'landed') autoScale = Math.min(autoScale, 3.2);
+    } else {
+      const d = Math.hypot(ts.x - ship.x, ts.y - ship.y);
+      const span = Math.max(145, d + 150);
+      autoScale = fitScale(span, span);
+    }
+  }
+  autoScale = clamp(autoScale, .006, 4.5);
+  desiredCamera.x = cx; desiredCamera.y = cy;
+  desiredCamera.scale = clamp(autoScale * (input.systemView ? 1 : zoomBias), .004, 7);
+  // Manual zoom is allowed to crop the target, but never loses the ship.
+  if (zoomBias !== 1 && !input.systemView) {
+    const c = viewCenter();
+    const sx = c.x + (ship.x - desiredCamera.x) * desiredCamera.scale;
+    const sy = c.y + (ship.y - desiredCamera.y) * desiredCamera.scale;
+    const marginX = (r.right - r.left) * .40, marginY = (r.bottom - r.top) * .40;
+    if (sx < r.left + 12 || sx > r.right - 12) desiredCamera.x = ship.x - Math.sign(sx - c.x) * marginX / desiredCamera.scale;
+    if (sy < r.top + 12 || sy > r.bottom - 12) desiredCamera.y = ship.y - Math.sign(sy - c.y) * marginY / desiredCamera.scale;
+  }
+}
+function smoothCamera(dt, snap = false) {
+  updateDesiredCamera();
+  const t = snap ? 1 : 1 - Math.exp(-dt * 8);
+  camera.x = lerp(camera.x, desiredCamera.x, t);
+  camera.y = lerp(camera.y, desiredCamera.y, t);
+  camera.scale = lerp(camera.scale, desiredCamera.scale, t);
+  viewScaleSmooth = camera.scale;
+}
+
+function drawBackground() {
+  const ctx = spaceCtx;
+  ctx.fillStyle = '#050a12'; ctx.fillRect(0, 0, viewportWidth, viewportHeight);
+  const glow = ctx.createRadialGradient(viewportWidth * .52, viewportHeight * .43, 10,
+    viewportWidth * .52, viewportHeight * .43, Math.max(viewportWidth, viewportHeight) * .75);
+  glow.addColorStop(0, 'rgba(18,39,54,.22)'); glow.addColorStop(1, 'rgba(3,7,13,0)');
+  ctx.fillStyle = glow; ctx.fillRect(0, 0, viewportWidth, viewportHeight);
+  for (const star of backgroundStars) {
+    const twinkle = .82 + .18 * Math.sin(simTime * .35 + star.x * 30);
+    ctx.globalAlpha = star.a * twinkle; ctx.fillStyle = '#b6d5dc';
+    ctx.beginPath(); ctx.arc(star.x * viewportWidth, star.y * viewportHeight, star.r, 0, TAU); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+}
+function drawOrbits() {
+  const ctx = spaceCtx;
+  if (camera.scale < .018 && !input.systemView) return;
+  for (let index = currentSystemIndex - 1; index <= currentSystemIndex + 1; index++) {
+    const system = systems.get(index);
+    if (!system) continue;
+    const starState = bodyState(system.star, simTime);
+    const sc = worldToScreen(starState.x, starState.y);
+    ctx.strokeStyle = index === currentSystemIndex ? 'rgba(104,178,192,.17)' : 'rgba(104,178,192,.08)';
+    ctx.lineWidth = .7;
+    for (const planet of system.planets) {
+      ctx.beginPath();
+      for (let j = 0; j <= 100; j++) {
+        const a = j / 100 * TAU;
+        const p = worldToScreen(starState.x + Math.cos(a) * planet.orbitRadius,
+          starState.y + Math.sin(a) * planet.orbitRadius);
+        if (j === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y);
+      }
+      ctx.stroke();
+    }
+    if (camera.scale > .32 && index === currentSystemIndex) {
+      for (const moon of system.moons) {
+        const ps = bodyState(moon.parent, simTime), pc = worldToScreen(ps.x, ps.y);
+        ctx.strokeStyle = 'rgba(164,196,199,.13)'; ctx.beginPath();
+        ctx.arc(pc.x, pc.y, moon.orbitRadius * camera.scale, 0, TAU); ctx.stroke();
+      }
+    }
+  }
+}
+function ensureTexture(body) {
+  if (body.texture) return;
+  const random = mulberry32(hashString(body.id));
+  body.texture = Array.from({ length: body.kind === 'planet' ? 7 : 5 }, () => ({
+    x: (random() - .5) * 1.25, y: (random() - .5) * 1.25,
+    r: .06 + random() * .13, a: .08 + random() * .12
+  }));
+}
+function drawBody(body, state) {
+  const ctx = spaceCtx, p = worldToScreen(state.x, state.y);
+  const r = body.radius * camera.scale;
+  if (p.x < -r - 80 || p.x > viewportWidth + r + 80 || p.y < -r - 80 || p.y > viewportHeight + r + 80) return;
+  ensureTexture(body);
+  if (body.kind === 'star') {
+    ctx.globalAlpha = .10; ctx.fillStyle = body.color; ctx.beginPath(); ctx.arc(p.x, p.y, r * 2.7, 0, TAU); ctx.fill();
+    ctx.globalAlpha = .18; ctx.beginPath(); ctx.arc(p.x, p.y, r * 1.65, 0, TAU); ctx.fill(); ctx.globalAlpha = 1;
+    const gradient = ctx.createRadialGradient(p.x - r * .25, p.y - r * .25, r * .05, p.x, p.y, Math.max(.1, r));
+    gradient.addColorStop(0, '#fff4c8'); gradient.addColorStop(.55, body.color); gradient.addColorStop(1, '#b56d42');
+    ctx.fillStyle = gradient; ctx.beginPath(); ctx.arc(p.x, p.y, Math.max(.5, r), 0, TAU); ctx.fill();
+  } else if (body.kind === 'debris') {
+    ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(body.angle0 + body.omega * simTime);
+    ctx.fillStyle = body.color; ctx.beginPath(); ctx.moveTo(r * 1.3, 0); ctx.lineTo(-r, r * .7); ctx.lineTo(-r * .6, -r); ctx.closePath(); ctx.fill(); ctx.restore();
+  } else if (body.kind === 'cache') {
+    const pulse = .65 + .35 * Math.sin(simTime * 3 + body.orbitRadius);
+    ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(simTime * .7);
+    ctx.globalAlpha = pulse; ctx.strokeStyle = body.color; ctx.lineWidth = 1.2;
+    const r = Math.max(4, body.radius * camera.scale);
+    ctx.beginPath(); ctx.moveTo(r, 0); ctx.lineTo(0, r); ctx.lineTo(-r, 0); ctx.lineTo(0, -r); ctx.closePath(); ctx.stroke();
+    ctx.fillStyle = body.color; ctx.beginPath(); ctx.arc(0, 0, Math.max(1.2, r * .18), 0, TAU); ctx.fill();
+    ctx.restore(); ctx.globalAlpha = 1;
+  } else if (body.kind === 'gate') {
+    ctx.strokeStyle = body.color; ctx.lineWidth = 1.2; ctx.setLineDash([4, 4]);
+    ctx.beginPath(); ctx.arc(p.x, p.y, Math.max(7, r), 0, TAU); ctx.stroke(); ctx.setLineDash([]);
+    ctx.beginPath(); ctx.moveTo(p.x - r * .6, p.y); ctx.lineTo(p.x + r * .6, p.y); ctx.moveTo(p.x, p.y - r * .6); ctx.lineTo(p.x, p.y + r * .6); ctx.stroke();
+  } else {
+    const radius = Math.max(.5, r);
+    if (body.atmosphere && radius > 3) {
+      ctx.globalAlpha = .18; ctx.fillStyle = body.color; ctx.beginPath(); ctx.arc(p.x, p.y, radius * 1.16, 0, TAU); ctx.fill(); ctx.globalAlpha = 1;
+    }
+    const gradient = ctx.createRadialGradient(p.x - radius * .35, p.y - radius * .4, radius * .08, p.x, p.y, radius);
+    gradient.addColorStop(0, '#d5e2d8'); gradient.addColorStop(.35, body.color || '#9aaba9'); gradient.addColorStop(1, '#26343e');
+    ctx.fillStyle = gradient; ctx.beginPath(); ctx.arc(p.x, p.y, radius, 0, TAU); ctx.fill();
+    if (radius > 5) {
+      ctx.save(); ctx.beginPath(); ctx.arc(p.x, p.y, radius, 0, TAU); ctx.clip();
+      for (const spot of body.texture) {
+        ctx.globalAlpha = spot.a; ctx.fillStyle = '#152a32'; ctx.beginPath();
+        ctx.arc(p.x + spot.x * radius, p.y + spot.y * radius, Math.max(.5, spot.r * radius), 0, TAU); ctx.fill();
+      }
+      ctx.restore(); ctx.globalAlpha = 1;
+    }
+    ctx.strokeStyle = 'rgba(190,225,218,.22)'; ctx.lineWidth = .7; ctx.beginPath(); ctx.arc(p.x, p.y, radius, 0, TAU); ctx.stroke();
+  }
+}
+function drawWorldBodies() {
+  for (let index = currentSystemIndex - 1; index <= currentSystemIndex + 1; index++) {
+    const system = systems.get(index);
+    if (!system) continue;
+    for (const body of system.bodies) drawBody(body, bodyState(body, simTime));
+  }
+  // A selected place in a not-yet-active neighboring system remains visible.
+  if (targetBody && !activeBodies().includes(targetBody)) drawBody(targetBody, bodyState(targetBody, simTime));
+}
+function drawLabel(text, x, y, color = '#d8edf0', align = 'left', size = 10) {
+  const ctx = spaceCtx; ctx.font = `${size}px monospace`;
+  const width = ctx.measureText(text).width;
+  let left = x; if (align === 'center') left = x - width / 2; else if (align === 'right') left = x - width;
+  left = clamp(left, 4, Math.max(4, viewportWidth - width - 4));
+  y = clamp(y, size + 2, viewportHeight - size - 2);
+  ctx.fillStyle = 'rgba(4,12,20,.78)'; ctx.fillRect(left - 4, y - size + 1, width + 8, size + 6);
+  ctx.fillStyle = color; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.fillText(text, left, y + 2);
+}
+function drawPrediction() {
+  if (!prediction || !prediction.points.length) return;
+  const ctx = spaceCtx;
+  ctx.strokeStyle = 'rgba(131,230,237,.68)'; ctx.lineWidth = 1.25; ctx.beginPath();
+  prediction.points.forEach((point, i) => {
+    const p = worldToScreen(point.x, point.y); if (i === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y);
+  });
+  ctx.stroke();
+  for (const mark of [1, 2, 4, 8]) {
+    const point = prediction.points.find(p => (p.t - simTime) / (prediction.rate || 1) + 1e-9 >= mark);
+    if (!point) continue;
+    const p = worldToScreen(point.x, point.y); ctx.fillStyle = '#83e6ed'; ctx.beginPath(); ctx.arc(p.x, p.y, 2.2, 0, TAU); ctx.fill();
+    drawLabel(`+${mark}s`, p.x + 5, p.y - 5, '#83e6ed', 'left', 9);
+  }
+  if (prediction.intercept) {
+    const p = worldToScreen(prediction.intercept.x, prediction.intercept.y);
+    ctx.strokeStyle = '#a4f2c5'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(p.x, p.y, 8, 0, TAU); ctx.stroke();
+    drawLabel(`INTERCEPT +${prediction.intercept.time.toFixed(1)}s`, p.x + 10, p.y - 9, '#a4f2c5', 'left', 9);
+  }
+}
+function drawImpact() {
+  if (!prediction?.impact || mode !== 'flying') return;
+  const info = prediction.impact, ctx = spaceCtx;
+  const rate = prediction.rate || 1;
+  const impactAt = prediction.builtAt + info.time * rate;
+  const remaining = Math.max(0, (impactAt - simTime) / rate);
+  const s = bodyState(info.body, impactAt);
+  const x = s.x + info.nx * (info.body.radius + SHIP_RADIUS), y = s.y + info.ny * (info.body.radius + SHIP_RADIUS);
+  const p = worldToScreen(x, y); const color = info.risk === 'safe' ? '#a4f2c5' : info.risk === 'fatal' ? '#ff7d78' : '#ffc978';
+  const imminent = remaining < 3;
+  ctx.globalAlpha = imminent ? 1 : .42; ctx.strokeStyle = color; ctx.lineWidth = imminent ? 1.8 : 1;
+  ctx.beginPath(); ctx.moveTo(p.x - 6, p.y); ctx.lineTo(p.x + 6, p.y); ctx.moveTo(p.x, p.y - 6); ctx.lineTo(p.x, p.y + 6); ctx.stroke();
+  ctx.beginPath(); ctx.arc(p.x, p.y, 9, 0, TAU); ctx.stroke(); ctx.globalAlpha = 1;
+  const risk = predictedImpactRisk(info);
+  drawLabel(`IMPACT T+${remaining.toFixed(1)}s · ${fmtSpeed(info.speed)} · ${risk}`,
+    p.x + 12, p.y - 10, color, 'left', imminent ? 10 : 9);
+}
+function drawTarget() {
+  if (!targetBody) return;
+  const ctx = spaceCtx, s = bodyState(targetBody, simTime), p = worldToScreen(s.x, s.y);
+  const r = viewRect(), telemetry = targetTelemetry();
+  const inside = p.x >= r.left && p.x <= r.right && p.y >= r.top && p.y <= r.bottom;
+  if (inside) {
+    const radius = Math.max(11, targetBody.radius * camera.scale + 7);
+    ctx.strokeStyle = '#ffc978'; ctx.lineWidth = 1.2; ctx.setLineDash([5, 4]);
+    ctx.beginPath(); ctx.arc(p.x, p.y, radius, 0, TAU); ctx.stroke(); ctx.setLineDash([]);
+    ctx.beginPath(); ctx.moveTo(p.x - radius - 4, p.y); ctx.lineTo(p.x - radius + 3, p.y);
+    ctx.moveTo(p.x + radius - 3, p.y); ctx.lineTo(p.x + radius + 4, p.y); ctx.stroke();
+    const approach = telemetry.closing >= 0 ? `▼ ${fmtSpeed(telemetry.closing)}` : `▲ ${fmtSpeed(-telemetry.closing)}`;
+    drawLabel(`${targetBody.name} · ${fmtDistance(telemetry.d)} · ${approach}`,
+      p.x + radius + 8, p.y - radius - 2, '#ffc978', 'left', 10);
+  } else {
+    const c = viewCenter(); let dx = p.x - c.x, dy = p.y - c.y;
+    if (Math.abs(dx) < .001 && Math.abs(dy) < .001) { dx = 1; dy = 0; }
+    const tx = dx > 0 ? (r.right - c.x) / dx : (r.left - c.x) / dx;
+    const ty = dy > 0 ? (r.bottom - c.y) / dy : (r.top - c.y) / dy;
+    const t = Math.min(tx > 0 ? tx : Infinity, ty > 0 ? ty : Infinity);
+    const x = c.x + dx * t, y = c.y + dy * t, angle = Math.atan2(dy, dx);
+    ctx.save(); ctx.translate(x, y); ctx.rotate(angle); ctx.fillStyle = '#ffc978';
+    ctx.beginPath(); ctx.moveTo(10, 0); ctx.lineTo(-5, -6); ctx.lineTo(-2, 0); ctx.lineTo(-5, 6); ctx.closePath(); ctx.fill(); ctx.restore();
+    const labelX = clamp(x - Math.cos(angle) * 12, 45, viewportWidth - 45);
+    const labelY = clamp(y - Math.sin(angle) * 12, r.top + 14, r.bottom - 12);
+    drawLabel(`${targetBody.name} · ${fmtDistance(telemetry.d)}`, labelX, labelY,
+      '#ffc978', 'center', 9);
+  }
+}
+function drawArrow(x, y, angle, size, color, labelText = '') {
+  const ctx = spaceCtx; ctx.save(); ctx.translate(x, y); ctx.rotate(angle); ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = 1.3;
+  ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(size, 0); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(size + 5, 0); ctx.lineTo(size - 2, -4); ctx.lineTo(size - 2, 4); ctx.closePath(); ctx.fill(); ctx.restore();
+  if (labelText) drawLabel(labelText, x + Math.cos(angle) * size, y + Math.sin(angle) * size, color, 'center', 9);
+}
+function drawShipAt(x, y, angle, size, detailed = true) {
+  const ctx = spaceCtx;
+  ctx.save(); ctx.translate(x, y); ctx.rotate(angle);
+  const power = ship?.enginePower || 0, torque = ship?.rcsTorque || 0;
+  if (detailed && power > .02 && input.engine && ship.fuel > 0) {
+    const flame = size * (1.2 + power * 2.3) * (1 + .08 * upgradeLevel('engine'));
+    ctx.globalAlpha = .35 + power * .55; ctx.fillStyle = '#ffc978';
+    ctx.beginPath(); ctx.moveTo(-size * 1.15, -size * .32); ctx.lineTo(-size * 1.15 - flame, 0); ctx.lineTo(-size * 1.15, size * .32); ctx.closePath(); ctx.fill();
+    ctx.globalAlpha = .9; ctx.fillStyle = '#e9fff2'; ctx.beginPath(); ctx.moveTo(-size * 1.15, -size * .14); ctx.lineTo(-size * 1.15 - flame * .62, 0); ctx.lineTo(-size * 1.15, size * .14); ctx.closePath(); ctx.fill();
+  }
+  if (detailed && Math.abs(torque) > .03) {
+    const strength = clamp(Math.abs(torque) / rcsAccel(), .1, 1), side = torque > 0 ? -1 : 1;
+    ctx.globalAlpha = .35 + strength * .5; ctx.fillStyle = '#83e6ed';
+    for (const yy of [-size * .75, size * .75]) {
+      ctx.beginPath(); ctx.moveTo(size * .15, yy); ctx.lineTo(size * .15 + side * size * strength, yy + Math.sign(yy) * size * .6); ctx.lineTo(size * .55, yy + Math.sign(yy) * size * .25); ctx.closePath(); ctx.fill();
+    }
+  }
+  ctx.globalAlpha = 1; ctx.fillStyle = '#d7e5df'; ctx.strokeStyle = '#58727b'; ctx.lineWidth = Math.max(.6, size * .07);
+  ctx.beginPath(); ctx.moveTo(size * 1.75, 0); ctx.lineTo(size * .55, -size * .62); ctx.lineTo(-size * 1.05, -size * .52);
+  ctx.lineTo(-size * 1.35, 0); ctx.lineTo(-size * 1.05, size * .52); ctx.lineTo(size * .55, size * .62); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#263f4d'; ctx.beginPath(); ctx.moveTo(size * .9, 0); ctx.lineTo(size * .25, -size * .34); ctx.lineTo(-size * .35, -size * .3); ctx.lineTo(-size * .35, size * .3); ctx.lineTo(size * .25, size * .34); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#83e6ed'; ctx.beginPath(); ctx.arc(size * .45, 0, Math.max(.5, size * .19), 0, TAU); ctx.fill();
+  ctx.fillStyle = '#ff9c70'; ctx.fillRect(-size * 1.18, -size * .28, size * .22, size * .56);
+  ctx.restore(); ctx.globalAlpha = 1;
+}
+function drawShip() {
+  if (!ship || mode === 'end') return;
+  const p = worldToScreen(ship.x, ship.y), size = Math.max(2.5, SHIP_RADIUS * camera.scale * 1.25);
+  if (camera.scale < .12) {
+    spaceCtx.fillStyle = '#d8edf0'; spaceCtx.beginPath(); spaceCtx.arc(p.x, p.y, 2, 0, TAU); spaceCtx.fill();
+  } else drawShipAt(p.x, p.y, ship.angle, size, true);
+  const speed = Math.hypot(ship.vx, ship.vy);
+  if (speed > .3 && camera.scale >= .12) drawArrow(p.x, p.y, Math.atan2(ship.vy, ship.vx), 25, '#a4f2c5', 'VEL');
+}
+function drawLocalInset() {
+  if (!ship || mode === 'end') return;
+  let nearBody = false;
+  if (currentFrameBody) {
+    const fs = bodyState(currentFrameBody, simTime);
+    nearBody = Math.hypot(ship.x - fs.x, ship.y - fs.y) - currentFrameBody.radius < currentFrameBody.radius * 4;
+  }
+  if (camera.scale >= .22 && !nearBody) return;
+  const ctx = spaceCtx, phone = isPhoneLayout();
+  const w = phone ? 136 : 200, h = phone ? 116 : 150;
+  const x = phone ? viewportWidth - w - 8 : viewportWidth - w - 18;
+  const y = phone ? Math.max(218, phoneHudTop + 8) : 176;
+  ctx.fillStyle = 'rgba(5,15,25,.88)'; ctx.fillRect(x, y, w, h); ctx.strokeStyle = 'rgba(131,230,237,.32)'; ctx.strokeRect(x + .5, y + .5, w - 1, h - 1);
+  const frame = currentFrameBody || nearestBody;
+  ctx.font = '9px monospace'; ctx.fillStyle = '#83e6ed'; ctx.fillText(`LOCAL NAV · ${frame ? frame.name : 'DEEP SPACE'}`, x + 7, y + 14);
+  const plot = { x: x + 7, y: y + 23, w: w - 14, h: h - 57 };
+  ctx.save(); ctx.beginPath(); ctx.rect(plot.x, plot.y, plot.w, plot.h); ctx.clip();
+  let points = prediction?.points || [{ x: ship.x, y: ship.y, t: simTime }];
+  let maxRange = frame ? frame.radius * 2 : 30;
+  const relatives = points.map(point => {
+    const bs = frame ? bodyState(frame, point.t) : { x: 0, y: 0 };
+    const rx = point.x - bs.x, ry = point.y - bs.y; maxRange = Math.max(maxRange, Math.hypot(rx, ry)); return { x: rx, y: ry };
+  });
+  const miniScale = Math.min(plot.w / (maxRange * 2 + 20), plot.h / (maxRange * 2 + 20));
+  const cx = plot.x + plot.w / 2, cy = plot.y + plot.h / 2;
+  const project = (rx, ry) => ({ x: cx + rx * miniScale, y: cy + ry * miniScale });
+  if (frame) {
+    const bs = bodyState(frame, simTime), rel = project(ship.x - bs.x, ship.y - bs.y);
+    // The body is at the local origin; its surface remains visible in the inset.
+    ctx.fillStyle = frame.color || '#8eb7c5'; ctx.globalAlpha = .75; ctx.beginPath(); ctx.arc(cx, cy, Math.max(2, frame.radius * miniScale), 0, TAU); ctx.fill(); ctx.globalAlpha = 1;
+    ctx.strokeStyle = 'rgba(131,230,237,.45)'; ctx.lineWidth = 1; ctx.beginPath();
+    relatives.forEach((p, i) => { const q = project(p.x, p.y); if (i === 0) ctx.moveTo(q.x, q.y); else ctx.lineTo(q.x, q.y); }); ctx.stroke();
+    const shipPoint = project(ship.x - bs.x, ship.y - bs.y);
+    drawShipAt(shipPoint.x, shipPoint.y, ship.angle, 6.5, true);
+    let rvx = ship.vx, rvy = ship.vy; if (frame) { const fs = bodyState(frame, simTime); rvx -= fs.vx; rvy -= fs.vy; }
+    if (Math.hypot(rvx, rvy) > .1) drawArrow(shipPoint.x, shipPoint.y, Math.atan2(rvy, rvx), 14, '#a4f2c5');
+    // Keep a small local vector marker even when the relative path fills the plot.
+    ctx.fillStyle = '#ffc978'; ctx.beginPath(); ctx.arc(rel.x, rel.y, 1.5, 0, TAU); ctx.fill();
+  } else {
+    const p = project(ship.x, ship.y); drawShipAt(p.x, p.y, ship.angle, 7, true);
+  }
+  ctx.restore();
+  let altitudeText = 'ALT —', radialText = '';
+  if (frame) {
+    const fs = bodyState(frame, simTime), dx = ship.x - fs.x, dy = ship.y - fs.y, d = Math.hypot(dx, dy) || 1;
+    const rvx = ship.vx - fs.vx, rvy = ship.vy - fs.vy;
+    const radial = dot(rvx, rvy, dx / d, dy / d);
+    altitudeText = `ALT ${fmtDistance(Math.max(0, d - frame.radius))}`;
+    const tangentSpeed = Math.abs(rvx * -dy / d + rvy * dx / d);
+    radialText = phone ? `RAD ${radial >= 0 ? '+' : ''}${radial.toFixed(1)} · TAN ${tangentSpeed.toFixed(1)}` :
+      `RADIAL ${radial >= 0 ? '+' : ''}${radial.toFixed(1)} · TANGENT ${tangentSpeed.toFixed(1)}`;
+  }
+  ctx.font = `${phone ? 8 : 9}px monospace`; ctx.fillStyle = '#d8edf0'; ctx.fillText(altitudeText, x + 7, y + h - 23);
+  ctx.fillStyle = '#7993a3'; ctx.fillText(radialText || 'NO GRAVITATIONAL FRAME', x + 7, y + h - 9);
+}
+function render() {
+  spaceCtx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+  drawBackground(); drawOrbits(); drawPrediction();
+  if (prediction && mode === 'flying') {
+    const r = viewRect(); drawLabel(`PRIMARY · INERTIAL COAST${prediction.rate > 1 ? ` · WARP ×${prediction.rate}` : ''}`, r.left + 7, r.top + 14, '#83e6ed', 'left', 9);
+  }
+  drawWorldBodies(); drawImpact(); drawTarget(); drawShip(); drawLocalInset();
+}
+
+/* --------------------------------------------------------------------------
+ * Input, fixed-step loop, and bootstrap
+ * -------------------------------------------------------------------------- */
+function closePause() { paused = false; }
+function syncTouchButtons() {
+  document.querySelectorAll('[data-key]').forEach(button => {
+    const key = button.dataset.key;
+    const active = key === 'ArrowLeft' ? input.left : key === 'ArrowRight' ? input.right :
+      key === 'ArrowUp' ? input.prograde : key === 'ArrowDown' ? input.retrograde :
+      key === 'Space' ? input.engine : key === 'w' || key === 'W' ? input.warp :
+      key === 'v' || key === 'V' ? input.systemView : false;
+    button.classList.toggle('active', !!active);
+  });
+}
+function controlDown(key, repeat = false) {
+  if (mode === 'end') return;
+  const k = String(key);
+  if (modalType) { handleModalKey({ key: k, preventDefault() {} }); return; }
+  ensureAudio();
+  switch (k) {
+    case 'ArrowLeft': input.left = true; break;
+    case 'ArrowRight': input.right = true; break;
+    case 'ArrowUp': input.prograde = true; break;
+    case 'ArrowDown': input.retrograde = true; break;
+    case 'Space': case ' ': case 'Spacebar':
+      if (!repeat) { input.engine = true; if (mode === 'landed') takeOff(); }
+      break;
+    case 'w': case 'W': input.warp = true; predictionClock = 0; break;
+    case 'v': case 'V': input.systemView = true; break;
+    case '-': case 'Minus': case 'NumpadSubtract': input.zoomOut = true; break;
+    case '=': case 'Equal': case 'NumpadAdd': input.zoomIn = true; break;
+    case 's': case 'S':
+      if (!repeat && ship) { ship.stabilizer = !ship.stabilizer; predictionClock = 0; toast(`Stabilizer ${ship.stabilizer ? 'ON' : 'OFF'} · ${ship.stabilizer ? 'RCS will damp rotation' : 'rotation persists after release'}.`, ''); }
+      break;
+    case 'Tab': if (!repeat) cycleTarget(); break;
+    case 't': case 'T': if (!repeat) { if (modalType === 'map') closeModal(); else showModal('map'); } break;
+    case 'Enter':
+      if (!repeat && mode === 'landed' && landedBody) showModal('station');
+      break;
+    case 'Escape': case 'Esc': if (!repeat) togglePause(); break;
+  }
+  syncTouchButtons();
+}
+function controlUp(key) {
+  switch (String(key)) {
+    case 'ArrowLeft': input.left = false; break;
+    case 'ArrowRight': input.right = false; break;
+    case 'ArrowUp': input.prograde = false; break;
+    case 'ArrowDown': input.retrograde = false; break;
+    case 'Space': case ' ': case 'Spacebar': input.engine = false; break;
+    case 'w': case 'W': input.warp = false; predictionClock = 0; break;
+    case 'v': case 'V': input.systemView = false; break;
+    case '-': case 'Minus': case 'NumpadSubtract': input.zoomOut = false; break;
+    case '=': case 'Equal': case 'NumpadAdd': input.zoomIn = false; break;
+  }
+  syncTouchButtons();
+}
+window.addEventListener('keydown', event => {
+  const key = event.key;
+  if (['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Space','Tab','Enter','Escape','-','='].includes(key)) event.preventDefault();
+  if (mode === 'end') return;
+  if (modalType) { handleModalKey(event); return; }
+  controlDown(key, event.repeat);
+}, { passive: false });
+window.addEventListener('keyup', event => controlUp(event.key));
+window.addEventListener('blur', () => clearFlightInput());
+document.addEventListener('visibilitychange', () => { if (document.hidden) { clearFlightInput(); lastFrameTime = performance.now(); accumulator = 0; } });
+
+// Touch buttons use pointer events rather than click so holding is reliable on
+// phones. Toggle actions fire once on pointerdown; flight axes fire on down/up.
+document.querySelectorAll('[data-key]').forEach(button => {
+  const key = button.dataset.key;
+  let pointerId = null;
+  button.addEventListener('pointerdown', event => {
+    event.preventDefault(); ensureAudio();
+    if (modalType || mode === 'end') return;
+    pointerId = event.pointerId;
+    try { button.setPointerCapture(pointerId); } catch (_) {}
+    controlDown(key, false);
+  });
+  const release = event => {
+    if (pointerId !== null && event.pointerId !== pointerId) return;
+    pointerId = null; controlUp(key);
+  };
+  button.addEventListener('pointerup', release);
+  button.addEventListener('pointercancel', release);
+  button.addEventListener('lostpointercapture', release);
+});
+
+spaceCanvas.addEventListener('wheel', event => {
+  event.preventDefault();
+  if (modalType || mode === 'end') return;
+  zoomBias = clamp(zoomBias * Math.exp(-event.deltaY * .0012), .04, 24);
+}, { passive: false });
+
+// Two-finger pinch is deliberately independent of the hold buttons.
+const pinchPointers = new Map();
+let pinchDistance = 0;
+spaceCanvas.addEventListener('pointerdown', event => {
+  if (event.pointerType !== 'touch' || modalType || mode === 'end') return;
+  pinchPointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+  if (pinchPointers.size === 2) {
+    const pts = [...pinchPointers.values()]; pinchDistance = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+  }
+});
+spaceCanvas.addEventListener('pointermove', event => {
+  if (!pinchPointers.has(event.pointerId)) return;
+  pinchPointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+  if (pinchPointers.size === 2 && pinchDistance > 0) {
+    const pts = [...pinchPointers.values()]; const d = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+    zoomBias = clamp(zoomBias * (d / pinchDistance), .04, 24); pinchDistance = d;
+  }
+});
+function endPinch(event) { pinchPointers.delete(event.pointerId); if (pinchPointers.size < 2) pinchDistance = 0; }
+spaceCanvas.addEventListener('pointerup', endPinch); spaceCanvas.addEventListener('pointercancel', endPinch);
+
+document.getElementById('modal').addEventListener('click', event => {
+  const button = event.target.closest('button'); if (!button) return;
+  ensureAudio();
+  if (button.hasAttribute('data-close')) { closeModal(); return; }
+  if (button.hasAttribute('data-help')) { showModal('help'); return; }
+  if (button.hasAttribute('data-sound')) { toggleSound(); return; }
+  if (button.dataset.place) {
+    const body = findBodyById(button.dataset.place);
+    if (body) { targetBody = body; trackedMission = null; closeModal(); toast(`Free navigation target: ${body.name}. MAIN contract remains active.`, ''); }
+    return;
+  }
+  if (button.dataset.mission) { const mission = findMissionById(button.dataset.mission); if (mission) acceptMission(mission); return; }
+  if (button.dataset.service && landedBody) {
+    if (button.dataset.service === 'fuel') buyFuel(landedBody);
+    else if (button.dataset.service === 'repair') buyRepair(landedBody);
+    else emergencyFuel(landedBody);
+    refreshModalIfOpen(); updateHud(); return;
+  }
+  if (button.dataset.upgrade !== undefined && landedBody) {
+    const offer = stationOffers(landedBody)[Number(button.dataset.upgrade)]; if (offer) buyUpgrade(landedBody, offer);
+    updateHud(); return;
+  }
+  if (button.dataset.sell !== undefined) { sellUpgrade(Number(button.dataset.sell)); updateHud(); return; }
+});
+document.getElementById('newRunButton').addEventListener('click', () => { ensureAudio(); newRun(); });
+
+let lastHudLayout = 0;
+function animationFrame(now) {
+  const realDt = clamp((now - lastFrameTime) / 1000, 0, .1);
+  lastFrameTime = now;
+  if (!paused && mode !== 'end') {
+    if (input.zoomOut) zoomBias *= Math.exp(-realDt * 1.7);
+    if (input.zoomIn) zoomBias *= Math.exp(realDt * 1.7);
+    zoomBias = clamp(zoomBias, .04, 24);
+    accumulator += realDt;
+    let ticks = 0;
+    while (accumulator >= BASE_DT && ticks < 12) {
+      physicsTick(); accumulator -= BASE_DT; ticks++;
+      if (paused || mode === 'end') break;
+    }
+    if (mode === 'flying' && (!prediction || prediction.target !== targetBody ||
+      prediction.systemIndex !== currentSystemIndex)) predictionClock = 0;
+    predictionClock -= realDt;
+    if (predictionClock <= 0) { buildPrediction(); predictionClock = .18; }
+  }
+  if (now - lastHudLayout > 500) { layoutResponsiveHud(); lastHudLayout = now; }
+  smoothCamera(realDt);
+  updateHud(); render();
+  requestAnimationFrame(animationFrame);
+}
+
+resizeCanvas();
+newRun();
+layoutResponsiveHud();
+smoothCamera(0, true);
+lastFrameTime = performance.now();
+requestAnimationFrame(animationFrame);
+</script>
+</body>
+</html>
