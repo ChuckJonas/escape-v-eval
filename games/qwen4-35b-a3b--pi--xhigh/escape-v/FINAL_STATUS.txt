@@ -1,0 +1,47 @@
+╔════════════════════════════════════════════════════════════════╗
+║                     ESCAPE-V: COMPLETE                         ║
+╚════════════════════════════════════════════════════════════════╝
+
+BUILD:
+  index.html      154.4 KB  (single file, no backend)
+  DESIGN.md       12 KB      (design document)
+  src/*.js        3,753 lines (11 modules)
+  test/physics.js (10 checks)
+
+TESTS: PASS 10 FAIL 0
+  ✓ Prediction exactness
+  ✓ Orbit stability
+  ✓ Take-off safety (all sides)
+  ✓ Warp invariance (d=0)
+  ✓ Gravity assist
+  ✓ Mission completion
+  ✓ Depth scaling
+  ✓ Binary stars
+
+PLAYTEST:
+  Desktop (1920×1080):  ✓ working, 0 errors
+  Phone (390×844):       ✓ working, 0 errors, touch controls visible
+
+FEATURES:
+  ✓ Baseline controls (arrows, Space, S, W, -, =, Tab, T, V, Enter, Esc)
+  ✓ Touch controls (mobile portrait)
+  ✓ Endless procedural systems
+  ✓ Realistic gravity (softened point mass, Keplerian orbits)
+  ✓ Stable orbits & slingshots
+  ✓ Trustworthy prediction (ghost uses same physics)
+  ✓ Impact prediction (point, TTI, speed, safety)
+  ✓ Time warp (×1–×24, doesn't strengthen controls)
+  ✓ Missions (deliver, survey, race, salvage)
+  ✓ Economy (credits, score, best score persisted)
+  ✓ Upgrades (9 types)
+  ✓ Hazards (hull, fuel, heat, radiation, collisions)
+  ✓ Story (skippable dialogs)
+  ✓ Retro-technical aesthetic
+  ✓ Web Audio synthesis
+  ✓ Responsive layout
+  ✓ DPI-aware rendering
+  ✓ Frame-rate independent (30–240 fps)
+
+TO PLAY:
+  Open index.html in any modern browser.
+

@@ -1,0 +1,4122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#04060d">
+<meta name="description" content="Escape-V — a 2D space roguelike with real gravity, endless procedural star systems, and a ship that can always be lost.">
+<title>ESCAPE-V</title>
+<style>
+/* ============================================================================
+   ESCAPE-V :: style.css
+   Calm retro-technical. Dark blue-black, thin lines, monospace type,
+   cyan/amber accents. Responsive: desktop landscape and phone portrait.
+   ============================================================================ */
+
+:root {
+  --bg: #04060d;
+  --panel: rgba(8, 13, 24, 0.78);
+  --line: rgba(110, 231, 255, 0.28);
+  --line-dim: rgba(110, 160, 210, 0.16);
+  --text: #c9d8e8;
+  --dim: #7d93ab;
+  --cyan: #6ee7ff;
+  --amber: #ffb454;
+  --red: #ff6b6b;
+  --green: #7dffa8;
+  --touchH: 0px;
+}
+
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+html, body {
+  margin: 0; padding: 0;
+  width: 100%; height: 100%;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--text);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  font-size: 13px;
+  -webkit-user-select: none; user-select: none;
+  touch-action: none;
+  overscroll-behavior: none;
+}
+
+#game {
+  position: fixed; inset: 0;
+  display: block;
+  z-index: 0;
+}
+
+#hud {
+  position: fixed; inset: 0;
+  z-index: 10;
+  pointer-events: none;
+}
+
+/* --- panels ---------------------------------------------------------------- */
+.panel {
+  position: absolute;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  padding: 8px 10px;
+  line-height: 1.5;
+  backdrop-filter: blur(2px);
+}
+
+.panel-tl { top: 10px; left: 10px; min-width: 190px; }
+.panel-tc {
+  top: 10px; left: 50%; transform: translateX(-50%);
+  max-width: 46vw; text-align: center;
+}
+.panel-bl {
+  bottom: calc(var(--touchH) + 10px); left: 10px; min-width: 240px;
+}
+.panel-sec {
+  bottom: calc(var(--touchH) + 10px); right: 10px; width: 210px;
+  display: none;
+}
+body.sec-open .panel-sec { display: block; }
+
+.row { display: flex; gap: 8px; align-items: baseline; white-space: nowrap; }
+.lab { color: var(--dim); font-size: 10px; letter-spacing: 0.08em; min-width: 74px; }
+.lab.gap { margin-left: 10px; }
+.val { color: var(--text); }
+.val.small { font-size: 10px; color: var(--dim); }
+.val.warn { color: var(--amber); }
+.val.bad { color: var(--red); }
+.val.good { color: var(--green); }
+.val.dim { color: var(--dim); }
+
+/* objective */
+.obj-title { color: var(--cyan); font-size: 14px; letter-spacing: 0.06em; }
+.obj-sub { color: var(--dim); font-size: 11px; margin-top: 2px; }
+.obj-prog { margin-top: 4px; }
+.bar {
+  height: 6px; background: rgba(110, 160, 210, 0.15);
+  border: 1px solid var(--line-dim); position: relative; overflow: hidden;
+  flex: 1; min-width: 90px;
+}
+.bar-fill { height: 100%; width: 0%; background: var(--cyan); transition: width 0.15s linear; }
+.bar-fill.bad { background: var(--red); }
+.bar-row .bar { min-width: 110px; }
+
+/* secondary guidance */
+.sec-title { color: var(--cyan); font-size: 11px; letter-spacing: 0.1em; margin-bottom: 4px; }
+.sec-canvas { width: 100%; height: 118px; display: block; background: rgba(5, 9, 18, 0.6); border: 1px solid var(--line-dim); }
+.sec-toggle {
+  position: absolute; right: 0; top: 40%;
+  pointer-events: auto;
+  background: var(--panel); border: 1px solid var(--line);
+  color: var(--cyan); font-family: inherit; font-size: 10px;
+  writing-mode: vertical-rl; padding: 10px 4px; cursor: pointer;
+}
+
+/* messages */
+.messages {
+  position: absolute;
+  bottom: calc(var(--touchH) + 12px);
+  left: 50%; transform: translateX(-50%);
+  display: flex; flex-direction: column; align-items: center; gap: 3px;
+  max-width: 90vw; text-align: center;
+}
+.msg {
+  background: rgba(8, 13, 24, 0.85);
+  border: 1px solid var(--line-dim);
+  padding: 3px 10px; font-size: 12px;
+  animation: msgin 0.2s ease-out;
+}
+.msg.good { color: var(--green); border-color: rgba(125, 255, 168, 0.4); }
+.msg.warn { color: var(--amber); border-color: rgba(255, 180, 84, 0.4); }
+.msg.sys { color: var(--dim); }
+@keyframes msgin { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; } }
+
+.alert {
+  position: absolute; top: 30%; left: 50%; transform: translateX(-50%);
+  color: var(--red); font-size: 18px; letter-spacing: 0.2em;
+  text-shadow: 0 0 12px rgba(255, 107, 107, 0.6);
+  display: none;
+}
+
+/* --- touch controls ----------------------------------------------------------- */
+#touch {
+  position: fixed; left: 0; right: 0; bottom: 0;
+  height: var(--touchH);
+  z-index: 20;
+  pointer-events: none;
+  display: none;
+}
+body.touch #touch { display: block; }
+
+.tbtn {
+  pointer-events: auto;
+  background: rgba(10, 16, 30, 0.6);
+  border: 1px solid var(--line);
+  color: var(--text);
+  font-family: inherit;
+  border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer;
+  touch-action: none;
+}
+.tbtn.held { background: rgba(110, 231, 255, 0.25); border-color: var(--cyan); }
+.t-big { width: 62px; height: 62px; font-size: 22px; border-radius: 50%; }
+.t-small { width: 46px; height: 40px; font-size: 13px; }
+.t-wide { width: 56px; height: 34px; font-size: 10px; letter-spacing: 0.05em; }
+.t-huge { width: 96px; height: 96px; font-size: 13px; border-radius: 50%; letter-spacing: 0.1em; }
+
+.tcluster { position: absolute; display: flex; gap: 8px; }
+.t-left { left: 10px; bottom: 12px; }
+.t-right {
+  right: 10px; bottom: 12px;
+  flex-direction: column; align-items: flex-end; gap: 6px;
+}
+.tgrid { display: flex; gap: 6px; }
+.trow { display: flex; gap: 6px; }
+.t-thrust-wrap { display: flex; }
+
+/* --- overlays ------------------------------------------------------------------ */
+#overlays { position: fixed; inset: 0; z-index: 30; pointer-events: none; }
+.overlay {
+  position: absolute; inset: 0;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(3, 5, 10, 0.72);
+  pointer-events: auto;
+  padding: 16px;
+}
+
+.btn {
+  pointer-events: auto;
+  background: rgba(10, 18, 34, 0.9);
+  border: 1px solid var(--line);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 13px;
+  padding: 8px 14px;
+  cursor: pointer;
+  letter-spacing: 0.05em;
+}
+.btn:hover { border-color: var(--cyan); color: var(--cyan); }
+.btn-big { font-size: 16px; padding: 12px 26px; border-color: var(--cyan); color: var(--cyan); }
+.btn-danger { border-color: rgba(255, 107, 107, 0.5); color: var(--red); }
+.btn-small { font-size: 11px; padding: 4px 8px; }
+.btn-ghost { opacity: 0.7; }
+.btn-toggle { min-width: 54px; }
+
+/* title */
+.title-box {
+  max-width: 560px; text-align: center;
+  background: rgba(6, 10, 20, 0.88);
+  border: 1px solid var(--line);
+  padding: 34px 30px;
+}
+.title-name {
+  font-size: 44px; letter-spacing: 0.35em; color: var(--cyan);
+  text-shadow: 0 0 24px rgba(110, 231, 255, 0.5);
+  margin-bottom: 4px;
+}
+.title-tag { color: var(--dim); letter-spacing: 0.2em; font-size: 12px; margin-bottom: 18px; }
+.title-blurb { color: var(--text); font-size: 13px; line-height: 1.7; margin-bottom: 22px; }
+.title-best { color: var(--amber); font-size: 12px; margin-bottom: 14px; }
+.title-buttons { margin-bottom: 16px; }
+.title-hint { color: var(--dim); font-size: 11px; }
+
+/* pause */
+.pause-box {
+  width: min(560px, 94vw); max-height: 92vh; overflow-y: auto;
+  background: rgba(6, 10, 20, 0.92);
+  border: 1px solid var(--line);
+  padding: 22px;
+}
+.pause-title { font-size: 22px; letter-spacing: 0.3em; color: var(--cyan); margin-bottom: 14px; }
+.pause-buttons { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 18px; }
+.ui-section { margin-top: 14px; border-top: 1px solid var(--line-dim); padding-top: 10px; }
+.ui-section-title { color: var(--dim); font-size: 10px; letter-spacing: 0.15em; margin-bottom: 8px; }
+.ui-row { display: flex; gap: 10px; align-items: baseline; margin-bottom: 6px; flex-wrap: wrap; }
+.ui-lab { color: var(--dim); font-size: 11px; min-width: 90px; }
+.ui-val { color: var(--text); }
+.ui-key {
+  color: var(--cyan); border: 1px solid var(--line-dim);
+  padding: 1px 7px; font-size: 11px; min-width: 52px; text-align: center;
+}
+.ui-desc { color: var(--text); font-size: 12px; }
+.ui-desc.small { color: var(--dim); font-size: 11px; flex: 1; }
+.ui-btns { display: flex; gap: 6px; margin-left: auto; }
+.ui-note { color: var(--dim); font-size: 11px; margin-top: 10px; line-height: 1.6; }
+.upgrade-row { align-items: center; }
+
+/* map */
+.map-box {
+  width: min(980px, 96vw); height: min(640px, 92vh);
+  background: rgba(6, 10, 20, 0.94);
+  border: 1px solid var(--line);
+  display: flex; flex-direction: column;
+}
+.map-head { display: flex; justify-content: space-between; align-items: center; padding: 10px 12px; border-bottom: 1px solid var(--line-dim); }
+.map-title { color: var(--cyan); letter-spacing: 0.25em; }
+.map-body { flex: 1; display: flex; min-height: 0; }
+.map-canvas { flex: 1; min-width: 0; background: #05080f; }
+.map-side { width: 280px; border-left: 1px solid var(--line-dim); overflow-y: auto; padding: 8px; }
+.map-side-title { color: var(--dim); font-size: 10px; letter-spacing: 0.15em; margin: 8px 0 6px; }
+.map-list { display: flex; flex-direction: column; gap: 4px; }
+.map-item {
+  pointer-events: auto; cursor: pointer;
+  border: 1px solid var(--line-dim); padding: 6px 8px;
+  display: flex; flex-direction: column; gap: 2px;
+}
+.map-item:hover, .map-item.current { border-color: var(--cyan); }
+.map-name { color: var(--text); font-size: 12px; }
+.map-meta { color: var(--dim); font-size: 10px; }
+
+/* station */
+.station-box {
+  width: min(560px, 94vw); max-height: 92vh; overflow-y: auto;
+  background: rgba(6, 10, 20, 0.94);
+  border: 1px solid var(--line);
+  padding: 18px;
+}
+.station-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+.station-title { color: var(--cyan); font-size: 18px; letter-spacing: 0.1em; }
+.station-sub { color: var(--dim); font-size: 11px; margin-bottom: 8px; }
+
+/* run end */
+.runend-box {
+  width: min(460px, 94vw);
+  background: rgba(6, 10, 20, 0.94);
+  border: 1px solid rgba(255, 107, 107, 0.4);
+  padding: 26px; text-align: center;
+}
+.runend-title { font-size: 30px; letter-spacing: 0.3em; color: var(--red); margin-bottom: 6px; }
+.runend-cause { color: var(--dim); margin-bottom: 18px; font-size: 13px; }
+.runend-stats { text-align: left; margin-bottom: 20px; }
+.runend-buttons { display: flex; justify-content: center; }
+
+/* dialog */
+.ov-dialog { align-items: flex-end; background: rgba(3, 5, 10, 0.35); }
+.dialog-box {
+  pointer-events: auto;
+  width: min(680px, 94vw);
+  background: rgba(6, 10, 20, 0.92);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--cyan);
+  padding: 14px 18px;
+  margin-bottom: 18px;
+}
+.dialog-text { color: var(--text); font-size: 14px; line-height: 1.7; }
+.dialog-hint { color: var(--dim); font-size: 10px; margin-top: 8px; text-align: right; }
+
+/* --- phone portrait ---------------------------------------------------------------- */
+@media (max-width: 760px) {
+  body { font-size: 12px; }
+  .panel { padding: 6px 8px; }
+  .panel-tl { top: 8px; left: 8px; min-width: 150px; }
+  .panel-tl .lab { min-width: 58px; font-size: 9px; }
+  .panel-tc { top: 8px; left: auto; right: 8px; transform: none; max-width: 52vw; text-align: right; }
+  .panel-bl { min-width: 0; left: 8px; right: 8px; }
+  .panel-bl .row { flex-wrap: wrap; }
+  .panel-sec { width: 180px; }
+  .obj-title { font-size: 12px; }
+  .obj-sub { font-size: 10px; }
+  .title-name { font-size: 34px; letter-spacing: 0.25em; }
+  .title-box { padding: 24px 18px; }
+  .map-side { width: 200px; }
+  .map-box { height: 94vh; width: 98vw; }
+  .t-big { width: 58px; height: 58px; }
+  .t-small { width: 42px; height: 38px; }
+  .t-wide { width: 52px; height: 32px; font-size: 9px; }
+  .t-huge { width: 88px; height: 88px; }
+}
+
+@media (max-height: 500px) and (orientation: landscape) {
+  .panel-tc { max-width: 34vw; }
+}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="hud"></div>
+<div id="touch"></div>
+<div id="overlays"></div>
+<script>
+(function () {
+'use strict';
+
+/* ==== 00-core.js ==== */
+// ============================================================================
+// ESCAPE-V :: 00-core.js
+// Configuration, math helpers, random numbers, formatting.
+// Everything in this file is pure and side-effect free so it can be unit
+// tested in Node without a DOM.
+// ============================================================================
+
+// ---------------------------------------------------------------------------
+// All tunable numbers live here. Design reasoning is documented in DESIGN.md.
+// ---------------------------------------------------------------------------
+const CONFIG = {
+  // -- simulation -------------------------------------------------------
+  DT: 1 / 60,             // fixed physics timestep, in simulated seconds
+  MAX_STEPS_PER_FRAME: 900,// safety valve: 15 simulated seconds per frame
+  GRAV_CUTOFF: 90000,     // bodies farther than this (world units) do not pull
+  WARP_MAX: 24,            // fastest time warp, multiplier on simulated time
+  WARP_RAMP: 2.6,          // how fast the warp multiplier climbs while held
+
+  // -- ship ----------------------------------------------------------------
+  SHIP_RADIUS: 5,          // collision radius of the hull, world units
+  THRUST_BASE: 9.0,        // acceleration at full power, units/s^2
+  THRUST_LEVEL: 0.25,      // +25% thrust per engine upgrade level
+  THRUST_SPOOL: 0.35,      // seconds to spool up to full power
+  THRUST_CUT: 0.10,        // seconds to cut power after release
+  FUEL_CAPACITY: 100,      // base tank size (displayed as a percentage)
+  FUEL_LEVEL: 0.30,        // +30% tank per fuel upgrade level
+  FUEL_BURN: 1.9,          // fuel consumed per simulated second at full power
+  HULL_BASE: 100,          // base hull strength
+  HULL_LEVEL: 0.30,        // +30% hull per hull upgrade level
+  TURN_ACCEL: 5.0,          // RCS angular acceleration, rad/s^2
+  TURN_MAX: 2.6,            // RCS angular speed limit, rad/s (~150 deg/s)
+  TURN_LEVEL: 0.22,         // +22% turn rate per RCS upgrade level
+  STAB_DELAY: 0.12,         // seconds after release before the stabilizer fires
+  STAB_BRAKE: 9.0,          // angular deceleration used by the stabilizer
+
+  // -- collisions & landing -------------------------------------------------
+  LAND_SAFE: 14,            // impact speed (units/s) below this is a safe landing
+  LAND_ROUGH: 38,           // below this a rough landing still damages the hull
+  LAND_UPRIGHT: 0.35,       // min dot(nose, outward) for a "safe" touchdown
+  HULL_PER_IMPACT: 0.55,    // hull lost per unit/s of impact speed above safe
+
+  // -- hazards -----------------------------------------------------------------
+  HEAT_RATE: 6.0,           // hull/s at the deepest heat level
+  RAD_RATE: 3.0,            // hull/s inside a radiation belt
+  DEBRIS_HIT: 0.9,          // hull lost per unit/s of debris impact speed
+
+  // -- economy -------------------------------------------------------------------
+  FUEL_PRICE: 1.1,          // credits per fuel unit at depth 0
+  REPAIR_PRICE: 2.2,        // credits per hull point at depth 0
+  DEPTH_PRICE: 0.35,        // price multiplier growth per system depth
+  MISSION_BASE: 220,        // base payout of a mission at depth 0
+  MISSION_DIST: 0.9,        // payout growth per 1000 units of distance
+  SALVAGE_VALUE: 6,         // credits per unit of collected debris
+
+  // -- view ------------------------------------------------------------------------
+  ZOOM_MIN: 0.00035,        // pixels per world unit at the widest zoom
+  ZOOM_MAX: 6.0,            // pixels per world unit at the closest zoom
+  CAM_LERP: 9.0,            // camera follow stiffness (1/s)
+  ZOOM_LERP: 5.0,           // zoom easing stiffness (1/s)
+
+  // -- guidance ------------------------------------------------------------------
+  PREDICT_HORIZON: 300,     // simulated seconds of predicted path to keep
+  PREDICT_BUDGET_MS: 2.2,   // ms per frame spent extending the predicted path
+  MARK_EVERY: 10,           // simulated seconds between path time marks
+};
+
+// ---------------------------------------------------------------------------
+// Small math helpers
+// ---------------------------------------------------------------------------
+const TAU = Math.PI * 2;
+
+function clamp(v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; }
+function lerp(a, b, t) { return a + (b - a) * t; }
+// Frame-rate independent exponential approach.
+function approach(cur, target, rate, dt) {
+  if (dt <= 0) return cur;
+  return target + (cur - target) * Math.exp(-rate * dt);
+}
+function smoothstep(t) { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }
+// Shortest signed difference between two angles, result in (-PI, PI].
+function angleDelta(a, b) {
+  let d = (b - a) % TAU;
+  if (d > Math.PI) d -= TAU;
+  if (d < -Math.PI) d += TAU;
+  return d;
+}
+function hypot(x, y) { return Math.sqrt(x * x + y * y); }
+
+// ---------------------------------------------------------------------------
+// Deterministic random numbers (mulberry32) + string hashing for seeds
+// ---------------------------------------------------------------------------
+function hashString(str) {
+  let h = 2166136261 >>> 0;
+  for (let i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 16777619) >>> 0;
+  }
+  return h >>> 0;
+}
+
+function makeRNG(seed) {
+  let a = seed >>> 0;
+  const rng = function () {
+    a = (a + 0x6D2B79F5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  rng.range = (lo, hi) => lo + rng() * (hi - lo);
+  rng.int = (lo, hi) => lo + Math.floor(rng() * (hi - lo + 1));
+  rng.pick = (arr) => arr[Math.floor(rng() * arr.length)];
+  rng.chance = (p) => rng() < p;
+  return rng;
+}
+
+// ---------------------------------------------------------------------------
+// Formatting helpers used all over the HUD
+// ---------------------------------------------------------------------------
+function fmtDist(d) {
+  if (d < 1000) return d.toFixed(0) + ' m';
+  if (d < 1e6) return (d / 1000).toFixed(d < 1e4 ? 2 : 1) + ' km';
+  return (d / 1e6).toFixed(2) + ' Mm';
+}
+function fmtSpeed(v) {
+  if (v < 100) return v.toFixed(1);
+  if (v < 10000) return v.toFixed(0);
+  return (v / 1000).toFixed(1) + 'k';
+}
+function fmtTime(s) {
+  if (s < 0) s = 0;
+  if (s < 60) return s.toFixed(s < 10 ? 1 : 0) + 's';
+  const m = Math.floor(s / 60), r = Math.floor(s % 60);
+  if (m < 60) return m + 'm ' + (r < 10 ? '0' : '') + r + 's';
+  const h = Math.floor(m / 60);
+  return h + 'h ' + (m % 60) + 'm';
+}
+function fmtMoney(n) {
+  n = Math.round(n);
+  if (n < 10000) return '' + n;
+  if (n < 1e6) return (n / 1000).toFixed(n < 1e5 ? 1 : 0) + 'k';
+  return (n / 1e6).toFixed(2) + 'M';
+}
+function fmtPct(v) { return Math.round(v * 100) + '%'; }
+
+// ---------------------------------------------------------------------------
+// Named colour palettes for body types (calm retro-technical style)
+// ---------------------------------------------------------------------------
+const PALETTE = {
+  star: ['#ffd27a', '#ffb454', '#ff8a5c', '#fff3c4'],
+  rock: ['#8a8f9c', '#a58e7a', '#7d8a8f', '#9c8a8a', '#6f7d8c'],
+  ice: ['#bfe3ef', '#9fd4e8', '#d7f0f7'],
+  gas: ['#d9b38c', '#c98f6e', '#e0c9a6', '#b7a4d6'],
+  exotic: ['#c48aff', '#7affd9', '#ff7ad9'],
+};
+/* ==== 10-world.js ==== */
+// ============================================================================
+// ESCAPE-V :: 10-world.js
+// Bodies, Keplerian orbits, procedural star systems, and the endless universe.
+//
+// Model: every body follows a *scripted* Keplerian orbit around its parent (or
+// around the system barycentre). Nothing integrates the bodies themselves, so
+// orbits are perfectly stable, cheap, and predictable. The ship is the only
+// free particle: it feels Newtonian gravity from every body in range. That is
+// the simplification that keeps the game fast and the orbits trustworthy.
+//
+// A body's position is the system centre plus the sum of the orbit offsets of
+// every body in its ancestry chain (`b.orbits`). Chains are at most three deep
+// (moon -> planet -> star), which keeps the gravity loop tight.
+// ============================================================================
+
+// Body kind constants.
+const B_STAR = 0, B_PLANET = 1, B_MOON = 2, B_STATION = 3,
+      B_ROCK = 4, B_DEBRIS = 5, B_ANOMALY = 6, B_BLACKHOLE = 7;
+
+let BODY_ID = 1;
+
+// ---------------------------------------------------------------------------
+// Orbital elements. An orbit is {a, e, w, phase, n, mu} where `n` is the
+// signed mean motion (rad/s) and `phase` the mean anomaly at t = 0. World
+// coordinates use the screen convention: +x right, +y down, so a positive
+// angular rate looks clockwise on screen.
+// ---------------------------------------------------------------------------
+function orbitPos(orb, t, out) {
+  const M = orb.phase + orb.n * t;
+  let E;
+  if (orb.e < 1e-6) {
+    E = M;
+  } else {
+    // Newton-Raphson on E - e sin E = M. Small eccentricities converge fast.
+    E = M + orb.e * Math.sin(M);
+    for (let i = 0; i < 5; i++) {
+      const s = Math.sin(E), c = Math.cos(E);
+      E -= (E - orb.e * s - M) / (1 - orb.e * c);
+    }
+  }
+  const cE = Math.cos(E), sE = Math.sin(E);
+  // Position in the orbital plane, periapsis along +x'.
+  const px = orb.a * (cE - orb.e);
+  const py = orb.a * Math.sqrt(1 - orb.e * orb.e) * sE;
+  const cw = orb.cw, sw = orb.sw;
+  out.x = px * cw - py * sw;
+  out.y = px * sw + py * cw;
+  return out;
+}
+
+// Velocity of a body on its orbit (collisions, landing, relative motion).
+function orbitVel(orb, t, out) {
+  const M = orb.phase + orb.n * t;
+  let E;
+  if (orb.e < 1e-6) E = M;
+  else {
+    E = M + orb.e * Math.sin(M);
+    for (let i = 0; i < 5; i++) {
+      const s = Math.sin(E), c = Math.cos(E);
+      E -= (E - orb.e * s - M) / (1 - orb.e * c);
+    }
+  }
+  const cE = Math.cos(E), sE = Math.sin(E);
+  const dEdt = Math.sqrt(orb.mu / (orb.a * orb.a * orb.a)) / (1 - orb.e * cE);
+  const vx0 = -orb.a * sE * dEdt;
+  const vy0 = orb.a * Math.sqrt(1 - orb.e * orb.e) * cE * dEdt;
+  const cw = orb.cw, sw = orb.sw;
+  out.x = vx0 * cw - vy0 * sw;
+  out.y = vx0 * sw + vy0 * cw;
+  return out;
+}
+
+function makeOrbit(a, e, mu, phase, dirSign) {
+  const n = Math.sqrt(mu / (a * a * a)) * (dirSign === undefined ? 1 : dirSign);
+  const w = Math.random() * TAU; // replaced by the caller's rng below
+  return { a, e, w, phase: phase === undefined ? Math.random() * TAU : phase,
+           n, mu, cw: 1, sw: 0 };
+}
+
+// ---------------------------------------------------------------------------
+// Name generation. Deliberately sterile-catalogue mixed with a few human words;
+// that is the tone of the whole game.
+// ---------------------------------------------------------------------------
+const GREEK = ['Alpha', 'Beta', 'Gamma', 'Delta', 'Epsilon', 'Zeta', 'Eta',
+  'Theta', 'Iota', 'Kappa', 'Lambda', 'Mu', 'Nu', 'Xi', 'Omicron', 'Pi',
+  'Rho', 'Sigma', 'Tau', 'Upsilon', 'Phi', 'Chi', 'Psi', 'Omega'];
+const SYL_A = ['Car', 'Vel', 'Tor', 'Mir', 'Zen', 'Ost', 'Kal', 'Ryn', 'Bel',
+  'Cor', 'Hal', 'Nes', 'Quir', 'Sol', 'Tal', 'Veg', 'Wen', 'Yax', 'Zhu', 'Ael'];
+const SYL_B = ['da', 'vos', 'rin', 'tia', 'kesh', 'lund', 'mara', 'nor', 'pea',
+  'qua', 'ris', 'sen', 'to', 'una', 'vis', 'wa', 'xes', 'yul', 'zee', 'a'];
+const SYL_C = ['Prime', 'Minor', 'Major', 'IX', 'VII', 'III', 'II', 'V', 'X', 'IV'];
+
+function sylName(rng) {
+  let s = rng.pick(SYL_A) + rng.pick(SYL_B);
+  if (rng() < 0.35) s += rng.pick(SYL_B);
+  return s;
+}
+
+function bodyName(rng, kind, extra) {
+  if (kind === B_STAR) {
+    const style = rng();
+    if (style < 0.4) return 'HD ' + rng.int(1000, 99999);
+    if (style < 0.7) return 'Kepler-' + rng.int(100, 9000);
+    if (style < 0.85) return 'Gliese ' + rng.int(100, 900);
+    return sylName(rng) + ' ' + rng.pick(SYL_C);
+  }
+  if (kind === B_PLANET) {
+    if (rng() < 0.5) return sylName(rng) + ' ' + rng.pick(['I', 'II', 'III', 'IV', 'V', 'VI']);
+    return sylName(rng) + '-' + rng.int(1, 99);
+  }
+  if (kind === B_MOON) return extra + ' ' + rng.pick(GREEK) + ' ' + rng.int(1, 9);
+  if (kind === B_STATION) {
+    if (rng() < 0.5) return 'Station ' + rng.pick(GREEK) + '-' + rng.int(1, 99);
+    return sylName(rng) + ' Station';
+  }
+  if (kind === B_ROCK) return rng.pick(['Rock', 'Stone', 'Shard', 'Fragment']) + ' ' + rng.int(100, 999);
+  if (kind === B_DEBRIS) return 'Debris ' + rng.int(100, 999);
+  if (kind === B_ANOMALY) return 'Signal ' + rng.pick(['?', '!!', '??', '...']) + ' ' + rng.int(10, 99);
+  if (kind === B_BLACKHOLE) return 'Hole ' + rng.int(1, 99);
+  return 'Unknown';
+}
+
+// ---------------------------------------------------------------------------
+// Body factory
+// ---------------------------------------------------------------------------
+function makeBody(opts) {
+  return {
+    id: BODY_ID++,
+    kind: opts.kind,
+    name: opts.name,
+    parent: opts.parent || null,   // body this orbits (null = orbits system centre)
+    system: opts.system || null,
+    orbit: opts.orbit || null,
+    orbits: null,                  // ancestry chain of orbits, filled in later
+    mu: opts.mu || 0,
+    radius: opts.radius || 0,
+    color: opts.color || '#8899aa',
+    color2: opts.color2 || null,
+    // features
+    atmo: opts.atmo || 0,          // atmosphere radius multiplier (0 = none)
+    heat: opts.heat || 0,          // 0..1 heat hazard strength
+    rad: opts.rad || 0,            // 0..1 radiation belt strength
+    rings: opts.rings || 0,        // 0..1 ring visibility
+    settlement: !!opts.settlement, // can be landed on, has services
+    services: opts.services || null,
+    hazard: opts.hazard || 0,      // 0..1 general danger rating
+    salvage: opts.salvage || 0,    // debris value multiplier
+    discovered: false,
+    x: 0, y: 0, vx: 0, vy: 0,     // world state, refreshed each frame
+    spin: opts.spin || 0,
+    tag: opts.tag || '',
+    isPrimary: !!opts.isPrimary,
+  };
+}
+
+// Build the ancestry chain (list of orbit objects whose offsets sum to the
+// body's position relative to the system centre).
+function linkChains(sys) {
+  for (const b of sys.bodies) {
+    const chain = [];
+    let cur = b;
+    while (cur) {
+      if (cur.orbit) chain.push(cur.orbit);
+      cur = cur.parent;
+    }
+    b.orbits = chain;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// System generation
+// ---------------------------------------------------------------------------
+function systemRadiusFor(depth, rng) {
+  // Systems get larger and more spread out with depth.
+  return 3200 * (1 + 0.55 * depth) * rng.range(0.85, 1.2);
+}
+
+function makeServices(rng, depth) {
+  return {
+    fuel: true,
+    repair: true,
+    upgrades: rng.chance(0.55 + depth * 0.05),
+    missions: true,
+    priceMod: rng.range(0.8, 1.4),
+  };
+}
+
+function generateSystem(depth, cx, cy, rng) {
+  const sysRadius = systemRadiusFor(depth, rng);
+  const sys = {
+    depth, cx, cy, radius: sysRadius,
+    name: 'System ' + depth,
+    bodies: [],
+    stars: [],
+    danger: 0,
+    discovered: false,
+  };
+
+  // --- star(s) ----------------------------------------------------------
+  const starMu = 1.05e6 * (1 + 0.45 * depth);
+  const binary = depth >= 1 && rng.chance(0.14);
+  if (binary) {
+    // Two stars orbiting their common barycentre (the system centre).
+    const mu0 = starMu * 0.62, mu1 = starMu * 0.38;
+    const sep = sysRadius * 0.09;
+    const w = rng() * TAU;
+    const n = Math.sqrt((mu0 + mu1) / (sep * sep * sep));
+    const a0 = sep * mu1 / (mu0 + mu1), a1 = sep * mu0 / (mu0 + mu1);
+    const o0 = { a: a0, e: 0, w, phase: 0, n, mu: mu1, cw: Math.cos(w), sw: Math.sin(w) };
+    const o1 = { a: a1, e: 0, w, phase: Math.PI, n, mu: mu0, cw: Math.cos(w), sw: Math.sin(w) };
+    const s0 = makeBody({ kind: B_STAR, name: bodyName(rng, B_STAR), system: sys,
+      parent: null, orbit: o0, mu: mu0, radius: rng.range(130, 220),
+      color: rng.pick(PALETTE.star), heat: 1, hazard: 0.4 + depth * 0.05, isPrimary: true });
+    const s1 = makeBody({ kind: B_STAR, name: bodyName(rng, B_STAR), system: sys,
+      parent: null, orbit: o1, mu: mu1, radius: rng.range(90, 160),
+      color: rng.pick(PALETTE.star), heat: 1, hazard: 0.4 + depth * 0.05 });
+    sys.bodies.push(s0, s1);
+    sys.stars.push(s0, s1);
+  } else {
+    const st = makeBody({
+      kind: B_STAR, name: bodyName(rng, B_STAR), system: sys,
+      parent: null, orbit: null, mu: starMu,
+      radius: rng.range(120, 260) * (1 + depth * 0.06),
+      color: rng.pick(PALETTE.star), heat: 1, hazard: 0.4 + depth * 0.05,
+      isPrimary: true,
+    });
+    sys.bodies.push(st);
+    sys.stars.push(st);
+  }
+
+  const star = sys.stars[0];
+
+  // --- planets -----------------------------------------------------------
+  const nPlanets = clamp(3 + Math.floor(depth * 0.7) + rng.int(0, 2), 3, 8);
+  const dir = rng.chance(0.75) ? 1 : -1;   // most systems rotate one way
+  const HILL_PLANETS = 4;
+  // Orbital distances form a gentle geometric progression so the whole system
+  // stays compact and fast ("small, fast solar system"). The total spread of
+  // orbital distances is bounded by `spread`, independent of planet count.
+  const spread = rng.range(6, 13);
+  const ratio = Math.pow(spread, 1 / Math.max(1, nPlanets - 1));
+  let a = sysRadius * rng.range(0.12, 0.2);
+  for (let i = 0; i < nPlanets; i++) {
+    const gas = rng() < 0.3 + depth * 0.03;
+    const pr = gas ? rng.range(70, 130) : rng.range(30, 80);
+    const gravity = rng.range(1.6, 4.6) * (gas ? 1.5 : 1);
+    // Hill-sphere floor: a planet can only hold a stable orbit inside ~0.5 of
+    // its Hill radius, so force r_H >= HILL_PLANETS * pr. Without this, a
+    // close-in planet's Hill sphere would be smaller than itself and no orbit
+    // would be possible at all.
+    const aMin = HILL_PLANETS * Math.cbrt(3 * star.mu / gravity) * Math.cbrt(pr);
+    a = Math.max(a, aMin);
+    const e = rng() < 0.55 ? rng.range(0, 0.12) : rng.range(0.05, 0.3);
+    const orbit = makeOrbit(a, e, star.mu, rng() * TAU, dir);
+    orbit.w = rng() * TAU; orbit.cw = Math.cos(orbit.w); orbit.sw = Math.sin(orbit.w);
+    const planet = makeBody({
+      kind: B_PLANET, name: bodyName(rng, B_PLANET), system: sys,
+      parent: star, orbit, mu: gravity * pr * pr, radius: pr,
+      color: gas ? rng.pick(PALETTE.gas) : rng.pick(PALETTE.rock),
+      color2: gas ? rng.pick(PALETTE.gas) : rng.pick(PALETTE.ice),
+      atmo: gas ? rng.range(1.25, 1.7) : (rng.chance(0.3) ? rng.range(1.06, 1.18) : 0),
+      heat: 0,
+      rad: rng.chance(0.18 + depth * 0.04) ? rng.range(0.3, 1) : 0,
+      rings: gas && rng.chance(0.5) ? rng.range(0.4, 1) : 0,
+      settlement: !gas && rng.chance(0.4),
+      hazard: 0.2 + depth * 0.06 + (e > 0.15 ? 0.2 : 0),
+      spin: rng.range(-0.4, 0.4),
+    });
+    // Heat hazard: only very close-in planets scorch, and gently.
+    planet.heat = clamp(1 - a / (sysRadius * 0.22), 0, 1) * 0.55;
+    if (planet.settlement) planet.services = makeServices(rng, depth);
+    sys.bodies.push(planet);
+
+    // --- moons -----------------------------------------------------------
+    const nMoons = gas ? rng.int(1, 3) : (rng.chance(0.5) ? rng.int(0, 2) : 0);
+    let ma = pr * rng.range(2.2, 3.2);
+    for (let m = 0; m < nMoons; m++) {
+      const mr = rng.range(9, 26);
+      const mgrav = rng.range(0.8, 2.2);
+      const mo = makeOrbit(ma, rng.range(0, 0.1), planet.mu, rng() * TAU,
+                           rng.chance(0.85) ? dir : -dir);
+      mo.w = rng() * TAU; mo.cw = Math.cos(mo.w); mo.sw = Math.sin(mo.w);
+      const moon = makeBody({
+        kind: B_MOON, name: bodyName(rng, B_MOON, planet.name), system: sys,
+        parent: planet, orbit: mo, mu: mgrav * mr * mr, radius: mr,
+        color: rng.pick(PALETTE.rock), color2: rng.pick(PALETTE.ice),
+        hazard: 0.1 + depth * 0.04,
+      });
+      if (rng.chance(0.25)) { moon.settlement = true; moon.services = makeServices(rng, depth); }
+      sys.bodies.push(moon);
+      ma *= rng.range(1.5, 2.1);
+    }
+    a *= ratio * rng.range(0.9, 1.1);
+  }
+
+  // --- stations -----------------------------------------------------------
+  const planets = sys.bodies.filter(b => b.kind === B_PLANET);
+  const nStations = rng.int(1, 2) + (depth >= 2 && rng.chance(0.5) ? 1 : 0);
+  for (let i = 0; i < nStations; i++) {
+    // Half the stations orbit a planet, half drift around the star.
+    const host = (planets.length && rng.chance(0.5)) ? rng.pick(planets) : star;
+    let orbit;
+    if (host.orbit) {
+      orbit = makeOrbit(host.radius * rng.range(2.5, 6), rng.range(0, 0.15),
+                        host.mu, rng() * TAU, rng.chance(0.8) ? dir : -dir);
+    } else {
+      orbit = makeOrbit(sys.radius * rng.range(0.25, 0.8), rng.range(0, 0.2),
+                        star.mu, rng() * TAU, rng.chance(0.8) ? dir : -dir);
+    }
+    orbit.w = rng() * TAU; orbit.cw = Math.cos(orbit.w); orbit.sw = Math.sin(orbit.w);
+    const st = makeBody({
+      kind: B_STATION, name: bodyName(rng, B_STATION), system: sys,
+      parent: host, orbit, mu: 0, radius: rng.range(9, 16),
+      color: '#9fb4c8', settlement: true,
+      services: makeServices(rng, depth), hazard: 0.1,
+    });
+    sys.bodies.push(st);
+  }
+
+  // --- asteroid belts / debris ------------------------------------------------
+  const nBelts = rng.int(0, depth >= 3 ? 2 : 1);
+  for (let i = 0; i < nBelts; i++) {
+    const beltA = sys.radius * rng.range(0.35, 0.95);
+    const n = rng.int(8, 18);
+    for (let j = 0; j < n; j++) {
+      const orbit = makeOrbit(beltA * rng.range(0.9, 1.1), rng.range(0, 0.25),
+                              star.mu, rng() * TAU, rng.chance(0.8) ? dir : -dir);
+      orbit.w = rng() * TAU; orbit.cw = Math.cos(orbit.w); orbit.sw = Math.sin(orbit.w);
+      const rock = makeBody({
+        kind: B_ROCK, name: bodyName(rng, B_ROCK), system: sys,
+        parent: star, orbit, mu: 0, radius: rng.range(3, 9),
+        color: rng.pick(PALETTE.rock), hazard: 0.5, salvage: rng.range(0.5, 2),
+      });
+      sys.bodies.push(rock);
+    }
+  }
+
+  // --- debris fields (salvage targets) ---------------------------------------
+  // Some systems have a loose debris ring: collectible fragments that salvage
+  // missions ask for. They drift on wide, inclined orbits around the star.
+  if (rng.chance(0.4 + depth * 0.04)) {
+    const n = rng.int(6, 14);
+    const ringA = sys.radius * rng.range(0.5, 1.0);
+    for (let j = 0; j < n; j++) {
+      const orbit = makeOrbit(ringA * rng.range(0.85, 1.15), rng.range(0, 0.3),
+                              star.mu, rng() * TAU, rng.chance(0.7) ? dir : -dir);
+      orbit.w = rng() * TAU; orbit.cw = Math.cos(orbit.w); orbit.sw = Math.sin(orbit.w);
+      const deb = makeBody({
+        kind: B_DEBRIS, name: bodyName(rng, B_DEBRIS), system: sys,
+        parent: star, orbit, mu: 0, radius: rng.range(2, 6),
+        color: rng.pick(PALETTE.ice), hazard: 0.2, salvage: rng.range(0.6, 1.6),
+      });
+      sys.bodies.push(deb);
+    }
+  }
+
+  // --- anomalies (story) -----------------------------------------------------
+  if (depth >= 1 && rng.chance(0.35 + depth * 0.05)) {
+    const orbit = makeOrbit(sys.radius * rng.range(0.5, 1.1), rng.range(0, 0.4),
+                            star.mu, rng() * TAU, dir);
+    orbit.w = rng() * TAU; orbit.cw = Math.cos(orbit.w); orbit.sw = Math.sin(orbit.w);
+    const an = makeBody({
+      kind: B_ANOMALY, name: bodyName(rng, B_ANOMALY), system: sys,
+      parent: star, orbit, mu: star.mu * 0.02, radius: rng.range(6, 14),
+      color: rng.pick(PALETTE.exotic), hazard: 0.6, tag: 'anomaly',
+    });
+    sys.bodies.push(an);
+  }
+
+  // --- black hole (deep space only) ----------------------------------------------
+  if (depth >= 4 && rng.chance(0.18)) {
+    const orbit = makeOrbit(sys.radius * rng.range(0.6, 1.0), rng.range(0, 0.3),
+                            star.mu, rng() * TAU, dir);
+    orbit.w = rng() * TAU; orbit.cw = Math.cos(orbit.w); orbit.sw = Math.sin(orbit.w);
+    const bh = makeBody({
+      kind: B_BLACKHOLE, name: bodyName(rng, B_BLACKHOLE), system: sys,
+      parent: star, orbit, mu: star.mu * rng.range(8, 30), radius: rng.range(14, 30),
+      color: '#12081e', hazard: 1, tag: 'blackhole',
+    });
+    sys.bodies.push(bh);
+  }
+
+  linkChains(sys);
+  sys.danger = clamp(0.15 + depth * 0.14 + (binary ? 0.1 : 0), 0, 1);
+  return sys;
+}
+
+// ---------------------------------------------------------------------------
+// The universe: a chain of systems that follows the player outward.
+// ---------------------------------------------------------------------------
+const universe = {
+  systems: [],          // generated systems, in depth order
+  current: null,        // system nearest to the player
+  rng: null,
+  seed: 0,
+  maxDepth: 0,
+  lastGenX: 0, lastGenY: 0, hasGen: false,   // rate limiter for generation
+};
+
+function universeReset(seed) {
+  universe.rng = makeRNG(seed);
+  const rng = universe.rng;
+  const s0 = generateSystem(0, 0, 0, rng);
+  s0.discovered = true;
+  universe.systems.length = 0;
+  universe.systems.push(s0);
+  universe.current = s0;
+  universe.maxDepth = 0;
+  refreshBodies(0);          // give bodies real positions before anything reads them
+  ensureSystemsAhead(0, 0);
+}
+
+// Keep a system near the player, generating the next one in the direction they
+// are travelling. Called every frame; cheap.
+//
+// Generation is rate-limited by *distance travelled*, not by frames: a new
+// system appears only once the ship has moved a threshold distance since the
+// last one. Without this, a ship moving through a field of systems would
+// regenerate endlessly (each new system becoming "nearest" and re-triggering
+// the check every frame).
+function ensureSystemsAhead(x, y) {
+  const rng = universe.rng;
+  const cur = nearestSystem(x, y);
+  if (!cur) return;
+  const d = hypot(cur.cx - x, cur.cy - y);
+  // Still inside the current system's neighbourhood: nothing to do.
+  if (d < cur.radius * 0.5) return;
+  // Rate limit: only generate once the ship has travelled a threshold away from
+  // the point where the last system was created.
+  if (universe.hasGen) {
+    const moved = hypot(x - universe.lastGenX, y - universe.lastGenY);
+    if (moved < cur.radius * 0.6) return;
+  }
+  // Generate the next system ahead, in the direction from the current system to
+  // the ship (i.e. the direction of travel when moving away).
+  const ang = Math.atan2(y - cur.cy, x - cur.cx);
+  const depth = cur.depth + 1;
+  const gap = cur.radius * rng.range(0.55, 0.8) + 900 + depth * 250;
+  const cx = cur.cx + Math.cos(ang) * (cur.radius + gap);
+  const cy = cur.cy + Math.sin(ang) * (cur.radius + gap);
+  const s = generateSystem(depth, cx, cy, rng);
+  universe.systems.push(s);
+  if (depth > universe.maxDepth) universe.maxDepth = depth;
+  universe.lastGenX = x; universe.lastGenY = y; universe.hasGen = true;
+}
+
+// Drop systems that are far behind so the body count stays bounded.
+function cullSystems(x, y) {
+  const cur = nearestSystem(x, y);
+  if (!cur) return;
+  universe.current = cur;
+  const lim = cur.radius * 3.2;
+  for (let i = universe.systems.length - 1; i >= 0; i--) {
+    const s = universe.systems[i];
+    if (s === cur) continue;
+    if (Math.abs(s.depth - cur.depth) > 2 && hypot(s.cx - x, s.cy - y) > lim) {
+      universe.systems.splice(i, 1);
+    }
+  }
+}
+
+function nearestSystem(x, y) {
+  let best = null, bestD = Infinity;
+  for (const s of universe.systems) {
+    const d = hypot(s.cx - x, s.cy - y);
+    if (d < bestD) { bestD = d; best = s; }
+  }
+  return best;
+}
+
+// Refresh every body's world position and velocity at time t.
+function refreshBodies(t) {
+  const tmp = { x: 0, y: 0 }, vel = { x: 0, y: 0 };
+  for (const sys of universe.systems) {
+    for (const b of sys.bodies) {
+      let x = sys.cx, y = sys.cy, vx = 0, vy = 0;
+      for (const orb of b.orbits) {
+        orbitPos(orb, t, tmp); x += tmp.x; y += tmp.y;
+        orbitVel(orb, t, vel); vx += vel.x; vy += vel.y;
+      }
+      b.x = x; b.y = y; b.vx = vx; b.vy = vy;
+    }
+  }
+}
+
+// Gravity acceleration at a point in time. Pure function of (x, y, t): the
+// predicted path and the real flight use exactly this, so they agree.
+function gravityAt(x, y, t, out) {
+  let ax = 0, ay = 0;
+  const cutoff2 = CONFIG.GRAV_CUTOFF * CONFIG.GRAV_CUTOFF;
+  const tmp = { x: 0, y: 0 };
+  for (const sys of universe.systems) {
+    for (const b of sys.bodies) {
+      if (b.mu <= 0) continue;
+      let bx = sys.cx, by = sys.cy;
+      for (const orb of b.orbits) { orbitPos(orb, t, tmp); bx += tmp.x; by += tmp.y; }
+      const dx = bx - x, dy = by - y;
+      const r2 = dx * dx + dy * dy;
+      if (r2 > cutoff2) continue;
+      const r = Math.sqrt(r2) + 1e-9;
+      // Softened slightly inside the body so the near field stays finite.
+      const a = b.mu / (r2 + b.radius * b.radius * 0.25);
+      ax += a * dx / r;
+      ay += a * dy / r;
+    }
+  }
+  out.x = ax; out.y = ay;
+  return out;
+}
+/* ==== 20-ship.js ==== */
+// ============================================================================
+// ESCAPE-V :: 20-ship.js
+// The player's ship: state, flight controls, fixed-step integration,
+// collisions, landing, fuel and hull.
+//
+// The integration is deliberately shared with the predicted path (30-predict.js)
+// so that a coasting ship follows its predicted path *exactly*: same timestep,
+// same force function, same operation order.
+// ============================================================================
+
+const ship = {
+  x: 0, y: 0,          // world position
+  vx: 0, vy: 0,        // world velocity
+  ang: 0,              // heading, radians (0 = +x; increasing = clockwise on screen)
+  angVel: 0,           // rad/s
+  throttle: 0,          // actual engine power 0..1
+  fuel: 0,
+  hull: 0,
+  docked: null,         // body we are landed on / docked with
+  dockAngle: 0,         // surface angle when docked
+  dead: false,
+  deadCause: '',
+  // control bookkeeping
+  lastTurnInput: -99,   // sim time of the last frame a turn key was held
+  rcsDir: 0,             // sign of the last applied RCS torque (for rendering)
+  rcsPower: 0,           // 0..1 visual strength of the RCS puffs
+  auto: { thrust: false, angAcc: 0 },   // set by the autopilot
+  autopilot: false,
+  lastPos: { x: 0, y: 0 },
+};
+
+// Derived ship stats, recomputed when upgrades change.
+const shipStats = {
+  thrust: CONFIG.THRUST_BASE,
+  fuelMax: CONFIG.FUEL_CAPACITY,
+  hullMax: CONFIG.HULL_BASE,
+  turnAccel: CONFIG.TURN_ACCEL,
+  turnMax: CONFIG.TURN_MAX,
+  tractor: 0,           // debris collection radius bonus
+  heatResist: 0,        // 0..1 damage reduction near stars
+  radResist: 0,
+  sensorRange: 1,       // map reveal multiplier
+  jumpRange: 0,
+};
+
+function refreshShipStats() {
+  const u = game.upgrades;
+  shipStats.thrust = CONFIG.THRUST_BASE * (1 + CONFIG.THRUST_LEVEL * u.engine);
+  shipStats.fuelMax = CONFIG.FUEL_CAPACITY * (1 + CONFIG.FUEL_LEVEL * u.tank);
+  shipStats.hullMax = CONFIG.HULL_BASE * (1 + CONFIG.HULL_LEVEL * u.hull);
+  shipStats.turnAccel = CONFIG.TURN_ACCEL * (1 + CONFIG.TURN_LEVEL * u.rcs);
+  shipStats.turnMax = CONFIG.TURN_MAX * (1 + CONFIG.TURN_LEVEL * u.rcs * 0.6);
+  shipStats.tractor = u.tractor > 0 ? 60 + 90 * u.tractor : 0;
+  shipStats.heatResist = clamp(u.heatShield * 0.3, 0, 0.9);
+  shipStats.radResist = clamp(u.radShield * 0.34, 0, 0.9);
+  shipStats.sensorRange = 1 + 0.6 * u.sensors;
+  // Hull can never exceed its maximum.
+  ship.hull = Math.min(ship.hull, shipStats.hullMax);
+  ship.fuel = Math.min(ship.fuel, shipStats.fuelMax);
+}
+
+// ---------------------------------------------------------------------------
+// Fixed-step integration. Shared by the real ship and the predicted ghost.
+// S = {x, y, vx, vy}; thrust is passed in as an acceleration vector so the
+// ghost can pass (0, 0) and get an identical gravity treatment.
+// ---------------------------------------------------------------------------
+const _gA = { x: 0, y: 0 }, _gB = { x: 0, y: 0 };
+function integrateStep(S, dt, t, thrustX, thrustY) {
+  gravityAt(S.x, S.y, t, _gA);
+  const ax0 = _gA.x + thrustX, ay0 = _gA.y + thrustY;
+  S.x += S.vx * dt + 0.5 * ax0 * dt * dt;
+  S.y += S.vy * dt + 0.5 * ay0 * dt * dt;
+  gravityAt(S.x, S.y, t + dt, _gB);
+  S.vx += 0.5 * (ax0 + _gB.x) * dt;
+  S.vy += 0.5 * (ay0 + _gB.y) * dt;
+}
+
+// ---------------------------------------------------------------------------
+// Per-frame control: sample input, spool the engine, steer with RCS.
+// Attitude is integrated on the fixed physics clock so that time warp does not
+// change how the controls feel (baseline rule).
+// ---------------------------------------------------------------------------
+function updateShipControls(dtSim, t) {
+  const S = ship;
+  if (S.dead) return;
+  if (S.autopilot) autopilotStep(dtSim, t);   // may set S.auto
+
+  // --- engine -----------------------------------------------------------
+  const wantThrust = (input.thrust || S.auto.thrust) && S.fuel > 0;
+  if (wantThrust) {
+    S.throttle = Math.min(1, S.throttle + dtSim / CONFIG.THRUST_SPOOL);
+  } else {
+    S.throttle = Math.max(0, S.throttle - dtSim / CONFIG.THRUST_CUT);
+  }
+  if (S.throttle > 0) {
+    const burn = CONFIG.FUEL_BURN * S.throttle * dtSim;
+    S.fuel = Math.max(0, S.fuel - burn);
+    if (S.fuel <= 0) S.throttle = 0;
+  }
+
+  // --- attitude -----------------------------------------------------------
+  let angAcc = 0;
+  const turning = input.turnLeft || input.turnRight;
+  if (turning) {
+    S.lastTurnInput = t;
+    if (input.turnLeft) angAcc -= shipStats.turnAccel;
+    if (input.turnRight) angAcc += shipStats.turnAccel;
+    S.angVel = clamp(S.angVel + angAcc * dtSim, -shipStats.turnMax, shipStats.turnMax);
+  } else if (S.auto.angAcc !== 0) {
+    // The autopilot steers with the RCS.
+    angAcc = S.auto.angAcc;
+    S.angVel = clamp(S.angVel + angAcc * dtSim, -shipStats.turnMax, shipStats.turnMax);
+    S.lastTurnInput = t;
+  } else if (input.prograde || input.retrograde) {
+    // Point along (or against) the direction of travel and hold it there.
+    const sp = hypot(S.vx, S.vy);
+    if (sp > 0.5) {
+      const desired = Math.atan2(S.vy, S.vx) + (input.retrograde ? Math.PI : 0);
+      const d = angleDelta(S.ang, desired);
+      const wantVel = clamp(d * 6, -shipStats.turnMax, shipStats.turnMax);
+      angAcc = clamp((wantVel - S.angVel) * 8, -shipStats.turnAccel * 1.6, shipStats.turnAccel * 1.6);
+      S.angVel = clamp(S.angVel + angAcc * dtSim, -shipStats.turnMax, shipStats.turnMax);
+    }
+    S.lastTurnInput = t;
+  } else if (game.stabilizer && t - S.lastTurnInput > CONFIG.STAB_DELAY) {
+    // Stabiliser fires the RCS to stop the rotation. It picks no direction.
+    if (Math.abs(S.angVel) > 1e-4) {
+      const brake = Math.min(CONFIG.STAB_BRAKE, Math.abs(S.angVel) / Math.max(dtSim, 1e-6));
+      S.angVel -= Math.sign(S.angVel) * brake * dtSim;
+      if (Math.abs(S.angVel) < brake * dtSim) S.angVel = 0;
+    }
+  }
+  S.ang += S.angVel * dtSim;
+  if (S.ang > Math.PI) S.ang -= TAU; else if (S.ang < -Math.PI) S.ang += TAU;
+  // Visual state for the renderer.
+  S.rcsDir = angAcc < 0 ? -1 : angAcc > 0 ? 1 : 0;
+  S.rcsPower = clamp(Math.abs(angAcc) / shipStats.turnAccel, 0, 1);
+
+  // --- autopilot ---------------------------------------------------------
+  if (S.autopilot && !S.dead) autopilotStep(dtSim, t);
+
+  // --- docking -----------------------------------------------------------
+  if (S.docked) {
+    const b = S.docked;
+    S.x = b.x + Math.cos(S.dockAngle) * (b.radius + CONFIG.SHIP_RADIUS + 1);
+    S.y = b.y + Math.sin(S.dockAngle) * (b.radius + CONFIG.SHIP_RADIUS + 1);
+    S.vx = b.vx; S.vy = b.vy;
+    // The engine lifts the ship off: no other step is necessary.
+    if (S.throttle > 0.02) undock();
+  }
+}
+
+function undock() {
+  const S = ship;
+  if (!S.docked) return;
+  const b = S.docked;
+  // Leave from just outside the surface, carrying the body's velocity so a
+  // take-off from a moving body never clips it.
+  S.dockAngle = Math.atan2(S.y - b.y, S.x - b.x);
+  S.x = b.x + Math.cos(S.dockAngle) * (b.radius + CONFIG.SHIP_RADIUS + 2);
+  S.y = b.y + Math.sin(S.dockAngle) * (b.radius + CONFIG.SHIP_RADIUS + 2);
+  S.vx = b.vx; S.vy = b.vy;
+  S.docked = null;
+  game.ghostDirty = true;
+  game.events.push({ type: 'undock', body: b });
+  audio.play('undock');
+}
+
+function dock(body) {
+  const S = ship;
+  S.docked = body;
+  S.dockAngle = Math.atan2(S.y - body.y, S.x - body.x);
+  S.throttle = 0;
+  S.angVel = 0;
+  game.ghostDirty = true;
+  game.events.push({ type: 'dock', body });
+  audio.play('dock');
+}
+
+// ---------------------------------------------------------------------------
+// Physics step for the real ship (called once per fixed timestep).
+// ---------------------------------------------------------------------------
+function stepShipPhysics(dt, t) {
+  const S = ship;
+  if (S.dead) return;
+  if (S.docked) return; // docked ships are on rails
+
+  // Thrust acts along the heading.
+  const thrust = shipStats.thrust * S.throttle;
+  const tx = Math.cos(S.ang) * thrust, ty = Math.sin(S.ang) * thrust;
+  integrateStep(S, dt, t, tx, ty);
+
+  // Hazards: heat, radiation, collisions.
+  hazardsStep(dt, t);
+  collisionsStep(t);
+}
+
+// ---------------------------------------------------------------------------
+// Nearest body helpers (used by the HUD and guidance).
+// ---------------------------------------------------------------------------
+function nearestBody(x, y, filter) {
+  let best = null, bestD = Infinity;
+  for (const sys of universe.systems) {
+    for (const b of sys.bodies) {
+      if (filter && !filter(b)) continue;
+      const dx = b.x - x, dy = b.y - y;
+      const d = dx * dx + dy * dy;
+      if (d < bestD) { bestD = d; best = b; }
+    }
+  }
+  return best;
+}
+
+function bodyDistance(x, y, b) {
+  return hypot(b.x - x, b.y - y) - b.radius;
+}
+
+// ---------------------------------------------------------------------------
+// Collisions and landing
+// ---------------------------------------------------------------------------
+function collisionsStep(t) {
+  const S = ship;
+  if (S.dead) return;
+  const tmp = { x: 0, y: 0 };
+  for (const sys of universe.systems) {
+    for (const b of sys.bodies) {
+      if (b === S.docked) continue;
+      // Body position at this exact step time (bodies move!).
+      let bx = sys.cx, by = sys.cy, bvx = 0, bvy = 0;
+      for (const orb of b.orbits) {
+        orbitPos(orb, t, tmp); bx += tmp.x; by += tmp.y;
+        orbitVel(orb, t, tmp); bvx += tmp.x; bvy += tmp.y;
+      }
+      const dx = S.x - bx, dy = S.y - by;
+      const d2 = dx * dx + dy * dy;
+      const rr = b.radius + CONFIG.SHIP_RADIUS;
+      if (d2 > rr * rr) continue;
+
+      const d = Math.sqrt(d2) + 1e-9;
+      const nx = dx / d, ny = dy / d;                 // outward normal
+      const rvx = S.vx - bvx, rvy = S.vy - bvy;       // velocity relative to body
+      const impact = -(rvx * nx + rvy * ny);          // closing speed (>0 = hitting)
+      const tang = rvx * -ny + rvy * nx;
+
+      if (b.kind === B_ROCK || b.kind === B_DEBRIS) {
+        // Small bodies shatter on contact; debris is salvage.
+        if (b.kind === B_DEBRIS && impact < 50) {
+          collectDebris(b);
+        } else {
+          damageHull(CONFIG.DEBRIS_HIT * Math.max(0, impact) * 0.5, 'debris');
+          destroyBody(b);
+          game.shake = Math.min(1, game.shake + 0.4);
+          game.ghostDirty = true;
+          audio.play('hit');
+        }
+        continue;
+      }
+
+      // Big body impact.
+      const landable = b.settlement || b.kind === B_MOON || b.kind === B_STATION;
+      if (landable) {
+        const upright = Math.cos(S.ang) * nx + Math.sin(S.ang) * ny;
+        if (impact <= CONFIG.LAND_SAFE && upright > CONFIG.LAND_UPRIGHT) {
+          dock(b);
+          game.events.push({ type: 'landed', body: b, safe: true });
+          audio.play('land');
+          continue;
+        } else if (impact <= CONFIG.LAND_ROUGH) {
+          damageHull(CONFIG.HULL_PER_IMPACT * (impact - CONFIG.LAND_SAFE) * 0.6, 'impact');
+          game.events.push({ type: 'landed', body: b, safe: false });
+          audio.play('crash');
+          game.shake = Math.min(1, game.shake + 0.6);
+          dock(b);
+          continue;
+        } else {
+          killShip('impact');
+          return;
+        }
+      } else {
+        // Non-landable: bounce, with damage proportional to speed.
+        damageHull(CONFIG.HULL_PER_IMPACT * Math.max(0, impact - CONFIG.LAND_SAFE * 0.5) * 0.5, 'impact');
+        // Reflect the normal component, damp the tangential one.
+        const vn = rvx * nx + rvy * ny;
+        S.vx = bvx + rvx - 1.4 * vn * nx;
+        S.vy = bvy + rvy - 1.4 * vn * ny;
+        S.vx *= 0.85; S.vy *= 0.85;
+        game.shake = Math.min(1, game.shake + 0.5);
+        game.ghostDirty = true;
+        audio.play('hit');
+        game.events.push({ type: 'bounce', body: b });
+        continue;
+      }
+    }
+  }
+}
+
+function destroyBody(b) {
+  // Remove a small body from its system (asteroid smashed).
+  const sys = b.system;
+  const i = sys.bodies.indexOf(b);
+  if (i >= 0) {
+    sys.bodies.splice(i, 1);
+    game.particles.push(...burstParticles(b.x, b.y, b.color, 10));
+  }
+}
+
+function collectDebris(b) {
+  const sys = b.system;
+  const i = sys.bodies.indexOf(b);
+  if (i >= 0) sys.bodies.splice(i, 1);
+  const value = CONFIG.SALVAGE_VALUE * (b.salvage || 1) * (1 + 0.4 * b.system.depth);
+  game.earn(value, 'salvage');
+  game.stats.debris++;
+  game.particles.push(...burstParticles(b.x, b.y, '#ffd27a', 6));
+  game.events.push({ type: 'collect', value });
+  audio.play('collect');
+}
+
+// ---------------------------------------------------------------------------
+// Hazards: heat near stars, radiation belts, being lost with no fuel.
+// ---------------------------------------------------------------------------
+function hazardsStep(dt, t) {
+  const S = ship;
+  if (S.dead || S.docked) return;
+  let dmg = 0;
+  for (const sys of universe.systems) {
+    for (const b of sys.bodies) {
+      if (b.heat > 0 || b.rad > 0) {
+        const dx = S.x - b.x, dy = S.y - b.y;
+        const d = Math.sqrt(dx * dx + dy * dy);
+        if (b.heat > 0) {
+          // Heat zone reaches well beyond the surface for stars.
+          const zone = b.radius * (1 + b.heat * 10);
+          if (d < zone) {
+            const f = 1 - d / zone;
+            dmg += CONFIG.HEAT_RATE * b.heat * f * f * (1 - shipStats.heatResist);
+          }
+        }
+        if (b.rad > 0) {
+          const zone = b.radius * 9;
+          if (d < zone && d > b.radius) {
+            const f = 1 - (d - b.radius) / (zone - b.radius);
+            dmg += CONFIG.RAD_RATE * b.rad * f * (1 - shipStats.radResist);
+          }
+        }
+      }
+    }
+  }
+  if (dmg > 0) damageHull(dmg * dt, 'hazard');
+
+  // Black holes: crossing the horizon ends the run.
+  for (const sys of universe.systems) {
+    for (const b of sys.bodies) {
+      if (b.kind !== B_BLACKHOLE) continue;
+      const dx = S.x - b.x, dy = S.y - b.y;
+      if (dx * dx + dy * dy < b.radius * b.radius * 4) { killShip('blackhole'); return; }
+    }
+  }
+
+  // Adrift with an empty tank: real consequences, but not instant death.
+  if (S.fuel <= 0) {
+    game.adrift += dt;
+    if (game.adrift > 45) {
+      const near = nearestBody(S.x, S.y, b => b.settlement);
+      if (!near || bodyDistance(S.x, S.y, near) > 15000) killShip('adrift');
+    }
+  } else {
+    game.adrift = 0;
+  }
+}
+
+function damageHull(amount, cause) {
+  if (amount <= 0 || ship.dead) return;
+  ship.hull -= amount;
+  game.hullFlash = Math.min(1, game.hullFlash + amount * 0.02);
+  if (ship.hull <= 0) {
+    ship.hull = 0;
+    killShip(cause === 'hazard' ? 'hull' : cause);
+  }
+}
+
+function killShip(cause) {
+  if (ship.dead) return;
+  ship.dead = true;
+  ship.deadCause = cause;
+  ship.throttle = 0;
+  game.endRun(cause);
+}
+/* ==== 30-predict.js ==== */
+// ============================================================================
+// ESCAPE-V :: 30-predict.js
+// The predicted path.
+//
+// A "ghost" ship is integrated forward with exactly the same fixed timestep and
+// the same force function as the real ship, assuming no thrust. While the real
+// ship coasts, its trajectory *is* the ghost's trajectory, bit for bit.
+//
+// ghost.pts holds the trajectory samples: pts[2*i], pts[2*i+1] is the position
+// at sim time ghost.t0 + i*DT. The sample at index i = (game.time - ghost.t0)/DT
+// is the ship's current position, so the future path starts there.
+//
+// The ghost is reset whenever the ship's velocity changes for any other reason
+// (engine burn, collision, dock, undock, new system in play).
+// ============================================================================
+
+const ghost = {
+  x: 0, y: 0, vx: 0, vy: 0,   // ghost state
+  pts: [],                     // flat [x0,y0,x1,y1,...] of the trajectory
+  t0: 0,                       // sim time of pts[0]
+  impact: null,                 // {body, t, speed, x, y} first impact on the path
+  forceVersion: -1,
+};
+
+function resetGhost() {
+  ghost.x = ship.x; ghost.y = ship.y;
+  ghost.vx = ship.vx; ghost.vy = ship.vy;
+  ghost.pts.length = 0;
+  ghost.pts.push(ship.x, ship.y);   // sample 0 = state at ghost.t0
+  ghost.t0 = game.time;
+  ghost.impact = null;
+  ghost.forceVersion = game.forceVersion;
+}
+
+// Sample index that matches the ship's current time (fractional-safe).
+function ghostShipIndex() {
+  return Math.round((game.time - ghost.t0) / CONFIG.DT);
+}
+
+// Append one sample to the ghost trajectory (integrating one fixed step).
+function ghostAppend() {
+  const t = ghost.t0 + (ghost.pts.length / 2 - 1) * CONFIG.DT;
+  integrateStep(ghost, CONFIG.DT, t, 0, 0);
+  ghost.pts.push(ghost.x, ghost.y);
+  if (!ghost.impact) {
+    const hit = bodyHitAt(ghost.x, ghost.y, t + CONFIG.DT);
+    if (hit) {
+      const rvx = ghost.vx - hit.vx, rvy = ghost.vy - hit.vy;
+      ghost.impact = { body: hit, t: t + CONFIG.DT,
+        speed: Math.sqrt(rvx * rvx + rvy * rvy), x: ghost.x, y: ghost.y };
+    }
+  }
+}
+
+// Extend the ghost forward by up to `budgetMs` milliseconds of work.
+function extendGhost(budgetMs) {
+  const start = performance.now();
+  let n = 0;
+  while (n < 200000) {
+    ghostAppend();
+    n++;
+    if (ghost.impact) break;
+    if ((n & 127) === 0 && performance.now() - start > budgetMs) break;
+  }
+  return n;
+}
+
+// Which body (if any) contains the point at time t?
+function bodyHitAt(x, y, t) {
+  const tmp = { x: 0, y: 0 };
+  for (const sys of universe.systems) {
+    for (const b of sys.bodies) {
+      let bx = sys.cx, by = sys.cy;
+      for (const orb of b.orbits) { orbitPos(orb, t, tmp); bx += tmp.x; by += tmp.y; }
+      const dx = x - bx, dy = y - by;
+      const rr = b.radius + CONFIG.SHIP_RADIUS;
+      if (dx * dx + dy * dy < rr * rr) return b;
+    }
+  }
+  return null;
+}
+
+// Called once per frame, after the simulation time has advanced.
+function updatePrediction() {
+  if (game.ghostDirty || ghost.forceVersion !== game.forceVersion) {
+    game.ghostDirty = false;
+    resetGhost();
+  }
+  const steps = Math.max(0, Math.round((game.time - ghost.t0) / CONFIG.DT) - (ghost.pts.length / 2 - 1));
+  for (let i = 0; i < steps; i++) ghostAppend();
+  if (!ghost.impact) extendGhost(CONFIG.PREDICT_BUDGET_MS);
+  trimGhost();
+}
+
+// Keep only the most recent horizon of samples.
+function trimGhost() {
+  const cap = Math.ceil(CONFIG.PREDICT_HORIZON / CONFIG.DT) + 64;
+  const n = ghost.pts.length / 2;
+  if (n > cap + 4096) {
+    const drop = n - cap;
+    ghost.pts.splice(0, drop * 2);
+    ghost.t0 += drop * CONFIG.DT;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Two-body orbital elements of the ship relative to a body.
+// ---------------------------------------------------------------------------
+function orbitElements(rx, ry, vx, vy, mu) {
+  const r = Math.sqrt(rx * rx + ry * ry) + 1e-9;
+  const v2 = vx * vx + vy * vy;
+  const h = rx * vy - ry * vx;                 // specific angular momentum (z)
+  const alpha = 2 / r - v2 / mu;                // 1/a
+  const a = Math.abs(alpha) < 1e-12 ? Infinity : 1 / alpha;
+  // Eccentricity vector.
+  const ex = (vy * h) / mu - rx / r;
+  const ey = -(vx * h) / mu - ry / r;
+  const e = Math.sqrt(ex * ex + ey * ey);
+  const energy = v2 / 2 - mu / r;
+  const bound = energy < 0;
+  const peri = bound ? Math.abs(a) * (1 - e) : Math.abs(a) * (e - 1);
+  const apo = bound ? Math.abs(a) * (1 + e) : Infinity;
+  const period = bound ? TAU * Math.sqrt(Math.abs(a) * Math.abs(a) * Math.abs(a) / mu) : Infinity;
+  return { r, v: Math.sqrt(v2), h, a: bound ? Math.abs(a) : -Math.abs(a), e,
+           energy, bound, peri, apo, period, argPeri: Math.atan2(ey, ex) };
+}
+
+// The body with the strongest gravitational pull on the ship right now.
+function dominantBody(x, y) {
+  let best = null, bestA = -1;
+  for (const sys of universe.systems) {
+    for (const b of sys.bodies) {
+      if (b.mu <= 0) continue;
+      const dx = b.x - x, dy = b.y - y;
+      const r2 = dx * dx + dy * dy + 1;
+      const a = b.mu / r2;
+      if (a > bestA) { bestA = a; best = b; }
+    }
+  }
+  return best;
+}
+/* ==== 40-camera.js ==== */
+// ============================================================================
+// ESCAPE-V :: 40-camera.js
+// Camera and view. The view never rotates; the ship stays in view. Zoom is
+// player controlled, with automatic moves for landing, impacts and the system
+// view (V). All changes are eased, never snapped.
+// ============================================================================
+
+const cam = {
+  x: 0, y: 0,          // world centre (smoothed)
+  zoom: 0.02,           // pixels per world unit (smoothed)
+  zoomT: 0.02,          // desired zoom
+  shake: 0,
+  sysView: false,       // V held: show the whole star system
+  closeFocus: null,      // {x, y, r} region to frame when close
+};
+
+// Zoom that fits a world-space box of the given half-extents into the view.
+function fitZoom(halfW, halfH, pad) {
+  const W = view.w, H = view.h;
+  pad = pad === undefined ? 1.25 : pad;
+  const zx = W / (2 * halfW * pad);
+  const zy = H / (2 * halfH * pad);
+  return Math.min(zx, zy);
+}
+
+function zoomLimits() {
+  const sys = universe.current;
+  const min = sys ? fitZoom(sys.radius * 1.15, sys.radius * 1.15, 1.05) : CONFIG.ZOOM_MIN;
+  return { min: Math.max(min, 0.0004), max: CONFIG.ZOOM_MAX };
+}
+
+function updateCamera(dtReal) {
+  const S = ship;
+  let cx = S.x, cy = S.y;
+  let want = cam.zoomT;
+
+  // --- system view (V held) ------------------------------------------------
+  const sys = universe.current;
+  if (cam.sysView && sys) {
+    cx = sys.cx; cy = sys.cy;
+    // Fit the system, but keep the ship in view too.
+    const dx = Math.abs(S.x - sys.cx), dy = Math.abs(S.y - sys.cy);
+    want = fitZoom(Math.max(sys.radius * 1.1, dx + sys.radius * 0.4),
+                   Math.max(sys.radius * 1.1, dy + sys.radius * 0.4), 1.02);
+  } else if (S.docked) {
+    // On the ground: move in close on the ship and its body.
+    want = clamp(fitZoom(S.docked.radius * 1.6, S.docked.radius * 1.6, 1.1),
+                 zoomLimits().min, CONFIG.ZOOM_MAX);
+  } else if (ghost.impact && ghost.impact.t - game.time < 20) {
+    // About to hit something: frame the ship and the place it will hit.
+    const ix = ghost.impact.x, iy = ghost.impact.y;
+    cx = (S.x + ix) / 2; cy = (S.y + iy) / 2;
+    const half = Math.max(60, hypot(ix - S.x, iy - S.y) * 0.62);
+    want = clamp(fitZoom(half, half, 1.15), zoomLimits().min, CONFIG.ZOOM_MAX);
+  }
+
+  const lim = zoomLimits();
+  cam.zoomT = clamp(want, lim.min, lim.max);
+  cam.zoom = approach(cam.zoom, cam.zoomT, CONFIG.ZOOM_LERP, dtReal);
+
+  // Follow the ship. At high warp the ship outruns a slow camera, so stiffen.
+  const rate = CONFIG.CAM_LERP * Math.max(1, Math.sqrt(game.warp));
+  cam.x = approach(cam.x, cx, rate, dtReal);
+  cam.y = approach(cam.y, cy, rate, dtReal);
+
+  if (game.shake > 0) {
+    game.shake = Math.max(0, game.shake - dtReal * 2.2);
+  }
+}
+
+// World -> screen.
+function w2sX(x) { return (x - cam.x) * cam.zoom + view.w / 2; }
+function w2sY(y) { return (y - cam.y) * cam.zoom + view.h / 2; }
+// Screen -> world.
+function s2wX(x) { return (x - view.w / 2) / cam.zoom + cam.x; }
+function s2wY(y) { return (y - view.h / 2) / cam.zoom + cam.y; }
+
+// Is a world point on screen (with a margin)?
+function onScreen(x, y, margin) {
+  margin = margin || 0;
+  const sx = w2sX(x), sy = w2sY(y);
+  return sx > -margin && sx < view.w + margin && sy > -margin && sy < view.h + margin;
+}
+/* ==== 50-render.js ==== */
+// ============================================================================
+// ESCAPE-V :: 50-render.js
+// Canvas rendering: starfield, bodies, orbits, the predicted path, the ship,
+// markers, the close-view inset and particles.
+//
+// Style: calm retro-technical. Dark blue-black space, thin lines, monospace
+// type, cyan/amber accents. Everything that fires is visible in the right place
+// and in proportion to its power.
+// ============================================================================
+
+const view = { w: 1, h: 1, dpr: 1 };
+let canvas = null, ctx = null;
+
+function initRenderer() {
+  canvas = document.getElementById('game');
+  ctx = canvas.getContext('2d', { alpha: false });
+  window.addEventListener('resize', resizeView);
+  resizeView();
+}
+
+function resizeView() {
+  const dpr = Math.min(window.devicePixelRatio || 1, 3);
+  view.w = window.innerWidth;
+  view.h = window.innerHeight;
+  view.dpr = dpr;
+  canvas.width = Math.round(view.w * dpr);
+  canvas.height = Math.round(view.h * dpr);
+  canvas.style.width = view.w + 'px';
+  canvas.style.height = view.h + 'px';
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  buildStarfield();
+}
+
+// ---------------------------------------------------------------------------
+// Background: nebulae and a parallax starfield in screen space.
+// ---------------------------------------------------------------------------
+let stars = [], nebulae = [];
+
+function buildStarfield() {
+  const rng = makeRNG(12345);
+  stars = [];
+  const n = Math.round((view.w * view.h) / 9000);
+  for (let i = 0; i < n; i++) {
+    stars.push({
+      u: rng(), v: rng(),
+      p: rng.range(0.015, 0.12),          // parallax depth
+      s: rng() < 0.9 ? rng.range(0.5, 1.3) : rng.range(1.4, 2.4),
+      a: rng.range(0.25, 0.95),
+      tw: rng() * TAU,
+    });
+  }
+  nebulae = [];
+  const cols = ['rgba(40,70,140,', 'rgba(90,40,130,', 'rgba(20,90,110,', 'rgba(120,60,60,'];
+  for (let i = 0; i < 5; i++) {
+    nebulae.push({
+      u: rng(), v: rng(), r: rng.range(0.25, 0.6),
+      c: cols[i % cols.length], a: rng.range(0.05, 0.12), p: rng.range(0.01, 0.04),
+    });
+  }
+}
+
+function drawBackground(t) {
+  ctx.fillStyle = '#04060d';
+  ctx.fillRect(0, 0, view.w, view.h);
+
+  // Nebulae: very soft, very dim, slow parallax.
+  ctx.globalCompositeOperation = 'lighter';
+  for (const nb of nebulae) {
+    const x = ((nb.u * view.w - cam.x * nb.p) % view.w + view.w) % view.w;
+    const y = ((nb.v * view.h - cam.y * nb.p) % view.h + view.h) % view.h;
+    const r = nb.r * Math.max(view.w, view.h);
+    const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0, nb.c + nb.a + ')');
+    g.addColorStop(1, nb.c + '0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(x - r, y - r, r * 2, r * 2);
+  }
+
+  // Stars.
+  for (const s of stars) {
+    const x = ((s.u * view.w - cam.x * s.p) % view.w + view.w) % view.w;
+    const y = ((s.v * view.h - cam.y * s.p) % view.h + view.h) % view.h;
+    const tw = 0.75 + 0.25 * Math.sin(t * 1.7 + s.tw);
+    ctx.globalAlpha = s.a * tw;
+    ctx.fillStyle = '#cfe4ff';
+    ctx.fillRect(x, y, s.s, s.s);
+  }
+  ctx.globalAlpha = 1;
+  ctx.globalCompositeOperation = 'source-over';
+}
+
+// ---------------------------------------------------------------------------
+// Orbit paths (precomputed ellipses, cached on the orbit object).
+// ---------------------------------------------------------------------------
+function orbitPoints(orb) {
+  if (orb.pts) return orb.pts;
+  const N = 96;
+  const pts = new Float32Array(N * 2);
+  const tmp = { x: 0, y: 0 };
+  for (let i = 0; i < N; i++) {
+    // Sample by mean anomaly so eccentric orbits get points where they matter.
+    const M = (i / N) * TAU;
+    const o2 = { a: orb.a, e: orb.e, w: 0, phase: M, n: 1, mu: orb.mu, cw: 1, sw: 0 };
+    orbitPos(o2, 0, tmp);
+    pts[i * 2] = tmp.x; pts[i * 2 + 1] = tmp.y;
+  }
+  orb.pts = pts;
+  return pts;
+}
+
+function drawOrbits() {
+  const sys = universe.current;
+  if (!sys) return;
+  ctx.lineWidth = 1;
+  for (const b of sys.bodies) {
+    if (!b.orbit) continue;
+    // Draw the orbit of this body around its parent.
+    const orb = b.orbit;
+    const pts = orbitPoints(orb);
+    let px = sys.cx, py = sys.cy;
+    if (b.parent) { px = b.parent.x; py = b.parent.y; }
+    const isTarget = game.targetBody === b;
+    ctx.strokeStyle = isTarget ? 'rgba(110,231,255,0.35)' : 'rgba(120,160,200,0.10)';
+    ctx.beginPath();
+    for (let i = 0; i < pts.length; i += 2) {
+      const x = w2sX(px + pts[i]), y = w2sY(py + pts[i + 1]);
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.closePath();
+    ctx.stroke();
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Bodies
+// ---------------------------------------------------------------------------
+function drawBodies(t) {
+  const sys = universe.current;
+  for (const s of universe.systems) {
+    for (const b of s.bodies) {
+      const x = w2sX(b.x), y = w2sY(b.y);
+      const r = Math.max(b.radius * cam.zoom, 0.6);
+      if (x < -r - 40 || x > view.w + r + 40 || y < -r - 40 || y > view.h + r + 40) continue;
+      drawBody(b, x, y, r, t);
+    }
+  }
+}
+
+function drawBody(b, x, y, r, t) {
+  switch (b.kind) {
+    case B_STAR: drawStar(b, x, y, r, t); break;
+    case B_BLACKHOLE: drawBlackHole(b, x, y, r, t); break;
+    case B_STATION: drawStation(b, x, y, r, t); break;
+    case B_ANOMALY: drawAnomaly(b, x, y, r, t); break;
+    case B_ROCK: case B_DEBRIS: drawSmallBody(b, x, y, r); break;
+    default: drawPlanet(b, x, y, r); break;
+  }
+}
+
+function drawStar(b, x, y, r, t) {
+  const glow = Math.max(r * 6, 26);
+  const g = ctx.createRadialGradient(x, y, r * 0.2, x, y, glow);
+  g.addColorStop(0, 'rgba(255,240,200,0.9)');
+  g.addColorStop(0.25, 'rgba(255,190,110,0.35)');
+  g.addColorStop(1, 'rgba(255,150,60,0)');
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.fillStyle = g;
+  ctx.fillRect(x - glow, y - glow, glow * 2, glow * 2);
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.fillStyle = b.color;
+  ctx.beginPath(); ctx.arc(x, y, Math.max(r, 1.2), 0, TAU); ctx.fill();
+  // subtle corona pulse
+  ctx.globalAlpha = 0.25 + 0.1 * Math.sin(t * 0.8);
+  ctx.strokeStyle = b.color;
+  ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.arc(x, y, Math.max(r, 1.2) + 3, 0, TAU); ctx.stroke();
+  ctx.globalAlpha = 1;
+}
+
+function drawBlackHole(b, x, y, r, t) {
+  const glow = Math.max(r * 5, 20);
+  const g = ctx.createRadialGradient(x, y, r, x, y, glow);
+  g.addColorStop(0, 'rgba(160,120,255,0.5)');
+  g.addColorStop(0.4, 'rgba(90,60,180,0.18)');
+  g.addColorStop(1, 'rgba(40,20,80,0)');
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.fillStyle = g;
+  ctx.fillRect(x - glow, y - glow, glow * 2, glow * 2);
+  ctx.globalCompositeOperation = 'source-over';
+  // accretion ring
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(t * 0.15);
+  ctx.strokeStyle = 'rgba(200,170,255,0.8)';
+  ctx.lineWidth = Math.max(1, r * 0.18);
+  ctx.beginPath(); ctx.ellipse(0, 0, r * 2.1, r * 0.7, 0, 0, TAU); ctx.stroke();
+  ctx.restore();
+  ctx.fillStyle = '#000';
+  ctx.beginPath(); ctx.arc(x, y, Math.max(r, 1), 0, TAU); ctx.fill();
+}
+
+function drawStation(b, x, y, r, t) {
+  const s = Math.max(r, 1.2);
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(t * 0.15 + b.id);
+  // solar panels
+  ctx.fillStyle = 'rgba(90,130,170,0.9)';
+  ctx.fillRect(-s * 2.4, -s * 0.5, s * 1.5, s);
+  ctx.fillRect(s * 0.9, -s * 0.5, s * 1.5, s);
+  // hub
+  ctx.fillStyle = b.color;
+  ctx.beginPath();
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * TAU;
+    const px = Math.cos(a) * s, py = Math.sin(a) * s;
+    if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+  }
+  ctx.closePath(); ctx.fill();
+  ctx.restore();
+  // beacon light
+  const blink = 0.5 + 0.5 * Math.sin(t * 3 + b.id);
+  ctx.fillStyle = 'rgba(255,180,84,' + (0.4 + 0.6 * blink) + ')';
+  ctx.fillRect(x - 1.5, y - 1.5, 3, 3);
+}
+
+function drawAnomaly(b, x, y, r, t) {
+  const pulse = 0.6 + 0.4 * Math.sin(t * 2 + b.id);
+  const s = Math.max(r, 1.5) * (1 + 0.3 * pulse);
+  ctx.globalCompositeOperation = 'lighter';
+  const g = ctx.createRadialGradient(x, y, 0, x, y, s * 4);
+  g.addColorStop(0, 'rgba(196,138,255,0.8)');
+  g.addColorStop(1, 'rgba(196,138,255,0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(x - s * 4, y - s * 4, s * 8, s * 8);
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.fillStyle = b.color;
+  ctx.beginPath(); ctx.arc(x, y, s, 0, TAU); ctx.fill();
+  ctx.strokeStyle = 'rgba(122,255,217,' + (0.3 + 0.4 * pulse) + ')';
+  ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.arc(x, y, s * 2.2, 0, TAU); ctx.stroke();
+}
+
+function drawSmallBody(b, x, y, r) {
+  ctx.fillStyle = b.color;
+  ctx.beginPath(); ctx.arc(x, y, Math.max(r, 0.8), 0, TAU); ctx.fill();
+}
+
+function drawPlanet(b, x, y, r) {
+  // Light direction: from the system's primary star.
+  const star = b.system.stars[0];
+  let lx = 0, ly = -1;
+  if (star) {
+    const dx = star.x - b.x, dy = star.y - b.y;
+    const d = Math.hypot(dx, dy) + 1e-9;
+    lx = dx / d; ly = dy / d;
+  }
+  // Atmosphere glow.
+  if (b.atmo > 0) {
+    const ar = r * b.atmo;
+    const g = ctx.createRadialGradient(x, y, r * 0.8, x, y, ar);
+    g.addColorStop(0, 'rgba(140,190,255,0.16)');
+    g.addColorStop(1, 'rgba(140,190,255,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(x, y, ar, 0, TAU); ctx.fill();
+  }
+  // Rings (behind).
+  if (b.rings > 0 && r > 2) drawRings(b, x, y, r, true);
+  // Body with day/night shading.
+  const g2 = ctx.createRadialGradient(x + lx * r * 0.5, y + ly * r * 0.5, r * 0.1, x, y, r * 1.05);
+  g2.addColorStop(0, b.color);
+  g2.addColorStop(0.75, shade(b.color, -0.35));
+  g2.addColorStop(1, shade(b.color, -0.75));
+  ctx.fillStyle = g2;
+  ctx.beginPath(); ctx.arc(x, y, Math.max(r, 0.8), 0, TAU); ctx.fill();
+  // Rings (front half).
+  if (b.rings > 0 && r > 2) drawRings(b, x, y, r, false);
+  // Settlement lights.
+  if (b.settlement && r > 3) {
+    ctx.fillStyle = 'rgba(255,210,122,0.9)';
+    const n = 3;
+    for (let i = 0; i < n; i++) {
+      const a = b.id * 1.7 + i * 2.1;
+      ctx.fillRect(x + Math.cos(a) * r * 0.55 - 0.5, y + Math.sin(a) * r * 0.55 - 0.5, 1.5, 1.5);
+    }
+  }
+}
+
+function drawRings(b, x, y, r, back) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(0.5 + b.id * 0.3);
+  ctx.strokeStyle = b.color2 || b.color;
+  ctx.globalAlpha = 0.35 * b.rings;
+  ctx.lineWidth = Math.max(1, r * 0.16);
+  ctx.beginPath();
+  // ellipse; only draw the half facing away from the viewer when `back`
+  ctx.ellipse(0, 0, r * 1.9, r * 0.5, 0, back ? Math.PI : 0, back ? TAU : Math.PI);
+  ctx.stroke();
+  ctx.globalAlpha = 1;
+  ctx.restore();
+}
+
+// Lighten/darken a hex colour by f (-1..1).
+function shade(hex, f) {
+  const n = parseInt(hex.slice(1), 16);
+  let r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
+  if (f >= 0) { r += (255 - r) * f; g += (255 - g) * f; b += (255 - b) * f; }
+  else { r *= 1 + f; g *= 1 + f; b *= 1 + f; }
+  return 'rgb(' + (r | 0) + ',' + (g | 0) + ',' + (b | 0) + ')';
+}
+
+// ---------------------------------------------------------------------------
+// The predicted path
+// ---------------------------------------------------------------------------
+function drawPredictedPath() {
+  const n = ghost.pts.length / 2;
+  if (n < 2) return;
+  const i0 = clamp(ghostShipIndex(), 0, n - 1);
+  const impactIdx = ghost.impact ? Math.round((ghost.impact.t - ghost.t0) / CONFIG.DT) : n;
+  const iEnd = Math.min(n - 1, Math.max(i0, impactIdx));
+
+  ctx.lineWidth = 1.4;
+  ctx.strokeStyle = 'rgba(110,231,255,0.55)';
+  ctx.beginPath();
+  let lx = 0, ly = 0, have = false;
+  const markEvery = Math.round(CONFIG.MARK_EVERY / CONFIG.DT);
+  for (let i = i0; i <= iEnd; i++) {
+    const x = w2sX(ghost.pts[i * 2]), y = w2sY(ghost.pts[i * 2 + 1]);
+    if (!have) { ctx.moveTo(x, y); have = true; }
+    else {
+      const dx = x - lx, dy = y - ly;
+      if (dx * dx + dy * dy > 4) { ctx.lineTo(x, y); lx = x; ly = y; }
+    }
+  }
+  ctx.stroke();
+
+  // Time marks.
+  ctx.fillStyle = 'rgba(110,231,255,0.8)';
+  for (let i = i0; i <= iEnd; i += markEvery) {
+    const x = w2sX(ghost.pts[i * 2]), y = w2sY(ghost.pts[i * 2 + 1]);
+    if (x < -10 || x > view.w + 10 || y < -10 || y > view.h + 10) continue;
+    ctx.fillRect(x - 1, y - 1, 2, 2);
+  }
+
+  // Impact point on the body.
+  if (ghost.impact && impactIdx < n) {
+    drawImpactMarker(ghost.impact);
+  }
+}
+
+function drawImpactMarker(imp) {
+  const b = imp.body;
+  const x = w2sX(imp.x), y = w2sY(imp.y);
+  const dt = imp.t - game.time;
+  const imminent = dt < 20;
+  const col = !b.settlement && b.kind !== B_MOON ? '255,107,107'
+    : imp.speed <= CONFIG.LAND_SAFE ? '125,255,168'
+    : imp.speed <= CONFIG.LAND_ROUGH ? '255,180,84' : '255,107,107';
+  ctx.strokeStyle = 'rgba(' + col + ',' + (imminent ? 0.95 : 0.5) + ')';
+  ctx.lineWidth = imminent ? 2 : 1;
+  const s = 7;
+  ctx.beginPath();
+  ctx.moveTo(x - s, y - s); ctx.lineTo(x + s, y + s);
+  ctx.moveTo(x + s, y - s); ctx.lineTo(x - s, y + s);
+  ctx.stroke();
+  if (imminent) {
+    ctx.beginPath(); ctx.arc(x, y, s + 4 + 2 * Math.sin(game.wallTime * 6), 0, TAU); ctx.stroke();
+    label(x + 12, y - 8, 'IMPACT ' + fmtTime(dt) + '  ' + fmtSpeed(imp.speed) + ' u/s', 'rgba(' + col + ',0.95)');
+  }
+}
+
+// ---------------------------------------------------------------------------
+// The ship
+// ---------------------------------------------------------------------------
+function drawShip(t) {
+  const S = ship;
+  if (S.dead) return;
+  const x = w2sX(S.x), y = w2sY(S.y);
+  const zoom = cam.zoom;
+  // Visual size: true scale, with a floor so it is never invisible.
+  const scale = Math.max(zoom, 0.9);
+  const L = 13 * scale;          // ship length in px
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(S.ang);
+
+  // Engine flame.
+  if (S.throttle > 0.01) {
+    const fl = L * (0.5 + 1.9 * S.throttle) * (0.85 + 0.3 * Math.sin(t * 40));
+    const g = ctx.createLinearGradient(-L * 0.5, 0, -L * 0.5 - fl, 0);
+    g.addColorStop(0, 'rgba(255,255,240,0.95)');
+    g.addColorStop(0.35, 'rgba(255,190,90,0.8)');
+    g.addColorStop(1, 'rgba(255,90,40,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.moveTo(-L * 0.45, -L * 0.16);
+    ctx.lineTo(-L * 0.45 - fl, 0);
+    ctx.lineTo(-L * 0.45, L * 0.16);
+    ctx.closePath(); ctx.fill();
+  }
+
+  // RCS puffs (bow and stern, opposite sides, sized by power).
+  if (S.rcsPower > 0.01) {
+    const p = S.rcsPower;
+    const side = S.rcsDir;   // +1 = clockwise torque
+    ctx.fillStyle = 'rgba(160,220,255,' + (0.5 + 0.4 * p) + ')';
+    // bow puff
+    ctx.beginPath();
+    ctx.moveTo(L * 0.32, side * L * 0.1);
+    ctx.lineTo(L * 0.32 + L * 0.22 * p, side * L * 0.34);
+    ctx.lineTo(L * 0.32, side * L * 0.26);
+    ctx.closePath(); ctx.fill();
+    // stern puff
+    ctx.beginPath();
+    ctx.moveTo(-L * 0.34, -side * L * 0.1);
+    ctx.lineTo(-L * 0.34 - L * 0.22 * p, -side * L * 0.34);
+    ctx.lineTo(-L * 0.34, -side * L * 0.26);
+    ctx.closePath(); ctx.fill();
+  }
+
+  // Hull.
+  ctx.fillStyle = '#dfe9f2';
+  ctx.beginPath();
+  ctx.moveTo(L * 0.5, 0);
+  ctx.lineTo(L * 0.12, -L * 0.2);
+  ctx.lineTo(-L * 0.42, -L * 0.18);
+  ctx.lineTo(-L * 0.5, 0);
+  ctx.lineTo(-L * 0.42, L * 0.18);
+  ctx.lineTo(L * 0.12, L * 0.2);
+  ctx.closePath(); ctx.fill();
+  // Fins.
+  ctx.fillStyle = '#8fa3b8';
+  ctx.beginPath();
+  ctx.moveTo(-L * 0.3, -L * 0.16); ctx.lineTo(-L * 0.52, -L * 0.34); ctx.lineTo(-L * 0.44, -L * 0.1);
+  ctx.closePath(); ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(-L * 0.3, L * 0.16); ctx.lineTo(-L * 0.52, L * 0.34); ctx.lineTo(-L * 0.44, L * 0.1);
+  ctx.closePath(); ctx.fill();
+  // Cockpit.
+  ctx.fillStyle = '#57e6ff';
+  ctx.beginPath(); ctx.arc(L * 0.18, 0, L * 0.09, 0, TAU); ctx.fill();
+  ctx.restore();
+}
+
+// ---------------------------------------------------------------------------
+// Particles
+// ---------------------------------------------------------------------------
+function burstParticles(x, y, color, n) {
+  const out = [];
+  const rng = Math.random;
+  for (let i = 0; i < n; i++) {
+    const a = rng() * TAU, sp = 10 + rng() * 60;
+    out.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
+      life: 0.4 + rng() * 0.8, max: 1.2, color, size: 1 + rng() * 2 });
+  }
+  return out;
+}
+
+function updateParticles(dt) {
+  const P = game.particles;
+  for (let i = P.length - 1; i >= 0; i--) {
+    const p = P[i];
+    p.life -= dt;
+    if (p.life <= 0) { P.splice(i, 1); continue; }
+    p.x += p.vx * dt; p.y += p.vy * dt;
+    p.vx *= 0.98; p.vy *= 0.98;
+  }
+}
+
+function drawParticles() {
+  for (const p of game.particles) {
+    const x = w2sX(p.x), y = w2sY(p.y);
+    if (x < -20 || x > view.w + 20 || y < -20 || y > view.h + 20) continue;
+    ctx.globalAlpha = clamp(p.life / p.max, 0, 1);
+    ctx.fillStyle = p.color;
+    ctx.fillRect(x - p.size / 2, y - p.size / 2, p.size, p.size);
+  }
+  ctx.globalAlpha = 1;
+}
+
+// ---------------------------------------------------------------------------
+// Text helpers
+// ---------------------------------------------------------------------------
+function label(x, y, text, color, align) {
+  ctx.font = '11px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
+  ctx.textAlign = align || 'left';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = 'rgba(4,6,13,0.75)';
+  const w = ctx.measureText(text).width;
+  const ax = align === 'center' ? x - w / 2 : align === 'right' ? x - w : x;
+  ctx.fillRect(ax - 3, y - 7, w + 6, 14);
+  ctx.fillStyle = color || '#c9d8e8';
+  ctx.fillText(text, x, y);
+}
+
+// ---------------------------------------------------------------------------
+// Edge arrows for things off screen
+// ---------------------------------------------------------------------------
+function drawEdgeArrow(x, y, text, color) {
+  const m = 26;
+  const sx = w2sX(x), sy = w2sY(y);
+  if (sx > m && sx < view.w - m && sy > m && sy < view.h - m) return;
+  const cx = view.w / 2, cy = view.h / 2;
+  let dx = sx - cx, dy = sy - cy;
+  const d = Math.hypot(dx, dy) + 1e-9;
+  dx /= d; dy /= d;
+  // Clamp to the screen edge rectangle.
+  const hw = view.w / 2 - m, hh = view.h / 2 - m;
+  const k = Math.min(hw / Math.abs(dx || 1e-9), hh / Math.abs(dy || 1e-9));
+  const ex = cx + dx * k, ey = cy + dy * k;
+  ctx.save();
+  ctx.translate(ex, ey);
+  ctx.rotate(Math.atan2(dy, dx));
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.moveTo(8, 0); ctx.lineTo(-4, -5); ctx.lineTo(-4, 5);
+  ctx.closePath(); ctx.fill();
+  ctx.restore();
+  if (text) label(ex - dx * 14, ey - dy * 14, text, color, dx > 0.3 ? 'right' : dx < -0.3 ? 'left' : 'center');
+}
+
+// ---------------------------------------------------------------------------
+// Close view inset: the ship up close when the main view is too far out.
+// ---------------------------------------------------------------------------
+function drawCloseInset(t) {
+  // Only when the ship is too small on the main view to show orientation.
+  if (cam.zoom > 1.6 || ship.dead) return;
+  const size = Math.min(150, Math.min(view.w, view.h) * 0.32);
+  const pad = 14;
+  const x = view.w - size - pad, y = view.h - size - pad - (touchActive ? touchHeight() : 0);
+  // panel
+  ctx.fillStyle = 'rgba(8,12,22,0.82)';
+  ctx.strokeStyle = 'rgba(110,231,255,0.35)';
+  ctx.lineWidth = 1;
+  ctx.fillRect(x, y, size, size);
+  ctx.strokeRect(x + 0.5, y + 0.5, size - 1, size - 1);
+  ctx.save();
+  ctx.beginPath(); ctx.rect(x, y, size, size); ctx.clip();
+  const cx = x + size / 2, cy = y + size / 2;
+  const zoom = size / 90;   // fixed close scale: 90 world units across
+  // nearby surface: draw the edge of the closest body if it is near
+  const near = nearestBody(ship.x, ship.y);
+  if (near) {
+    const dx = near.x - ship.x, dy = near.y - ship.y;
+    const d = Math.hypot(dx, dy);
+    const sr = near.radius * zoom;
+    if (d - near.radius < 80 / zoom) {
+      ctx.strokeStyle = 'rgba(140,180,220,0.5)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(cx - dx * zoom, cy - dy * zoom, sr, 0, TAU);
+      ctx.stroke();
+    }
+  }
+  // velocity vector
+  const sp = Math.hypot(ship.vx, ship.vy);
+  if (sp > 0.5) {
+    const vx = ship.vx / sp, vy = ship.vy / sp;
+    ctx.strokeStyle = 'rgba(125,255,168,0.8)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.lineTo(cx + vx * 34, cy + vy * 34);
+    ctx.stroke();
+    // arrow head
+    ctx.beginPath();
+    ctx.moveTo(cx + vx * 34, cy + vy * 34);
+    ctx.lineTo(cx + vx * 34 - vx * 6 - vy * 4, cy + vy * 34 - vy * 6 + vx * 4);
+    ctx.moveTo(cx + vx * 34, cy + vy * 34);
+    ctx.lineTo(cx + vx * 34 - vx * 6 + vy * 4, cy + vy * 34 - vy * 6 - vx * 4);
+    ctx.stroke();
+  }
+  // ship
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(ship.ang);
+  const L = 30;
+  if (ship.throttle > 0.01) {
+    const fl = L * (0.5 + 1.6 * ship.throttle);
+    const g = ctx.createLinearGradient(-L * 0.45, 0, -L * 0.45 - fl, 0);
+    g.addColorStop(0, 'rgba(255,255,240,0.95)');
+    g.addColorStop(1, 'rgba(255,90,40,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.moveTo(-L * 0.45, -L * 0.14); ctx.lineTo(-L * 0.45 - fl, 0); ctx.lineTo(-L * 0.45, L * 0.14);
+    ctx.closePath(); ctx.fill();
+  }
+  ctx.fillStyle = '#dfe9f2';
+  ctx.beginPath();
+  ctx.moveTo(L * 0.5, 0); ctx.lineTo(L * 0.1, -L * 0.2); ctx.lineTo(-L * 0.42, -L * 0.16);
+  ctx.lineTo(-L * 0.5, 0); ctx.lineTo(-L * 0.42, L * 0.16); ctx.lineTo(L * 0.1, L * 0.2);
+  ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#57e6ff';
+  ctx.beginPath(); ctx.arc(L * 0.16, 0, L * 0.08, 0, TAU); ctx.fill();
+  ctx.restore();
+  ctx.restore();
+  label(x + 6, y + 10, 'CLOSE VIEW', 'rgba(110,231,255,0.8)');
+}
+
+// ---------------------------------------------------------------------------
+// Master render
+// ---------------------------------------------------------------------------
+function render(t) {
+  drawBackground(t);
+  drawOrbits();
+  drawBodies(t);
+  drawPredictedPath();
+  drawParticles();
+  drawShip(t);
+
+  // Target bracket and edge arrows.
+  drawTargetMarkers();
+
+  drawCloseInset(t);
+
+  // Damage vignette.
+  if (game.hullFlash > 0.01) {
+    const a = Math.min(0.5, game.hullFlash * 0.5);
+    const g = ctx.createRadialGradient(view.w / 2, view.h / 2, Math.min(view.w, view.h) * 0.35,
+      view.w / 2, view.h / 2, Math.max(view.w, view.h) * 0.75);
+    g.addColorStop(0, 'rgba(255,60,60,0)');
+    g.addColorStop(1, 'rgba(255,60,60,' + a + ')');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, view.w, view.h);
+  }
+}
+
+function drawTargetMarkers() {
+  // Current mission target.
+  const b = game.targetBody;
+  if (b) {
+    const x = w2sX(b.x), y = w2sY(b.y);
+    const r = Math.max(b.radius * cam.zoom, 3);
+    ctx.strokeStyle = 'rgba(110,231,255,0.9)';
+    ctx.lineWidth = 1.5;
+    const s = r + 8;
+    const c = 6;
+    ctx.beginPath();
+    // corner brackets
+    ctx.moveTo(x - s, y - s + c); ctx.lineTo(x - s, y - s); ctx.lineTo(x - s + c, y - s);
+    ctx.moveTo(x + s - c, y - s); ctx.lineTo(x + s, y - s); ctx.lineTo(x + s, y - s + c);
+    ctx.moveTo(x + s, y + s - c); ctx.lineTo(x + s, y + s); ctx.lineTo(x + s - c, y + s);
+    ctx.moveTo(x - s + c, y + s); ctx.lineTo(x - s, y + s); ctx.lineTo(x - s, y + s - c);
+    ctx.stroke();
+    const dist = bodyDistance(ship.x, ship.y, b);
+    const closing = closingSpeed(b);
+    label(x, y - s - 10, b.name + '  ' + fmtDist(dist) + (closing !== null ? '  ' + fmtSpeed(Math.abs(closing)) + ' u/s' : ''),
+      'rgba(110,231,255,0.95)', 'center');
+    if (!onScreen(b.x, b.y, 0)) drawEdgeArrow(b.x, b.y, b.name, 'rgba(110,231,255,0.9)');
+  }
+}
+
+function closingSpeed(b) {
+  const dx = b.x - ship.x, dy = b.y - ship.y;
+  const d = Math.hypot(dx, dy) + 1e-9;
+  const rvx = (b.vx - ship.vx), rvy = (b.vy - ship.vy);
+  return -(rvx * dx / d + rvy * dy / d);
+}
+/* ==== 60-hud.js ==== */
+// ============================================================================
+// ESCAPE-V :: 60-hud.js
+// The heads-up display: flight data, objective, ship condition, messages,
+// secondary guidance. Built as DOM elements so text stays crisp at any DPI and
+// the layout can adapt to phone and desktop with CSS.
+// ============================================================================
+
+const hud = {};
+
+function el(tag, cls, parent, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined) e.textContent = text;
+  if (parent) parent.appendChild(e);
+  return e;
+}
+
+function initHUD() {
+  const root = document.getElementById('hud');
+
+  // --- top left: flight data ------------------------------------------------
+  hud.flight = el('div', 'panel panel-tl', root);
+  hud.flightRows = {};
+  const rows = [
+    ['spd', 'SPEED'], ['alt', 'ALTITUDE'], ['near', 'NEAREST'],
+    ['warp', 'WARP'], ['zoom', 'ZOOM'], ['stab', 'STABILISER'], ['auto', 'AUTOPILOT'],
+  ];
+  for (const [key, lab] of rows) {
+    const row = el('div', 'row', hud.flight);
+    el('span', 'lab', row, lab);
+    hud.flightRows[key] = el('span', 'val', row, '—');
+  }
+
+  // --- top centre: objective --------------------------------------------------
+  hud.objective = el('div', 'panel panel-tc', root);
+  hud.objTitle = el('div', 'obj-title', hud.objective, 'NO OBJECTIVE');
+  hud.objSub = el('div', 'obj-sub', hud.objective, '');
+  hud.objProg = el('div', 'obj-prog', hud.objective);
+  hud.objProgBar = el('div', 'bar', hud.objProg);
+  hud.objProgFill = el('div', 'bar-fill', hud.objProgBar);
+
+  // --- bottom left: ship condition ------------------------------------------------
+  hud.shipPanel = el('div', 'panel panel-bl', root);
+  hud.hullBar = makeBar(hud.shipPanel, 'HULL');
+  hud.fuelBar = makeBar(hud.shipPanel, 'FUEL');
+  hud.powBar = makeBar(hud.shipPanel, 'POWER');
+  hud.moneyRow = el('div', 'row money-row', hud.shipPanel);
+  el('span', 'lab', hud.moneyRow, 'CREDITS');
+  hud.moneyVal = el('span', 'val', hud.moneyRow, '0');
+  el('span', 'lab gap', hud.moneyRow, 'SCORE');
+  hud.scoreVal = el('span', 'val', hud.moneyRow, '0');
+  el('span', 'lab gap', hud.moneyRow, 'BEST');
+  hud.bestVal = el('span', 'val dim', hud.moneyRow, '0');
+
+  // --- right: secondary guidance ---------------------------------------------------
+  hud.sec = el('div', 'panel panel-sec', root);
+  hud.secTitle = el('div', 'sec-title', hud.sec, 'RELATIVE ORBIT');
+  hud.secCanvas = el('canvas', 'sec-canvas', hud.sec);
+  hud.secCtx = hud.secCanvas.getContext('2d');
+  hud.secRows = {};
+  for (const [key, lab] of [['body', 'BODY'], ['alt', 'ALTITUDE'], ['vel', 'REL VEL'],
+    ['peri', 'PERIAPSIS'], ['apo', 'APOAPSIS'], ['ecc', 'ECC'], ['per', 'PERIOD'], ['state', 'STATE']]) {
+    const row = el('div', 'row', hud.sec);
+    el('span', 'lab', row, lab);
+    hud.secRows[key] = el('span', 'val', row, '—');
+  }
+  hud.secToggle = el('button', 'sec-toggle', root, 'ORB');
+  hud.secToggle.addEventListener('click', () => {
+    document.body.classList.toggle('sec-open');
+  });
+
+  // --- messages ------------------------------------------------------------------------
+  hud.msgBox = el('div', 'messages', root);
+
+  // --- centre alerts -------------------------------------------------------------------------
+  hud.alert = el('div', 'alert', root);
+
+  sizeSecCanvas();
+  window.addEventListener('resize', sizeSecCanvas);
+}
+
+function makeBar(parent, lab) {
+  const row = el('div', 'row bar-row', parent);
+  el('span', 'lab', row, lab);
+  const bar = el('div', 'bar', row);
+  const fill = el('div', 'bar-fill', bar);
+  const val = el('span', 'val small', row, '');
+  return { row, bar, fill, val, lab };
+}
+
+function sizeSecCanvas() {
+  if (!hud.secCanvas) return;
+  const w = hud.secCanvas.clientWidth || 170;
+  const h = hud.secCanvas.clientHeight || 120;
+  const dpr = Math.min(window.devicePixelRatio || 1, 3);
+  hud.secCanvas.width = Math.round(w * dpr);
+  hud.secCanvas.height = Math.round(h * dpr);
+  hud.secCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+
+// ---------------------------------------------------------------------------
+// Per-frame update
+// ---------------------------------------------------------------------------
+const _prev = {};
+function setRow(store, key, text) {
+  if (_prev[key] !== text) { _prev[key] = text; store[key].textContent = text; }
+}
+
+function updateHUD() {
+  const S = ship;
+  const near = nearestBody(S.x, S.y);
+  const nearDist = near ? bodyDistance(S.x, S.y, near) : 0;
+  const nearRel = near ? Math.hypot(S.vx - near.vx, S.vy - near.vy) : 0;
+
+  setRow(hud.flightRows, 'spd', fmtSpeed(nearRel) + ' u/s');
+  setRow(hud.flightRows, 'alt', near ? fmtDist(nearDist) : '—');
+  setRow(hud.flightRows, 'near', near ? near.name + '  μ' + fmtMass(near.mu) : '—');
+  setRow(hud.flightRows, 'warp', '×' + game.warp.toFixed(1));
+  setRow(hud.flightRows, 'zoom', '×' + (cam.zoom / 0.02).toFixed(2));
+  setRow(hud.flightRows, 'stab', game.stabilizer ? 'ON' : 'OFF');
+  setRow(hud.flightRows, 'auto', ship.autopilot ? (ship.auto.thrust ? 'ENGAGED' : 'READY') : '—');
+
+  // objective
+  const m = game.currentMission();
+  if (m) {
+    if (_prev.objTitle !== m.title) { _prev.objTitle = m.title; hud.objTitle.textContent = m.title; }
+    const dist = m.targetBody ? fmtDist(bodyDistance(S.x, S.y, m.targetBody)) : '';
+    let sub = m.desc + (dist ? '   ' + dist : '');
+    if (m.deadline !== undefined) sub += '   T-' + fmtTime(Math.max(0, m.deadline - game.time));
+    if (_prev.objSub !== sub) { _prev.objSub = sub; hud.objSub.textContent = sub; }
+    const prog = m.progress !== undefined ? clamp(m.progress, 0, 1) : -1;
+    hud.objProg.style.display = prog >= 0 ? '' : 'none';
+    if (prog >= 0) hud.objProgFill.style.width = (prog * 100).toFixed(1) + '%';
+  } else {
+    if (_prev.objTitle !== '') { _prev.objTitle = ''; hud.objTitle.textContent = 'NO OBJECTIVE'; hud.objSub.textContent = ''; }
+    hud.objProg.style.display = 'none';
+  }
+
+  // ship condition
+  setBar(hud.hullBar, S.hull / shipStats.hullMax, S.hull <= shipStats.hullMax * 0.25 ? 'bad' : '');
+  setBar(hud.fuelBar, S.fuel / shipStats.fuelMax, S.fuel <= shipStats.fuelMax * 0.15 ? 'bad' : '');
+  setBar(hud.powBar, S.throttle, '');
+  hud.hullBar.val.textContent = Math.ceil(S.hull) + '/' + Math.round(shipStats.hullMax);
+  hud.fuelBar.val.textContent = Math.ceil(S.fuel) + '/' + Math.round(shipStats.fuelMax);
+  hud.powBar.val.textContent = Math.round(S.throttle * 100) + '%';
+  hud.moneyVal.textContent = fmtMoney(game.money);
+  hud.scoreVal.textContent = fmtMoney(game.score);
+  hud.bestVal.textContent = fmtMoney(game.best);
+
+  updateSecondary();
+  updateMessages();
+}
+
+function setBar(bar, frac, cls) {
+  frac = clamp(frac, 0, 1);
+  bar.fill.style.width = (frac * 100).toFixed(1) + '%';
+  bar.fill.className = 'bar-fill' + (cls ? ' ' + cls : '');
+}
+
+function fmtMass(mu) {
+  if (mu <= 0) return '0';
+  if (mu < 1000) return mu.toFixed(0);
+  if (mu < 1e6) return (mu / 1000).toFixed(1) + 'k';
+  return (mu / 1e6).toFixed(2) + 'M';
+}
+
+// ---------------------------------------------------------------------------
+// Secondary guidance: the ship's orbit relative to the dominant body.
+// ---------------------------------------------------------------------------
+function updateSecondary() {
+  const S = ship;
+  const dom = dominantBody(S.x, S.y);
+  if (!dom) {
+    for (const k in hud.secRows) hud.secRows[k].textContent = '—';
+    return;
+  }
+  const rx = S.x - dom.x, ry = S.y - dom.y;
+  const vx = S.vx - dom.vx, vy = S.vy - dom.vy;
+  const orb = orbitElements(rx, ry, vx, vy, dom.mu);
+  const alt = Math.max(0, orb.r - dom.radius);
+  setRow(hud.secRows, 'body', dom.name);
+  setRow(hud.secRows, 'alt', fmtDist(alt));
+  setRow(hud.secRows, 'vel', fmtSpeed(orb.v));
+  setRow(hud.secRows, 'peri', fmtDist(orb.peri - dom.radius));
+  setRow(hud.secRows, 'apo', orb.bound ? fmtDist(orb.apo - dom.radius) : 'ESCAPE');
+  setRow(hud.secRows, 'ecc', orb.e.toFixed(3));
+  setRow(hud.secRows, 'per', orb.bound ? fmtTime(orb.period) : '—');
+  const state = !orb.bound ? 'ESCAPING' : orb.e > 0.9 ? 'IMPACT' : orb.e > 0.02 ? 'ORBIT' : 'CIRCULAR';
+  setRow(hud.secRows, 'state', state);
+  hud.secRows.state.className = 'val ' + (!orb.bound ? 'warn' : orb.e > 0.9 ? 'bad' : 'good');
+
+  drawSecPlot(dom, orb);
+}
+
+function drawSecPlot(dom, orb) {
+  const c = hud.secCtx;
+  const w = hud.secCanvas.clientWidth, h = hud.secCanvas.clientHeight;
+  if (!w || !h) return;
+  c.clearRect(0, 0, w, h);
+  c.fillStyle = 'rgba(6,10,20,0.6)';
+  c.fillRect(0, 0, w, h);
+
+  // Collect the relative path from the ghost buffer (decimated).
+  const n = ghost.pts.length / 2;
+  const i0 = clamp(ghostShipIndex(), 0, Math.max(0, n - 1));
+  const iEnd = ghost.impact ? Math.min(n - 1, Math.round((ghost.impact.t - ghost.t0) / CONFIG.DT)) : n - 1;
+  const K = 160;
+  const pts = [];
+  const tmp = { x: 0, y: 0 };
+  for (let k = 0; k <= K; k++) {
+    const i = i0 + Math.round((iEnd - i0) * (k / K));
+    if (i >= n) break;
+    const t = ghost.t0 + i * CONFIG.DT;
+    // body position at t
+    let bx = dom.system.cx, by = dom.system.cy;
+    for (const o of dom.orbits) { orbitPos(o, t, tmp); bx += tmp.x; by += tmp.y; }
+    pts.push(ghost.pts[i * 2] - bx, ghost.pts[i * 2 + 1] - by);
+  }
+  // current position
+  pts.push(ship.x - dom.x, ship.y - dom.y);
+
+  // fit
+  let minx = Infinity, maxx = -Infinity, miny = Infinity, maxy = -Infinity;
+  for (let i = 0; i < pts.length; i += 2) {
+    minx = Math.min(minx, pts[i]); maxx = Math.max(maxx, pts[i]);
+    miny = Math.min(miny, pts[i + 1]); maxy = Math.max(maxy, pts[i + 1]);
+  }
+  if (!isFinite(minx)) return;
+  const cxw = (minx + maxx) / 2, cyw = (miny + maxy) / 2;
+  const span = Math.max(maxx - minx, maxy - miny, 1) * 1.35;
+  const scale = Math.min(w, h) / span;
+  const ox = w / 2 - cxw * scale, oy = h / 2 - cyw * scale;
+
+  // body disk (the body sits at relative position (0,0))
+  const br = Math.max(dom.radius * scale, 1.5);
+  c.fillStyle = 'rgba(120,150,190,0.25)';
+  c.beginPath(); c.arc(ox, oy, br, 0, TAU); c.fill();
+
+  // path
+  c.strokeStyle = 'rgba(110,231,255,0.8)';
+  c.lineWidth = 1.2;
+  c.beginPath();
+  for (let i = 0; i < pts.length; i += 2) {
+    const x = ox + pts[i] * scale, y = oy + pts[i + 1] * scale;
+    if (i === 0) c.moveTo(x, y); else c.lineTo(x, y);
+  }
+  c.stroke();
+
+  // ship dot (actual current position, which may differ from the ghost while
+  // the engine is firing)
+  c.fillStyle = '#7dffa8';
+  c.beginPath();
+  c.arc(ox + (ship.x - dom.x) * scale, oy + (ship.y - dom.y) * scale, 2.5, 0, TAU);
+  c.fill();
+}
+
+// ---------------------------------------------------------------------------
+// Messages
+// ---------------------------------------------------------------------------
+function updateMessages() {
+  const now = game.wallTime;
+  const box = hud.msgBox;
+  // prune
+  while (game.messages.length && now - game.messages[0].t > 6) game.messages.shift();
+  // rebuild only when the set changes
+  const key = game.messages.map(m => m.text).join('|');
+  if (_prev.msgKey === key) return;
+  _prev.msgKey = key;
+  box.textContent = '';
+  for (const m of game.messages.slice(-4)) {
+    const d = el('div', 'msg' + (m.cls ? ' ' + m.cls : ''), box, m.text);
+    d.style.opacity = clamp(1 - (now - m.t) / 6, 0, 1);
+  }
+}
+
+function message(text, cls) {
+  game.messages.push({ text, cls: cls || '', t: game.wallTime });
+  if (game.messages.length > 12) game.messages.shift();
+}
+/* ==== 70-input.js ==== */
+// ============================================================================
+// ESCAPE-V :: 70-input.js
+// Keyboard, mouse wheel and touch controls.
+//
+// Baseline control scheme (fixed, so players can move between versions):
+//   ← / →        turn left / right (hold)
+//   ↑ / ↓        point prograde / retrograde (hold)
+//   Space         main engine (hold)
+//   S             stabiliser on / off
+//   W             time warp (hold)
+//   - / =         zoom out / in (hold) or mouse wheel
+//   Tab           next mission target
+//   T             targets menu and map
+//   V             show the star system (hold)
+//   Enter         open the station when landed
+//   Esc           pause, settings and controls help
+// ============================================================================
+
+const input = {
+  thrust: false, turnLeft: false, turnRight: false,
+  prograde: false, retrograde: false,
+  warp: false, systemView: false,
+  zoomIn: false, zoomOut: false,
+};
+
+let touchActive = false;
+let touchButtons = [];
+
+const KEYMAP = {
+  ArrowLeft: 'turnLeft', ArrowRight: 'turnRight',
+  ArrowUp: 'prograde', ArrowDown: 'retrograde',
+  Space: 'thrust', KeyW: 'warp', KeyV: 'systemView',
+  Minus: 'zoomOut', Equal: 'zoomIn', NumpadSubtract: 'zoomOut', NumpadAdd: 'zoomIn',
+};
+
+function initInput() {
+  window.addEventListener('keydown', onKeyDown);
+  window.addEventListener('keyup', onKeyUp);
+  window.addEventListener('blur', releaseAll);
+  window.addEventListener('wheel', onWheel, { passive: false });
+  initPinch();
+
+  // Touch controls appear on touch devices, or when the player asks for them.
+  const coarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+  if (coarse || 'ontouchstart' in window) enableTouch();
+  window.addEventListener('touchstart', function once() {
+    window.removeEventListener('touchstart', once);
+    if (!touchActive) enableTouch();
+  }, { passive: true });
+}
+
+function enableTouch() {
+  if (touchActive) return;
+  touchActive = true;
+  document.body.classList.add('touch');
+  buildTouchControls();
+}
+
+function releaseAll() {
+  for (const k in input) input[k] = false;
+  for (const b of touchButtons) b.classList.remove('held');
+}
+
+// ---------------------------------------------------------------------------
+// Keyboard
+// ---------------------------------------------------------------------------
+function onKeyDown(e) {
+  if (e.repeat) {
+    // Held keys are already tracked; still swallow browser defaults for game keys.
+    if (isGameKey(e.code)) e.preventDefault();
+    return;
+  }
+  const code = e.code;
+
+  // Title screen: any of the start keys begins a run.
+  if (game.state === 'title') {
+    if (code === 'Space' || code === 'Enter' || code === 'NumpadEnter') {
+      e.preventDefault(); audio.init(); game.startRun();
+    }
+    return;
+  }
+  // Run-end screen: the new run starts from its button, which has no key.
+  if (game.state === 'dead') return;
+
+  if (isGameKey(code)) e.preventDefault();
+
+  if (KEYMAP[code] !== undefined) { input[KEYMAP[code]] = true; return; }
+
+  switch (code) {
+    case 'KeyS':
+      game.stabilizer = !game.stabilizer;
+      message(game.stabilizer ? 'Stabiliser ON' : 'Stabiliser OFF — the ship keeps turning', 'sys');
+      audio.play('click');
+      break;
+    case 'KeyA':
+      if (game.upgrades.autopilot) {
+        ship.autopilot = !ship.autopilot;
+        message(ship.autopilot ? 'Autopilot engaged' : 'Autopilot disengaged', 'sys');
+        audio.play('click');
+      } else {
+        message('Autopilot not installed', 'sys');
+      }
+      break;
+    case 'Tab':
+      if (game.state === 'playing') { game.cycleTarget(); e.preventDefault(); }
+      break;
+    case 'KeyT':
+      if (game.state === 'playing') { ui.toggleMap(); e.preventDefault(); }
+      break;
+    case 'Enter': case 'NumpadEnter':
+      if (game.state === 'playing') { ui.enterKey(); e.preventDefault(); }
+      break;
+    case 'Escape':
+      ui.escKey();
+      e.preventDefault();
+      break;
+  }
+}
+
+function onKeyUp(e) {
+  const code = e.code;
+  if (KEYMAP[code] !== undefined) { input[KEYMAP[code]] = false; e.preventDefault(); }
+}
+
+function isGameKey(code) {
+  return KEYMAP[code] !== undefined || code === 'Tab' || code === 'KeyT' ||
+    code === 'Enter' || code === 'NumpadEnter' || code === 'Escape' || code === 'KeyS';
+}
+
+function onWheel(e) {
+  if (game.state !== 'playing') return;
+  e.preventDefault();
+  const f = Math.exp(-e.deltaY * 0.0012);
+  const lim = zoomLimits();
+  cam.zoomT = clamp(cam.zoomT * f, lim.min, lim.max);
+}
+
+// Pinch zoom (touch). Two fingers on the screen.
+let pinchDist = 0;
+function initPinch() {
+  window.addEventListener('touchstart', (e) => {
+    if (e.touches.length === 2) {
+      pinchDist = touchDist(e);
+    }
+  }, { passive: true });
+  window.addEventListener('touchmove', (e) => {
+    if (e.touches.length === 2 && pinchDist > 0) {
+      e.preventDefault();
+      const d = touchDist(e);
+      const f = d / pinchDist;
+      pinchDist = d;
+      const lim = zoomLimits();
+      cam.zoomT = clamp(cam.zoomT * f, lim.min, lim.max);
+    }
+  }, { passive: false });
+  window.addEventListener('touchend', (e) => { if (e.touches.length < 2) pinchDist = 0; }, { passive: true });
+}
+function touchDist(e) {
+  const a = e.touches[0], b = e.touches[1];
+  return Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+}
+
+// ---------------------------------------------------------------------------
+// Touch controls
+// ---------------------------------------------------------------------------
+function buildTouchControls() {
+  const root = document.getElementById('touch');
+  root.textContent = '';
+  touchButtons = [];
+
+  // Left thumb: turn.
+  const left = el('div', 'tcluster t-left', root);
+  touchBtn(left, '◀', 'turnLeft', 't-big');
+  touchBtn(left, '▶', 'turnRight', 't-big');
+
+  // Right thumb: engine + everything else.
+  const right = el('div', 'tcluster t-right', root);
+  const grid = el('div', 'tgrid', right);
+  touchBtn(grid, '▲', 'prograde', 't-small');
+  touchBtn(grid, '▼', 'retrograde', 't-small');
+  touchBtn(grid, 'S', 'stabToggle', 't-small');
+  touchBtn(grid, 'W', 'warp', 't-small');
+  touchBtn(grid, '−', 'zoomOut', 't-small');
+  touchBtn(grid, '=', 'zoomIn', 't-small');
+  const row2 = el('div', 'trow', right);
+  touchBtn(row2, 'TAB', 'cycleTarget', 't-small t-wide');
+  touchBtn(row2, 'MAP', 'toggleMap', 't-small t-wide');
+  touchBtn(row2, 'SYS', 'systemView', 't-small t-wide');
+  touchBtn(row2, 'DOCK', 'enterKey', 't-small t-wide');
+  touchBtn(row2, 'MENU', 'escKey', 't-small t-wide');
+  const thrust = el('div', 't-thrust-wrap', right);
+  touchBtn(thrust, 'THRUST', 'thrust', 't-huge');
+
+  // A stabiliser indicator that doubles as a toggle is already in the grid (S).
+}
+
+function touchBtn(parent, text, action, cls) {
+  const b = el('button', 'tbtn ' + cls, parent, text);
+  b.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    b.classList.add('held');
+    touchAction(action, true);
+    audio.init();
+  });
+  const up = (e) => {
+    e.preventDefault();
+    b.classList.remove('held');
+    touchAction(action, false);
+  };
+  b.addEventListener('pointerup', up);
+  b.addEventListener('pointercancel', up);
+  b.addEventListener('pointerleave', up);
+  b.addEventListener('contextmenu', e => e.preventDefault());
+  touchButtons.push(b);
+  return b;
+}
+
+function touchAction(action, down) {
+  switch (action) {
+    case 'turnLeft': input.turnLeft = down; break;
+    case 'turnRight': input.turnRight = down; break;
+    case 'prograde': input.prograde = down; break;
+    case 'retrograde': input.retrograde = down; break;
+    case 'thrust': input.thrust = down; break;
+    case 'warp': input.warp = down; break;
+    case 'systemView': input.systemView = down; break;
+    case 'zoomIn': input.zoomIn = down; break;
+    case 'zoomOut': input.zoomOut = down; break;
+    case 'stabToggle':
+      if (down) { game.stabilizer = !game.stabilizer; message(game.stabilizer ? 'Stabiliser ON' : 'Stabiliser OFF', 'sys'); audio.play('click'); }
+      break;
+    case 'cycleTarget': if (down) game.cycleTarget(); break;
+    case 'toggleMap': if (down) ui.toggleMap(); break;
+    case 'enterKey': if (down) ui.enterKey(); break;
+    case 'escKey': if (down) ui.escKey(); break;
+  }
+}
+
+// Height of the touch control area, used to keep HUD elements clear of it.
+function touchHeight() {
+  const root = document.getElementById('touch');
+  return touchActive && root ? root.getBoundingClientRect().height : 0;
+}
+/* ==== 80-audio.js ==== */
+// ============================================================================
+// ESCAPE-V :: 80-audio.js
+// Everything you hear is synthesised with the Web Audio API — no assets, so the
+// game stays a single file. Calm retro-technical: engine hum, RCS hiss, impact
+// thuds, UI blips and a slow generative pad.
+// ============================================================================
+
+const audio = {
+  ctx: null,
+  master: null,
+  enabled: true,
+  started: false,
+  engine: null,
+  rcs: null,
+  musicGain: null,
+  musicTimer: 0,
+  chordIdx: 0,
+};
+
+audio.init = function () {
+  if (audio.started) { if (audio.ctx.state === 'suspended') audio.ctx.resume(); return; }
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    audio.ctx = new AC();
+  } catch (e) { return; }
+  audio.started = true;
+  const c = audio.ctx;
+  audio.master = c.createGain();
+  audio.master.gain.value = audio.enabled ? 0.8 : 0;
+  audio.master.connect(c.destination);
+
+  // --- engine: noise + low rumble, filtered -------------------------------
+  const noiseBuf = makeNoiseBuffer(c, 2);
+  const engNoise = c.createBufferSource();
+  engNoise.buffer = noiseBuf; engNoise.loop = true;
+  const engFilter = c.createBiquadFilter();
+  engFilter.type = 'lowpass'; engFilter.frequency.value = 300; engFilter.Q.value = 1.2;
+  const engGain = c.createGain(); engGain.gain.value = 0;
+  engNoise.connect(engFilter); engFilter.connect(engGain); engGain.connect(audio.master);
+  engNoise.start();
+
+  const engOsc = c.createOscillator();
+  engOsc.type = 'sawtooth'; engOsc.frequency.value = 42;
+  const engOscGain = c.createGain(); engOscGain.gain.value = 0;
+  const engOscFilter = c.createBiquadFilter();
+  engOscFilter.type = 'lowpass'; engOscFilter.frequency.value = 220;
+  engOsc.connect(engOscFilter); engOscFilter.connect(engOscGain); engOscGain.connect(audio.master);
+  engOsc.start();
+
+  // --- RCS hiss ----------------------------------------------------------
+  const rcsNoise = c.createBufferSource();
+  rcsNoise.buffer = noiseBuf; rcsNoise.loop = true;
+  const rcsFilter = c.createBiquadFilter();
+  rcsFilter.type = 'bandpass'; rcsFilter.frequency.value = 2400; rcsFilter.Q.value = 0.7;
+  const rcsGain = c.createGain(); rcsGain.gain.value = 0;
+  rcsNoise.connect(rcsFilter); rcsFilter.connect(rcsGain); rcsGain.connect(audio.master);
+  rcsNoise.start();
+
+  audio.engine = { gain: engGain, filter: engFilter, oscGain: engOscGain, osc: engOsc };
+  audio.rcs = { gain: rcsGain };
+  audio.noiseBuf = noiseBuf;
+
+  // --- music bus -----------------------------------------------------------
+  audio.musicGain = c.createGain();
+  audio.musicGain.gain.value = 0.16;
+  const musicFilter = c.createBiquadFilter();
+  musicFilter.type = 'lowpass'; musicFilter.frequency.value = 900;
+  audio.musicGain.connect(musicFilter); musicFilter.connect(audio.master);
+  startMusic();
+};
+
+function makeNoiseBuffer(c, seconds) {
+  const len = Math.floor(c.sampleRate * seconds);
+  const buf = c.createBuffer(1, len, c.sampleRate);
+  const d = buf.getChannelData(0);
+  let last = 0;
+  for (let i = 0; i < len; i++) {
+    const w = Math.random() * 2 - 1;
+    last = (last + 0.02 * w) / 1.02;   // brownish noise
+    d[i] = last * 3.5;
+  }
+  return buf;
+}
+
+// Per-frame update of the continuous sounds.
+audio.update = function (dt) {
+  if (!audio.started || !audio.engine) return;
+  const c = audio.ctx;
+  const now = c.currentTime;
+  const thr = ship.throttle;
+  const g = audio.engine.gain.gain;
+  g.setTargetAtTime(thr * 0.5, now, 0.05);
+  audio.engine.filter.frequency.setTargetAtTime(200 + thr * 900, now, 0.08);
+  audio.engine.oscGain.gain.setTargetAtTime(thr * 0.22, now, 0.06);
+  audio.engine.osc.frequency.setTargetAtTime(38 + thr * 30, now, 0.1);
+  const rcs = ship.rcsPower;
+  audio.rcs.gain.gain.setTargetAtTime(rcs * 0.12, now, 0.03);
+};
+
+audio.setEnabled = function (on) {
+  audio.enabled = on;
+  if (audio.master) audio.master.gain.value = on ? 0.8 : 0;
+  saveSettings();
+};
+
+// ---------------------------------------------------------------------------
+// One-shot sounds
+// ---------------------------------------------------------------------------
+audio.play = function (name) {
+  if (!audio.started || !audio.enabled) return;
+  const c = audio.ctx, now = c.currentTime;
+  switch (name) {
+    case 'click': blip(c, now, 880, 0.05, 0.12, 'square'); break;
+    case 'collect': blip(c, now, 1320, 0.09, 0.16, 'sine'); blip(c, now + 0.06, 1760, 0.08, 0.12, 'sine'); break;
+    case 'hit': thud(c, now, 0.5); break;
+    case 'crash': thud(c, now, 0.9); noiseBurst(c, now, 0.35, 900); break;
+    case 'land': thud(c, now, 0.35); break;
+    case 'dock': blip(c, now, 520, 0.12, 0.2, 'triangle'); blip(c, now + 0.1, 780, 0.1, 0.16, 'triangle'); break;
+    case 'undock': noiseBurst(c, now, 0.25, 500); break;
+    case 'alarm': blip(c, now, 660, 0.12, 0.2, 'square'); blip(c, now + 0.16, 660, 0.12, 0.2, 'square'); break;
+    case 'mission': blip(c, now, 660, 0.1, 0.16, 'triangle'); blip(c, now + 0.09, 880, 0.1, 0.16, 'triangle'); blip(c, now + 0.18, 1100, 0.12, 0.14, 'triangle'); break;
+    case 'buy': blip(c, now, 990, 0.07, 0.14, 'square'); break;
+    case 'deny': blip(c, now, 180, 0.15, 0.18, 'sawtooth'); break;
+    case 'warp': noiseBurst(c, now, 0.4, 300); break;
+  }
+};
+
+function blip(c, t, freq, dur, vol, type) {
+  const o = c.createOscillator(); o.type = type || 'sine'; o.frequency.value = freq;
+  const g = c.createGain();
+  g.gain.setValueAtTime(0, t);
+  g.gain.linearRampToValueAtTime(vol, t + 0.008);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g); g.connect(audio.master);
+  o.start(t); o.stop(t + dur + 0.05);
+}
+
+function thud(c, t, vol) {
+  const o = c.createOscillator(); o.type = 'sine';
+  o.frequency.setValueAtTime(120, t);
+  o.frequency.exponentialRampToValueAtTime(38, t + 0.25);
+  const g = c.createGain();
+  g.gain.setValueAtTime(vol, t);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + 0.35);
+  o.connect(g); g.connect(audio.master);
+  o.start(t); o.stop(t + 0.4);
+}
+
+function noiseBurst(c, t, dur, freq) {
+  const src = c.createBufferSource(); src.buffer = audio.noiseBuf;
+  const f = c.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = freq; f.Q.value = 0.8;
+  const g = c.createGain();
+  g.gain.setValueAtTime(0.5, t);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  src.connect(f); f.connect(g); g.connect(audio.master);
+  src.start(t); src.stop(t + dur + 0.05);
+}
+
+// ---------------------------------------------------------------------------
+// Generative ambient music: a slow pad in a minor mode with sparse bells.
+// ---------------------------------------------------------------------------
+const CHORDS = [
+  [110, 130.81, 164.81, 220],     // Am
+  [87.31, 110, 130.81, 174.61],   // F
+  [98, 123.47, 146.83, 196],       // G
+  [82.41, 103.83, 123.47, 164.81], // E
+];
+const BELLS = [440, 523.25, 587.33, 659.25, 783.99, 880];
+
+function startMusic() {
+  const c = audio.ctx;
+  audio.chordIdx = 0;
+  scheduleChord();
+  audio.musicTimer = setInterval(scheduleChord, 14000);
+  // occasional bell
+  setInterval(() => {
+    if (!audio.enabled || !audio.started) return;
+    if (Math.random() < 0.6) {
+      const f = BELLS[Math.floor(Math.random() * BELLS.length)];
+      bell(c, c.currentTime + Math.random() * 2, f);
+    }
+  }, 5200);
+}
+
+function scheduleChord() {
+  if (!audio.started) return;
+  const c = audio.ctx;
+  const chord = CHORDS[audio.chordIdx % CHORDS.length];
+  audio.chordIdx++;
+  const t = c.currentTime;
+  const dur = 14;
+  for (let i = 0; i < chord.length; i++) {
+    const o = c.createOscillator();
+    o.type = i === 0 ? 'sawtooth' : 'triangle';
+    o.frequency.value = chord[i] * (1 + (i % 2 ? 0.0015 : -0.0015));
+    const g = c.createGain();
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(0.05 / (i + 1), t + 3);
+    g.gain.setValueAtTime(0.05 / (i + 1), t + dur - 4);
+    g.gain.linearRampToValueAtTime(0, t + dur);
+    o.connect(g); g.connect(audio.musicGain);
+    o.start(t); o.stop(t + dur + 0.1);
+  }
+}
+
+function bell(c, t, freq) {
+  const o = c.createOscillator(); o.type = 'sine'; o.frequency.value = freq;
+  const o2 = c.createOscillator(); o2.type = 'sine'; o2.frequency.value = freq * 2.01;
+  const g = c.createGain();
+  g.gain.setValueAtTime(0, t);
+  g.gain.linearRampToValueAtTime(0.05, t + 0.02);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + 3.5);
+  o.connect(g); o2.connect(g); g.connect(audio.musicGain);
+  o.start(t); o2.start(t); o.stop(t + 3.6); o2.stop(t + 3.6);
+}
+/* ==== 90-ui.js ==== */
+// ============================================================================
+// ESCAPE-V :: 90-ui.js
+// Full-screen overlays: title, pause/settings/help, navigation map, station
+// services, story dialogs and the run-end screen.
+// ============================================================================
+
+const ui = {
+  overlays: {},
+  current: null,
+  mapCanvas: null,
+  mapCtx: null,
+};
+
+function button(label, cls, onclick) {
+  const b = el('button', 'btn ' + (cls || ''), null, label);
+  b.addEventListener('click', (e) => { e.stopPropagation(); audio.init(); audio.play('click'); onclick(e); });
+  return b;
+}
+
+function section(title) {
+  const s = el('div', 'ui-section');
+  el('div', 'ui-section-title', s, title);
+  return s;
+}
+
+function infoRow(parent, lab, val) {
+  const r = el('div', 'ui-row', parent);
+  el('span', 'ui-lab', r, lab);
+  const v = el('span', 'ui-val', r, val);
+  return v;
+}
+
+// ---------------------------------------------------------------------------
+// Overlay plumbing
+// ---------------------------------------------------------------------------
+function makeOverlay(id, cls) {
+  const d = el('div', 'overlay ' + (cls || ''), document.getElementById('overlays'));
+  d.style.display = 'none';
+  ui.overlays[id] = d;
+  return d;
+}
+
+function openOverlay(id) {
+  for (const k in ui.overlays) ui.overlays[k].style.display = (k === id) ? '' : 'none';
+  ui.current = id;
+  document.body.classList.toggle('overlay-open', id !== null);
+}
+function closeOverlay() {
+  for (const k in ui.overlays) ui.overlays[k].style.display = 'none';
+  ui.current = null;
+  document.body.classList.remove('overlay-open');
+  // Queued story text appears once the player is back in the cockpit.
+  if (game.state === 'playing' && game.story && game.dialogQueue.length) showDialogNow();
+}
+
+function initUI() {
+  buildTitle();
+  buildPause();
+  buildMap();
+  buildStation();
+  buildRunEnd();
+  buildDialog();
+}
+
+// ---------------------------------------------------------------------------
+// Title
+// ---------------------------------------------------------------------------
+function buildTitle() {
+  const o = makeOverlay('title', 'ov-title');
+  const box = el('div', 'title-box', o);
+  el('div', 'title-name', box, 'ESCAPE-V');
+  el('div', 'title-tag', box, 'a 2D space roguelike');
+  el('div', 'title-blurb', box,
+    'Your ship is all that is left of a survey that went wrong. Fly out through an endless chain of star systems, take what pays, and keep the hull in one piece. Every run ends when the ship is lost.');
+  const best = el('div', 'title-best', box, '');
+  ui.titleBest = best;
+  const row = el('div', 'title-buttons', box);
+  row.appendChild(button('BEGIN RUN', 'btn-big', () => { closeOverlay(); game.startRun(); }));
+  el('div', 'title-hint', box, 'Arrow keys fly · Space burns · W warps · T map · Esc menu');
+  o.addEventListener('click', (e) => { if (e.target === o) { closeOverlay(); game.startRun(); } });
+}
+
+// ---------------------------------------------------------------------------
+// Pause / settings / help
+// ---------------------------------------------------------------------------
+function buildPause() {
+  const o = makeOverlay('pause', 'ov-pause');
+  const box = el('div', 'pause-box', o);
+  el('div', 'pause-title', box, 'PAUSED');
+  const row = el('div', 'pause-buttons', box);
+  row.appendChild(button('RESUME', 'btn-big', () => ui.escKey()));
+  row.appendChild(button('CONTROLS', '', () => { ui.showHelp(true); }));
+  row.appendChild(button('ABANDON RUN', 'btn-danger', () => { closeOverlay(); game.endRun('abandoned'); }));
+
+  const set = section('SETTINGS');
+  box.appendChild(set);
+  const soundRow = el('div', 'ui-row', set);
+  el('span', 'ui-lab', soundRow, 'SOUND');
+  const soundBtn = el('button', 'btn btn-toggle', soundRow, '');
+  soundBtn.addEventListener('click', () => { audio.setEnabled(!audio.enabled); soundBtn.textContent = audio.enabled ? 'ON' : 'OFF'; });
+  ui.soundBtn = soundBtn;
+  soundBtn.textContent = audio.enabled ? 'ON' : 'OFF';
+
+  const storyRow = el('div', 'ui-row', set);
+  el('span', 'ui-lab', storyRow, 'STORY TEXT');
+  const storyBtn = el('button', 'btn btn-toggle', storyRow, '');
+  storyBtn.addEventListener('click', () => { game.story = !game.story; saveSettings(); storyBtn.textContent = game.story ? 'ON' : 'OFF'; });
+  ui.storyBtn = storyBtn;
+  storyBtn.textContent = game.story ? 'ON' : 'OFF';
+
+  const touchRow = el('div', 'ui-row', set);
+  el('span', 'ui-lab', touchRow, 'TOUCH CONTROLS');
+  const touchBtn2 = el('button', 'btn btn-toggle', touchRow, '');
+  touchBtn2.addEventListener('click', () => {
+    if (touchActive) { touchActive = false; document.body.classList.remove('touch'); document.getElementById('touch').textContent = ''; }
+    else enableTouch();
+    touchBtn2.textContent = touchActive ? 'ON' : 'OFF';
+  });
+  ui.touchBtn = touchBtn2;
+  touchBtn2.textContent = touchActive ? 'ON' : 'OFF';
+
+  const help = section('CONTROLS');
+  help.id = 'help-section';
+  box.appendChild(help);
+  const controls = [
+    ['← →', 'Turn left / right'],
+    ['↑ ↓', 'Point prograde / retrograde'],
+    ['Space', 'Main engine'],
+    ['S', 'Stabiliser on / off'],
+    ['W', 'Time warp (hold)'],
+    ['− =', 'Zoom out / in (or wheel)'],
+    ['Tab', 'Next mission target'],
+    ['T', 'Targets map'],
+    ['V', 'Show the star system (hold)'],
+    ['Enter', 'Open station when landed'],
+    ['Esc', 'Pause / settings / help'],
+  ];
+  for (const [k, d] of controls) {
+    const r = el('div', 'ui-row', help);
+    el('span', 'ui-key', r, k);
+    el('span', 'ui-desc', r, d);
+  }
+  el('div', 'ui-note', help, 'Flight aids (autopilot, nav computer) are bought at stations. They fly the ship with the real physics — the flame you see is the burn that moves you.');
+}
+
+// ---------------------------------------------------------------------------
+// Navigation map (T)
+// ---------------------------------------------------------------------------
+function buildMap() {
+  const o = makeOverlay('map', 'ov-map');
+  const box = el('div', 'map-box', o);
+  const head = el('div', 'map-head', box);
+  el('div', 'map-title', head, 'NAVIGATION');
+  head.appendChild(button('CLOSE', 'btn-small', () => ui.toggleMap()));
+  const body = el('div', 'map-body', box);
+  ui.mapCanvas = el('canvas', 'map-canvas', body);
+  ui.mapCtx = ui.mapCanvas.getContext('2d');
+  const side = el('div', 'map-side', body);
+  el('div', 'map-side-title', side, 'PLACES');
+  ui.mapPlaces = el('div', 'map-list', side);
+  el('div', 'map-side-title', side, 'MISSIONS');
+  ui.mapMissions = el('div', 'map-list', side);
+  o.addEventListener('click', (e) => { if (e.target === o) ui.toggleMap(); });
+}
+
+function drawMap() {
+  const c = ui.mapCtx;
+  const cv = ui.mapCanvas;
+  const w = cv.clientWidth, h = cv.clientHeight;
+  if (!w || !h) return;
+  const dpr = Math.min(window.devicePixelRatio || 1, 3);
+  if (cv.width !== Math.round(w * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+  c.setTransform(dpr, 0, 0, dpr, 0, 0);
+  c.fillStyle = '#05080f';
+  c.fillRect(0, 0, w, h);
+
+  // Fit the neighbourhood of the current system.
+  const sys = universe.current;
+  let minx = Infinity, maxx = -Infinity, miny = Infinity, maxy = -Infinity;
+  for (const s of universe.systems) {
+    minx = Math.min(minx, s.cx - s.radius); maxx = Math.max(maxx, s.cx + s.radius);
+    miny = Math.min(miny, s.cy - s.radius); maxy = Math.max(maxy, s.cy + s.radius);
+  }
+  minx = Math.min(minx, ship.x); maxx = Math.max(maxx, ship.x);
+  miny = Math.min(miny, ship.y); maxy = Math.max(maxy, ship.y);
+  const span = Math.max(maxx - minx, maxy - miny) * 1.15 + 1;
+  const scale = Math.min(w, h) / span;
+  const ox = w / 2 - (minx + maxx) / 2 * scale;
+  const oy = h / 2 - (miny + maxy) / 2 * scale;
+  const mx = (x) => ox + x * scale, my = (y) => oy + y * scale;
+
+  // system rings
+  for (const s of universe.systems) {
+    c.strokeStyle = s === sys ? 'rgba(110,231,255,0.35)' : 'rgba(110,140,180,0.16)';
+    c.lineWidth = 1;
+    c.beginPath(); c.arc(mx(s.cx), my(s.cy), s.radius * scale, 0, TAU); c.stroke();
+    c.fillStyle = 'rgba(140,170,210,0.6)';
+    c.font = '10px ui-monospace, monospace';
+    c.textAlign = 'center';
+    c.fillText('SYS ' + s.depth, mx(s.cx), my(s.cy) - s.radius * scale - 5);
+  }
+
+  // bodies
+  for (const s of universe.systems) {
+    for (const b of s.bodies) {
+      const x = mx(b.x), y = my(b.y);
+      const r = Math.max(b.radius * scale, 1.2);
+      c.fillStyle = b.kind === B_STAR ? '#ffd27a' : b.settlement ? '#7dffa8' : b.kind === B_BLACKHOLE ? '#c48aff' : 'rgba(150,175,205,0.8)';
+      c.beginPath(); c.arc(x, y, Math.min(r, 6), 0, TAU); c.fill();
+      if (b.settlement || b.kind === B_ANOMALY) {
+        c.strokeStyle = 'rgba(125,255,168,0.5)';
+        c.beginPath(); c.arc(x, y, Math.min(r, 6) + 3, 0, TAU); c.stroke();
+      }
+    }
+  }
+
+  // target
+  if (game.target && game.target.body) {
+    const b = game.target.body;
+    c.strokeStyle = '#6ee7ff';
+    c.lineWidth = 1.5;
+    const x = mx(b.x), y = my(b.y);
+    c.strokeRect(x - 7, y - 7, 14, 14);
+  }
+
+  // ship
+  c.fillStyle = '#7dffa8';
+  c.beginPath();
+  const sx = mx(ship.x), sy = my(ship.y);
+  c.moveTo(sx + Math.cos(ship.ang) * 6, sy + Math.sin(ship.ang) * 6);
+  c.lineTo(sx + Math.cos(ship.ang + 2.5) * 5, sy + Math.sin(ship.ang + 2.5) * 5);
+  c.lineTo(sx + Math.cos(ship.ang - 2.5) * 5, sy + Math.sin(ship.ang - 2.5) * 5);
+  c.closePath(); c.fill();
+}
+
+function refreshMapLists() {
+  const places = ui.mapPlaces;
+  places.textContent = '';
+  const list = [];
+  for (const s of universe.systems) {
+    for (const b of s.bodies) {
+      if (b.settlement || b.kind === B_ANOMALY || b.kind === B_BLACKHOLE) list.push(b);
+    }
+  }
+  list.sort((a, b) => bodyDistance(ship.x, ship.y, a) - bodyDistance(ship.x, ship.y, b));
+  for (const b of list.slice(0, 40)) {
+    const row = el('div', 'map-item', places);
+    const dist = bodyDistance(ship.x, ship.y, b);
+    el('span', 'map-name', row, b.name);
+    el('span', 'map-meta', row, kindLabel(b) + ' · ' + fmtDist(dist) + (b.services ? ' · ' + servicesLabel(b) : ''));
+    row.addEventListener('click', () => { game.setTargetBody(b); audio.play('click'); refreshMapLists(); });
+  }
+
+  const ml = ui.mapMissions;
+  ml.textContent = '';
+  for (let i = 0; i < game.missions.length; i++) {
+    const m = game.missions[i];
+    const row = el('div', 'map-item' + (i === game.currentMissionIndex ? ' current' : ''), ml);
+    el('span', 'map-name', row, m.title);
+    const dist = m.targetBody ? fmtDist(bodyDistance(ship.x, ship.y, m.targetBody)) : '—';
+    el('span', 'map-meta', row, dist + ' · ' + fmtMoney(m.reward) + ' cr');
+    row.addEventListener('click', () => { game.currentMissionIndex = i; audio.play('click'); refreshMapLists(); });
+  }
+}
+
+function kindLabel(b) {
+  switch (b.kind) {
+    case B_STAR: return 'STAR';
+    case B_PLANET: return b.settlement ? 'COLONY' : 'PLANET';
+    case B_MOON: return b.settlement ? 'OUTPOST' : 'MOON';
+    case B_STATION: return 'STATION';
+    case B_ANOMALY: return 'SIGNAL';
+    case B_BLACKHOLE: return 'SINGULARITY';
+    default: return 'BODY';
+  }
+}
+function servicesLabel(b) {
+  if (!b.services) return '';
+  const s = [];
+  if (b.services.fuel) s.push('FUEL');
+  if (b.services.repair) s.push('REPAIR');
+  if (b.services.upgrades) s.push('UPGRADES');
+  if (b.services.missions) s.push('JOBS');
+  return s.join('/');
+}
+
+// ---------------------------------------------------------------------------
+// Station services
+// ---------------------------------------------------------------------------
+function buildStation() {
+  const o = makeOverlay('station', 'ov-station');
+  const box = el('div', 'station-box', o);
+  ui.stationBox = box;
+  o.addEventListener('click', (e) => { if (e.target === o) closeOverlay(); });
+}
+
+function openStation(b) {
+  const box = ui.stationBox;
+  box.textContent = '';
+  const head = el('div', 'station-head', box);
+  el('div', 'station-title', head, b.name);
+  head.appendChild(button('LEAVE', 'btn-small', () => closeOverlay()));
+  el('div', 'station-sub', head, kindLabel(b) + ' · mass ' + fmtMass(b.mu) + ' · depth ' + b.system.depth);
+
+  const svc = b.services || { fuel: false, repair: false, upgrades: false, missions: false };
+  const depth = b.system.depth;
+  const priceMod = (svc.priceMod || 1) * (1 + CONFIG.DEPTH_PRICE * depth);
+
+  if (svc.fuel) {
+    const s = section('FUEL');
+    box.appendChild(s);
+    const price = CONFIG.FUEL_PRICE * priceMod;
+    infoRow(s, 'PRICE', fmtMoney(price) + ' / unit');
+    infoRow(s, 'TANK', Math.ceil(ship.fuel) + ' / ' + Math.round(shipStats.fuelMax));
+    const row = el('div', 'ui-row', s);
+    row.appendChild(button('+10', '', () => buyFuel(10)));
+    row.appendChild(button('+25', '', () => buyFuel(25)));
+    row.appendChild(button('FILL', '', () => buyFuel(shipStats.fuelMax - ship.fuel)));
+  }
+  if (svc.repair) {
+    const s = section('HULL');
+    box.appendChild(s);
+    const price = CONFIG.REPAIR_PRICE * priceMod;
+    infoRow(s, 'HULL', Math.ceil(ship.hull) + ' / ' + Math.round(shipStats.hullMax));
+    infoRow(s, 'PRICE', fmtMoney(price) + ' / point');
+    const row = el('div', 'ui-row', s);
+    row.appendChild(button('+10', '', () => repairHull(10)));
+    row.appendChild(button('+25', '', () => repairHull(25)));
+    row.appendChild(button('FULL', '', () => repairHull(shipStats.hullMax - ship.hull)));
+  }
+  if (svc.upgrades) {
+    const s = section('UPGRADES');
+    box.appendChild(s);
+    for (const up of UPGRADES) {
+      const lvl = game.upgrades[up.key] || 0;
+      const maxed = lvl >= up.max;
+      const row = el('div', 'ui-row upgrade-row', s);
+      el('span', 'ui-lab', row, up.name);
+      el('span', 'ui-val', row, 'Lv ' + lvl + '/' + up.max);
+      el('span', 'ui-desc small', row, up.desc);
+      const btns = el('span', 'ui-btns', row);
+      if (!maxed) {
+        const cost = upgradeCost(up, lvl, depth);
+        const b2 = button('BUY ' + fmtMoney(cost), 'btn-small', () => {
+          if (buyUpgrade(up, depth)) { audio.play('buy'); openStation(b); }
+          else { audio.play('deny'); message('Not enough credits', 'warn'); }
+        });
+        btns.appendChild(b2);
+      }
+      if (lvl > 0) {
+        const refund = Math.floor(upgradeCost(up, lvl - 1, depth) * 0.5);
+        btns.appendChild(button('SELL +' + fmtMoney(refund), 'btn-small btn-ghost', () => {
+          sellUpgrade(up); audio.play('buy'); openStation(b);
+        }));
+      }
+    }
+  }
+  if (svc.missions) {
+    const s = section('JOB BOARD');
+    box.appendChild(s);
+    for (let i = 0; i < game.missions.length; i++) {
+      const m = game.missions[i];
+      const row = el('div', 'ui-row', s);
+      el('span', 'ui-lab', row, m.title);
+      el('span', 'ui-desc small', row, m.desc);
+      const dist = m.targetBody ? fmtDist(bodyDistance(ship.x, ship.y, m.targetBody)) : '—';
+      el('span', 'ui-val', row, dist + ' · ' + fmtMoney(m.reward));
+      const b2 = button(i === game.currentMissionIndex ? 'ACTIVE' : 'TARGET', 'btn-small', () => {
+        game.currentMissionIndex = i; audio.play('click');
+      });
+      row.appendChild(b2);
+    }
+  }
+  openOverlay('station');
+}
+
+// ---------------------------------------------------------------------------
+// Run end
+// ---------------------------------------------------------------------------
+function buildRunEnd() {
+  const o = makeOverlay('runend', 'ov-runend');
+  const box = el('div', 'runend-box', o);
+  ui.runendBox = box;
+}
+
+function showRunEnd(cause) {
+  const box = ui.runendBox;
+  box.textContent = '';
+  el('div', 'runend-title', box, 'SHIP LOST');
+  el('div', 'runend-cause', box, causeLabel(cause));
+  const stats = el('div', 'runend-stats', box);
+  infoRow(stats, 'SCORE', fmtMoney(game.score));
+  infoRow(stats, 'BEST', fmtMoney(game.best));
+  infoRow(stats, 'SYSTEMS', '' + game.stats.systems);
+  infoRow(stats, 'MISSIONS', '' + game.stats.missions);
+  infoRow(stats, 'DEPTH', '' + game.stats.maxDepth);
+  infoRow(stats, 'SALVAGE', '' + game.stats.debris);
+  infoRow(stats, 'FLIGHT TIME', fmtTime(game.time));
+  const row = el('div', 'runend-buttons', box);
+  // The new run starts from this button. It has no key.
+  row.appendChild(button('NEW RUN', 'btn-big', () => { closeOverlay(); game.startRun(); }));
+  openOverlay('runend');
+}
+
+function causeLabel(cause) {
+  switch (cause) {
+    case 'impact': return 'The hull failed on impact.';
+    case 'hull': return 'Hazards wore the hull away.';
+    case 'blackhole': return 'Crossed the event horizon. Nothing comes back.';
+    case 'adrift': return 'Lost in the void, tank dry, no one to hear you.';
+    case 'abandoned': return 'You flew away from all of it.';
+    default: return 'The ship is lost.';
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Story dialog (skippable at any time)
+// ---------------------------------------------------------------------------
+function buildDialog() {
+  const o = makeOverlay('dialog', 'ov-dialog');
+  const box = el('div', 'dialog-box', o);
+  ui.dialogBox = box;
+  o.addEventListener('click', nextDialog);
+}
+
+function nextDialog() {
+  if (game.dialogQueue.length) showDialogNow();
+  else closeOverlay();
+}
+
+function showDialog(text) {
+  if (!game.story) return;
+  game.dialogQueue.push(text);
+  if (!ui.current) showDialogNow();
+}
+
+function showDialogNow() {
+  if (!game.dialogQueue.length) { closeOverlay(); return; }
+  const text = game.dialogQueue.shift();
+  ui.dialogBox.textContent = '';
+  el('div', 'dialog-text', ui.dialogBox, text);
+  el('div', 'dialog-hint', ui.dialogBox, 'click / Esc to continue');
+  openOverlay('dialog');
+}
+
+// ---------------------------------------------------------------------------
+// Key handling from the input module
+// ---------------------------------------------------------------------------
+ui.toggleMap = function () {
+  if (game.state !== 'playing') return;
+  if (ui.current === 'map') { closeOverlay(); }
+  else { openOverlay('map'); refreshMapLists(); drawMap(); }
+  audio.play('click');
+};
+
+ui.enterKey = function () {
+  if (game.state !== 'playing') return;
+  if (ship.docked) { openStation(ship.docked); }
+  else if (ui.current) { closeOverlay(); }
+  else { message('Dock with a station or colony to use its services', 'sys'); }
+};
+
+ui.escKey = function () {
+  if (game.state === 'playing') {
+    if (ui.current) { closeOverlay(); }
+    else { openOverlay('pause'); syncSettings(); }
+  } else if (game.state === 'paused') {
+    closeOverlay();
+  }
+};
+
+ui.showHelp = function (show) {
+  const h = document.getElementById('help-section');
+  if (h) h.style.display = show ? '' : 'none';
+};
+
+function syncSettings() {
+  if (ui.soundBtn) ui.soundBtn.textContent = audio.enabled ? 'ON' : 'OFF';
+  if (ui.storyBtn) ui.storyBtn.textContent = game.story ? 'ON' : 'OFF';
+  if (ui.touchBtn) ui.touchBtn.textContent = touchActive ? 'ON' : 'OFF';
+}
+/* ==== 99-main.js ==== */
+// ============================================================================
+// ESCAPE-V :: 99-main.js
+// Game state, the frame loop, missions, economy, upgrades, story and bootstrap.
+// ============================================================================
+
+const game = {
+  state: 'title',        // title | playing | paused | dead
+  time: 0,               // simulated seconds
+  wallTime: 0,           // real seconds
+  warp: 1,
+  money: 0,
+  score: 0,
+  best: 0,
+  upgrades: {},
+  missions: [],
+  currentMissionIndex: 0,
+  targetBody: null,
+  messages: [],
+  particles: [],
+  events: [],
+  dialogQueue: [],
+  stats: { systems: 0, missions: 0, debris: 0, maxDepth: 0, distance: 0 },
+  stabilizer: true,
+  story: true,
+  ghostDirty: false,
+  forceVersion: 0,
+  shake: 0,
+  adrift: 0,
+  hullFlash: 0,
+  seed: 0,
+  rng: null,
+  missionId: 1,
+  storySeen: {},
+  lastPos: { x: 0, y: 0 },
+};
+
+// ---------------------------------------------------------------------------
+// Upgrades
+// ---------------------------------------------------------------------------
+const UPGRADES = [
+  { key: 'engine', name: 'ENGINE', max: 5, base: 380, desc: '+25% thrust per level' },
+  { key: 'tank', name: 'FUEL TANK', max: 5, base: 320, desc: '+30% fuel per level' },
+  { key: 'hull', name: 'HULL PLATING', max: 5, base: 320, desc: '+30% hull per level' },
+  { key: 'rcs', name: 'RCS THRUSTERS', max: 3, base: 280, desc: '+22% turn rate per level' },
+  { key: 'heatShield', name: 'HEAT SHIELD', max: 3, base: 420, desc: '-30% heat damage per level' },
+  { key: 'radShield', name: 'RAD SHIELD', max: 3, base: 420, desc: '-34% radiation damage per level' },
+  { key: 'sensors', name: 'SENSOR ARRAY', max: 3, base: 360, desc: 'sees further on the map' },
+  { key: 'tractor', name: 'TRACTOR BEAM', max: 2, base: 480, desc: 'collects debris at range' },
+  { key: 'autopilot', name: 'AUTOPILOT', max: 1, base: 850, desc: 'flies to your target (A)' },
+];
+
+function upgradeCost(up, lvl, depth) {
+  return Math.round(up.base * Math.pow(1.75, lvl) * (1 + 0.15 * depth));
+}
+
+function buyUpgrade(up, depth) {
+  const lvl = game.upgrades[up.key] || 0;
+  if (lvl >= up.max) return false;
+  const cost = upgradeCost(up, lvl, depth);
+  if (game.money < cost) return false;
+  game.money -= cost;
+  game.upgrades[up.key] = lvl + 1;
+  refreshShipStats();
+  message(up.name + ' → Lv ' + (lvl + 1), 'good');
+  if (up.key === 'autopilot') message('Autopilot installed. Press A to engage.', 'good');
+  return true;
+}
+
+function sellUpgrade(up) {
+  const lvl = game.upgrades[up.key] || 0;
+  if (lvl <= 0) return;
+  const refund = Math.floor(upgradeCost(up, lvl - 1, universe.current ? universe.current.depth : 0) * 0.5);
+  game.money += refund;
+  game.upgrades[up.key] = lvl - 1;
+  refreshShipStats();
+  message(up.name + ' → Lv ' + (lvl - 1) + ' (+' + fmtMoney(refund) + ')', 'sys');
+}
+
+// ---------------------------------------------------------------------------
+// Economy
+// ---------------------------------------------------------------------------
+function priceMod() {
+  const sys = universe.current;
+  const depth = sys ? sys.depth : 0;
+  return 1 + CONFIG.DEPTH_PRICE * depth;
+}
+
+function buyFuel(amount) {
+  amount = Math.min(amount, shipStats.fuelMax - ship.fuel);
+  if (amount <= 0.01) { message('Tank is full', 'sys'); return; }
+  const cost = Math.ceil(amount * CONFIG.FUEL_PRICE * priceMod());
+  if (game.money < cost) { message('Not enough credits', 'warn'); audio.play('deny'); return; }
+  game.money -= cost;
+  ship.fuel = Math.min(shipStats.fuelMax, ship.fuel + amount);
+  message('+' + Math.ceil(amount) + ' fuel  (-' + fmtMoney(cost) + ')', 'sys');
+  audio.play('buy');
+}
+
+function repairHull(amount) {
+  amount = Math.min(amount, shipStats.hullMax - ship.hull);
+  if (amount <= 0.01) { message('Hull is intact', 'sys'); return; }
+  const cost = Math.ceil(amount * CONFIG.REPAIR_PRICE * priceMod());
+  if (game.money < cost) { message('Not enough credits', 'warn'); audio.play('deny'); return; }
+  game.money -= cost;
+  ship.hull = Math.min(shipStats.hullMax, ship.hull + amount);
+  message('Hull repaired  (-' + fmtMoney(cost) + ')', 'sys');
+  audio.play('buy');
+}
+
+game.earn = function (amount, source) {
+  amount = Math.round(amount);
+  if (amount <= 0) return;
+  game.money += amount;
+  game.score += amount;
+  if (game.score > game.best) { game.best = game.score; saveBest(); }
+  if (source === 'mission') message('+' + fmtMoney(amount) + ' credits', 'good');
+};
+
+// ---------------------------------------------------------------------------
+// Missions
+// ---------------------------------------------------------------------------
+function pickMissionSystem() {
+  const cur = universe.current;
+  if (!cur) return null;
+  // Mostly the current system, sometimes a neighbour.
+  if (game.rng.chance(0.7)) return cur;
+  const others = universe.systems.filter(s => s !== cur);
+  return others.length ? game.rng.pick(others) : cur;
+}
+
+function pickMissionTarget(sys, rng, type) {
+  // Target selection depends on the job: deliveries and races must be at a
+  // body you can actually dock with; salvage wants debris/rocks; survey is
+  // happy with anything.
+  let cands;
+  if (type === 'deliver' || type === 'race') {
+    cands = sys.bodies.filter(b => b.settlement || b.kind === B_STATION ||
+      (b.kind === B_MOON && b.radius > 14));
+  } else if (type === 'salvage') {
+    cands = sys.bodies.filter(b => b.kind === B_DEBRIS || b.kind === B_ROCK);
+  } else {
+    cands = sys.bodies.filter(b =>
+      b.settlement || b.kind === B_STATION || b.kind === B_ANOMALY ||
+      (b.kind === B_MOON && b.radius > 14) || (b.kind === B_ROCK && rng.chance(0.3)));
+  }
+  if (!cands.length) return null;
+  // Prefer nearer targets for low depths, farther for variety.
+  cands.sort((a, b) => bodyDistance(ship.x, ship.y, a) - bodyDistance(ship.x, ship.y, b));
+  const idx = Math.floor(Math.pow(rng(), 1.5) * cands.length);
+  return cands[Math.min(idx, cands.length - 1)];
+}
+
+function generateMission() {
+  const rng = game.rng;
+  // Try a few (system, type) combinations before giving up, so that one
+  // empty system can never wipe out the whole job board.
+  const types = ['deliver', 'survey', 'race', 'salvage'];
+  for (let attempt = 0; attempt < 4; attempt++) {
+    const sys = pickMissionSystem();
+    if (!sys) continue;
+    // Deeper systems favour riskier jobs.
+    let type = types[rng.int(0, types.length - 1)];
+    if (sys.depth >= 3 && rng.chance(0.3)) type = 'race';
+    const target = pickMissionTarget(sys, rng, type);
+    if (!target) continue;
+    return buildMission(sys, type, target);
+  }
+  return null;
+}
+
+function buildMission(sys, type, target) {
+  const rng = game.rng;
+  const dist = bodyDistance(ship.x, ship.y, target);
+  const depthF = 1 + 0.35 * sys.depth;
+  const distF = 1 + dist / 1600;
+  const riskF = 1 + target.hazard * 0.5 + sys.danger * 0.4;
+  let typeF = 1;
+  let deadline;
+  switch (type) {
+    case 'deliver': typeF = 1.0; break;
+    case 'survey': typeF = 1.25; break;
+    case 'race': typeF = 1.6; break;
+    case 'salvage': typeF = 0.85; break;
+  }
+  const reward = Math.round(CONFIG.MISSION_BASE * distF * depthF * riskF * typeF);
+  const m = {
+    id: game.missionId++,
+    type, title: missionTitle(type, target, sys),
+    desc: missionDesc(type, target, sys),
+    targetBody: target,
+    targetSystem: sys,
+    reward,
+    deadline: undefined,
+    progress: undefined,
+    surveyTime: 0,
+    collected: 0,
+  };
+  if (type === 'race') {
+    const speed = 55;
+    m.deadline = game.time + Math.max(45, dist / speed * 1.8 + 40);
+  }
+  if (type === 'survey') m.need = 18;
+  if (type === 'salvage') m.need = 6 + Math.floor(sys.depth * 1.5);
+  return m;
+}
+
+function missionTitle(type, target, sys) {
+  switch (type) {
+    case 'deliver': return 'DELIVERY → ' + target.name;
+    case 'survey': return 'SURVEY ' + target.name;
+    case 'race': return 'TIME TRIAL → ' + target.name;
+    case 'salvage': return 'SALVAGE IN ' + sys.name;
+  }
+  return 'JOB';
+}
+
+function missionDesc(type, target, sys) {
+  switch (type) {
+    case 'deliver': return 'Dock at ' + target.name + ' and hand over the manifest.';
+    case 'survey': return 'Hold station near ' + target.name + ' and scan it.';
+    case 'race': return 'Reach ' + target.name + ' before the clock runs out.';
+    case 'salvage': return 'Recover fragments in the ' + sys.name + ' belts.';
+  }
+  return '';
+}
+
+game.currentMission = function () {
+  return game.missions[game.currentMissionIndex] || null;
+};
+
+game.cycleTarget = function () {
+  if (!game.missions.length) return;
+  game.currentMissionIndex = (game.currentMissionIndex + 1) % game.missions.length;
+  const m = game.currentMission();
+  game.targetBody = m ? m.targetBody : null;
+  message('Target: ' + (m ? m.title : '—'), 'sys');
+  audio.play('click');
+};
+
+game.setTargetBody = function (b) {
+  game.targetBody = b;
+  game.currentMissionIndex = -1;
+  message('Target: ' + b.name, 'sys');
+};
+
+function checkMissions() {
+  for (let i = game.missions.length - 1; i >= 0; i--) {
+    const m = game.missions[i];
+    let done = false;
+    switch (m.type) {
+      case 'deliver':
+        done = ship.docked === m.targetBody;
+        break;
+      case 'survey': {
+        const near = ship.docked === m.targetBody ||
+          (m.targetBody && bodyDistance(ship.x, ship.y, m.targetBody) < m.targetBody.radius * 8 + 300);
+        if (near) { m.surveyTime += CONFIG.DT * Math.max(1, game.warp); m.progress = clamp(m.surveyTime / m.need, 0, 1); }
+        done = m.surveyTime >= m.need;
+        break;
+      }
+      case 'race':
+        done = (m.targetBody && bodyDistance(ship.x, ship.y, m.targetBody) < m.targetBody.radius * 4 + 120);
+        if (!done && m.deadline !== undefined && game.time > m.deadline) {
+          // failed
+          game.missions.splice(i, 1);
+          if (i === game.currentMissionIndex) game.currentMissionIndex = 0;
+          message('Mission failed: ' + m.title, 'warn');
+          game.missions.push(generateMission());
+          continue;
+        }
+        break;
+      case 'salvage':
+        m.progress = clamp(m.collected / m.need, 0, 1);
+        done = m.collected >= m.need;
+        break;
+    }
+    if (done) {
+      game.earn(m.reward, 'mission');
+      game.stats.missions++;
+      message('Mission complete: ' + m.title + '  +' + fmtMoney(m.reward), 'good');
+      audio.play('mission');
+      game.missions.splice(i, 1);
+      if (game.currentMissionIndex >= game.missions.length) game.currentMissionIndex = 0;
+      const nm = generateMission();
+      if (nm) game.missions.push(nm);
+      if (i === game.currentMissionIndex || game.currentMissionIndex < 0) {
+        game.currentMissionIndex = clamp(game.currentMissionIndex, 0, Math.max(0, game.missions.length - 1));
+        const cm = game.currentMission();
+        game.targetBody = cm ? cm.targetBody : null;
+      }
+    }
+  }
+  // Keep the target in sync with the current mission when the player is not
+  // free-flying (a map pick pins a free target until the next Tab or completion).
+  const cm = game.currentMission();
+  if (cm && game.currentMissionIndex >= 0 && game.targetBody !== cm.targetBody) {
+    game.targetBody = cm.targetBody;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Story
+// ---------------------------------------------------------------------------
+const STORY = [
+  { depth: 1, text: 'Survey log 001: The chain of systems goes further than the charts said. Something arranged these stars in a line, and the line does not end.' },
+  { depth: 2, text: 'Survey log 014: We found a beacon older than any star here. It is still broadcasting. It is counting down to something.' },
+  { depth: 4, text: 'Survey log 033: The debris fields are not debris. They are what is left of a fleet that tried to leave before the countdown finished.' },
+  { depth: 6, text: 'Survey log 051: The systems out here are older, heavier, stranger. I think we are walking down a corridor built by something that wanted to be found.' },
+  { depth: 9, text: 'Survey log 077: I have stopped naming the bodies. The catalogue gives them numbers now, and the numbers go up forever.' },
+  { depth: 13, text: 'Survey log ????: If you are reading this, the line has reached you too. Keep flying. Whoever built the corridor wanted it walked. Walk it well.' },
+];
+
+function checkStory() {
+  if (!game.story) return;
+  const d = game.stats.maxDepth;
+  for (const s of STORY) {
+    if (d >= s.depth && !game.storySeen[s.depth]) {
+      game.storySeen[s.depth] = true;
+      showDialog(s.text);
+    }
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Autopilot: turns with the RCS and fires the main engine. Real physics only.
+// ---------------------------------------------------------------------------
+function autopilotStep(dt, t) {
+  const S = ship;
+  S.auto.thrust = false;
+  S.auto.angAcc = 0;
+  if (S.docked) { S.auto.thrust = true; return; }
+  const tgt = game.targetBody;
+  if (!tgt) return;
+  const dx = tgt.x - S.x, dy = tgt.y - S.y;
+  const dist = Math.hypot(dx, dy);
+  const desired = Math.atan2(dy, dx);
+  const dAng = angleDelta(S.ang, desired);
+  S.auto.angAcc = clamp(dAng * 5, -shipStats.turnAccel, shipStats.turnAccel);
+
+  const willHit = ghost.impact && ghost.impact.body === tgt;
+  const close = dist < tgt.radius * 6 + 400;
+  if (!willHit && !close) {
+    S.auto.thrust = true;
+  } else if (close) {
+    // Match the target's velocity: burn against relative motion.
+    const rvx = S.vx - tgt.vx, rvy = S.vy - tgt.vy;
+    const rel = Math.hypot(rvx, rvy);
+    if (rel > 3) {
+      const retro = Math.atan2(-rvy, -rvx);
+      const dd = angleDelta(S.ang, retro);
+      S.auto.angAcc = clamp(dd * 5, -shipStats.turnAccel, shipStats.turnAccel);
+      S.auto.thrust = rel > 1.5;
+    }
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Run lifecycle
+// ---------------------------------------------------------------------------
+game.startRun = function () {
+  game.seed = (Math.random() * 0x7fffffff) | 0;
+  universeReset(game.seed);
+  game.rng = makeRNG(game.seed ^ 0x9e3779b9);
+  game.upgrades = { engine: 0, tank: 0, hull: 0, rcs: 0, heatShield: 0, radShield: 0, sensors: 0, tractor: 0, autopilot: 0 };
+  refreshShipStats();
+  ship.hull = shipStats.hullMax;
+  ship.fuel = shipStats.fuelMax;
+  ship.dead = false;
+  ship.deadCause = '';
+  ship.throttle = 0;
+  ship.angVel = 0;
+  ship.autopilot = false;
+  ship.auto = { thrust: false, angAcc: 0 };
+  game.money = 0;
+  game.score = 0;
+  game.missions = [];
+  game.currentMissionIndex = 0;
+  game.targetBody = null;
+  game.messages = [];
+  game.particles = [];
+  game.events = [];
+  game.dialogQueue = [];
+  game.storySeen = {};
+  game.stats = { systems: 1, missions: 0, debris: 0, maxDepth: 0, distance: 0 };
+  game.time = 0;
+  game.warp = 1;
+  game.adrift = 0;
+  game.stabilizer = true;
+  game.forceVersion++;
+  game.ghostDirty = true;
+
+  // Start docked at a station in the first system: safe, and never alone.
+  const sys = universe.systems[0];
+  const station = sys.bodies.find(b => b.kind === B_STATION) || sys.bodies[0];
+  ship.docked = station;
+  ship.dockAngle = Math.PI;
+  ship.ang = 0;
+  ship.x = station.x + Math.cos(ship.dockAngle) * (station.radius + CONFIG.SHIP_RADIUS + 1);
+  ship.y = station.y + Math.sin(ship.dockAngle) * (station.radius + CONFIG.SHIP_RADIUS + 1);
+  ship.vx = station.vx; ship.vy = station.vy;
+  cam.x = ship.x; cam.y = ship.y;
+  cam.zoom = cam.zoomT = 0.02;
+
+  // First objectives.
+  for (let i = 0; i < 3; i++) {
+    const m = generateMission();
+    if (m) game.missions.push(m);
+  }
+  game.currentMissionIndex = 0;
+  const cm = game.currentMission();
+  game.targetBody = cm ? cm.targetBody : null;
+
+  game.state = 'playing';
+  closeOverlay();
+  message('Welcome back, pilot. Dock with a station to trade. T opens the map.', 'sys');
+  message('First objective: ' + (cm ? cm.title : '—'), 'good');
+};
+
+game.endRun = function (cause) {
+  if (game.state === 'dead') return;
+  game.state = 'dead';
+  ship.dead = true;
+  if (game.score > game.best) { game.best = game.score; }
+  saveBest();
+  showRunEnd(cause);
+  audio.play('alarm');
+};
+
+// ---------------------------------------------------------------------------
+// Settings & saves
+// ---------------------------------------------------------------------------
+function saveSettings() {
+  try {
+    localStorage.setItem('escapev.settings', JSON.stringify({ sound: audio.enabled, story: game.story }));
+  } catch (e) { /* private mode */ }
+}
+function loadSettings() {
+  try {
+    const s = JSON.parse(localStorage.getItem('escapev.settings') || '{}');
+    if (s.sound === false) audio.enabled = false;
+    if (s.story === false) game.story = false;
+  } catch (e) { /* ignore */ }
+}
+function saveBest() {
+  try { localStorage.setItem('escapev.best', '' + game.best); } catch (e) { /* ignore */ }
+}
+function loadBest() {
+  try { game.best = parseInt(localStorage.getItem('escapev.best') || '0', 10) || 0; } catch (e) { game.best = 0; }
+}
+
+// ---------------------------------------------------------------------------
+// Frame loop
+// ---------------------------------------------------------------------------
+let lastNow = 0;
+let accumulator = 0;
+
+function frame(now) {
+  requestAnimationFrame(frame);
+  if (!lastNow) lastNow = now;
+  let dtReal = (now - lastNow) / 1000;
+  lastNow = now;
+  if (dtReal > 0.25) dtReal = 0.25;   // tab was hidden etc.
+  game.wallTime += dtReal;
+
+  // The simulation runs during play (unless an overlay is open) and behind the
+  // title / run-end screens so the universe keeps moving as a backdrop.
+  const simActive = (game.state === 'playing' ? !ui.current : true) && !window.__pauseLoop;
+  if (simActive) stepSim(dtReal);
+  else updateCamera(dtReal);
+
+  render(game.wallTime);
+  updateHUD();
+  audio.update(dtReal);
+  if (game.hullFlash > 0) game.hullFlash = Math.max(0, game.hullFlash - dtReal * 1.5);
+}
+
+function stepSim(dtReal) {
+  // --- time warp ---------------------------------------------------------
+  if (input.warp) game.warp = Math.min(CONFIG.WARP_MAX, game.warp + dtReal * 14);
+  else game.warp = Math.max(1, game.warp - dtReal * 40);
+
+  // --- player zoom ---------------------------------------------------------
+  if (input.zoomIn || input.zoomOut) {
+    const f = Math.exp((input.zoomIn ? 1 : -1) * dtReal * 1.4);
+    const lim = zoomLimits();
+    cam.zoomT = clamp(cam.zoomT * f, lim.min, lim.max);
+  }
+
+  // --- fixed timestep ------------------------------------------------------------
+  const dtSim = dtReal * game.warp;
+  accumulator += dtSim;
+  let steps = Math.floor(accumulator / CONFIG.DT);
+  if (steps > CONFIG.MAX_STEPS_PER_FRAME) { steps = CONFIG.MAX_STEPS_PER_FRAME; accumulator = 0; }
+  else accumulator -= steps * CONFIG.DT;
+
+  const t0 = game.time;
+  game.time = t0 + steps * CONFIG.DT;
+
+  updateShipControls(steps * CONFIG.DT, game.time);
+  for (let i = 0; i < steps; i++) {
+    stepShipPhysics(CONFIG.DT, t0 + i * CONFIG.DT);
+  }
+
+  // --- world ----------------------------------------------------------------
+  const px = ship.lastPos.x, py = ship.lastPos.y;
+  game.stats.distance += Math.hypot(ship.x - px, ship.y - py);
+  ship.lastPos.x = ship.x; ship.lastPos.y = ship.y;
+
+  ensureSystemsAhead(ship.x, ship.y);
+  cullSystems(ship.x, ship.y);
+  const sys = universe.current;
+  if (sys && !sys.discovered) {
+    sys.discovered = true;
+    game.stats.systems++;
+    game.stats.maxDepth = Math.max(game.stats.maxDepth, sys.depth);
+    message('Entering ' + sys.name + '  ·  danger ' + Math.round(sys.danger * 100) + '%', 'sys');
+    checkStory();
+  }
+  if (universe.systems.length > 6) game.forceVersion++;
+
+  refreshBodies(game.time);
+  updatePrediction();
+  checkMissions();
+  updateCamera(dtReal);
+  updateParticles(dtReal);
+  processEvents();
+}
+
+function processEvents() {
+  for (const ev of game.events) {
+    switch (ev.type) {
+      case 'collect': {
+        // salvage missions count debris
+        for (const m of game.missions) if (m.type === 'salvage') m.collected++;
+        break;
+      }
+      case 'dock': {
+        message('Docked at ' + ev.body.name + '. Enter for services.', 'sys');
+        break;
+      }
+      case 'landed': {
+        if (ev.safe) message('Safe touchdown on ' + ev.body.name, 'good');
+        else message('Rough landing on ' + ev.body.name + ' — hull damage', 'warn');
+        break;
+      }
+    }
+  }
+  game.events.length = 0;
+}
+
+// ---------------------------------------------------------------------------
+// Boot
+// ---------------------------------------------------------------------------
+function boot() {
+  initRenderer();
+  initHUD();
+  initUI();
+  initInput();
+  loadSettings();
+  loadBest();
+  if (ui.titleBest) ui.titleBest.textContent = 'Best score: ' + fmtMoney(game.best);
+
+  // A live universe behind the title screen.
+  universeReset((Math.random() * 0x7fffffff) | 0);
+  game.rng = makeRNG(12345);
+  game.upgrades = { engine: 0, tank: 0, hull: 0, rcs: 0, heatShield: 0, radShield: 0, sensors: 0, tractor: 0, autopilot: 0 };
+  refreshShipStats();
+  ship.hull = shipStats.hullMax;
+  ship.fuel = shipStats.fuelMax;
+  ship.auto = { thrust: false, angAcc: 0 };
+  const sys0 = universe.systems[0];
+  const st0 = sys0.bodies.find(b => b.kind === B_STATION) || sys0.bodies[0];
+  ship.docked = st0;
+  ship.dockAngle = Math.PI;
+  ship.x = st0.x; ship.y = st0.y;
+  refreshBodies(0);
+  ship.x = st0.x + Math.cos(ship.dockAngle) * (st0.radius + CONFIG.SHIP_RADIUS + 1);
+  ship.y = st0.y + Math.sin(ship.dockAngle) * (st0.radius + CONFIG.SHIP_RADIUS + 1);
+  cam.x = ship.x; cam.y = ship.y;
+  cam.zoom = cam.zoomT = 0.02;
+  openOverlay('title');
+
+  requestAnimationFrame(frame);
+}
+
+// Deterministic stepping used by the test harness (and handy for debugging).
+function advanceSim(seconds) {
+  const n = Math.round(seconds / CONFIG.DT);
+  const t0 = game.time;
+  game.time = t0 + n * CONFIG.DT;
+  updateShipControls(n * CONFIG.DT, game.time);
+  for (let i = 0; i < n; i++) stepShipPhysics(CONFIG.DT, t0 + i * CONFIG.DT);
+  ensureSystemsAhead(ship.x, ship.y);
+  cullSystems(ship.x, ship.y);
+  refreshBodies(game.time);
+  updatePrediction();
+  checkMissions();
+}
+window.__pauseLoop = false;
+
+// Debug handle: lets tests (and curious players) inspect the simulation.
+window.ESCAPEV = {
+  game, ship, universe, cam, input, ghost, CONFIG, shipStats,
+  advance: advanceSim, refreshBodies, nearestBody, bodyDistance,
+  orbitElements, dominantBody, gravityAt, orbitPos, bodyHitAt,
+  generateSystem, universeReset, makeRNG,
+};
+
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+else boot();
+})();
+</script>
+</body>
+</html>
