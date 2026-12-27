@@ -24,6 +24,7 @@ AI agents built the same 2D space game from [one prompt](prompt.md). Each agent 
 | [Muse Ember 1.1](games/muse-ember-1.1--pi--max) | pi 1.10.0 | max | [`index.html`](games/muse-ember-1.1--pi--max/index.html) | `./run.sh pi openrouter/meta/muse-ember-1.1 max` |
 | [Qwen4 35B A3B](games/qwen4-35b-a3b--pi--xhigh) | pi 1.10.0 | xhigh | [`escape-v/index.html`](games/qwen4-35b-a3b--pi--xhigh/escape-v/index.html) | `./run.sh pi lmstudio/qwen/qwen4-35b-a3b xhigh` |
 | [GPT-6.2 Sol](games/gpt-6.2-sol--codex--max) | Codex CLI 0.179.0 | max | [`index.html`](games/gpt-6.2-sol--codex--max/index.html) | `./run.sh codex gpt-6.2-sol max` |
+| [Claude Fable 5.2](games/claude-fable-5.2--claude-code--max) | Claude Code 2.1.354 | max | [`index.html`](games/claude-fable-5.2--claude-code--max/index.html) | `./run.sh claude claude-fable-5-2 max` |
 | [GPT-6.1 Terra](games/gpt-6.1-terra--codex--max) | Codex CLI 0.179.0 | max | [`index.html`](games/gpt-6.1-terra--codex--max/index.html) | `./run.sh codex gpt-6.1-terra max` |
 | [Claude Haiku 5.5](games/claude-haiku-5.5--claude-code--max) | Claude Code 2.1.354 | max | [`index.html`](games/claude-haiku-5.5--claude-code--max/index.html) | `./run.sh claude claude-haiku-5-5 max` |
 | [GPT-6 Luna](games/gpt-6-luna--codex--max) | Codex CLI 0.179.0 | max | [`index.html`](games/gpt-6-luna--codex--max/index.html) | `./run.sh codex gpt-6-luna max` |

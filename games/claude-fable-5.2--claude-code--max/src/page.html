@@ -1,0 +1,102 @@
+<!doctype html>
+<!--
+  Escape-V. This file is generated: edit the sources under src/ and run
+  "node tools/build.mjs". Everything the game needs is inside this one file.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#05090f">
+<meta name="description" content="Escape-V: fly a small rocket through an endless pocket universe with real orbital mechanics.">
+<title>Escape-V</title>
+<!-- The icon is inline too: no request leaves the page. -->
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2305090f'/%3E%3Cpath d='M16 4l5 11v7l-3-2h-4l-3 2v-7z' fill='none' stroke='%23e8f0f8' stroke-width='1.8' stroke-linejoin='round'/%3E%3Cpath d='M14 23l2 5 2-5' fill='none' stroke='%23ffb454' stroke-width='1.8' stroke-linejoin='round'/%3E%3C/svg%3E">
+<style>/*__STYLES__*/</style>
+</head>
+<body>
+<canvas id="view" aria-label="Flight view"></canvas>
+
+<div id="hud" class="hud" hidden>
+  <div class="top" id="hud-top">
+    <!-- Flight information: top left. -->
+    <section class="panel flight" aria-label="Flight information">
+      <div class="row" id="row-ref"><span class="k">REF</span><span class="v" id="f-ref"></span></div>
+      <div class="row"><span class="k">SPEED</span><span class="v" id="f-speed"></span></div>
+      <div class="row"><span class="k">ALT</span><span class="v" id="f-alt"></span></div>
+      <div class="row"><span class="k">NEAR</span><span class="v" id="f-near"></span></div>
+      <div class="row"><span class="k">ORBIT</span><span class="v" id="f-orbit"></span></div>
+      <div class="row"><span class="k">ESC-V</span><span class="v" id="f-esc"></span></div>
+      <div class="row" id="row-land" hidden><span class="k">LAND</span><span class="v" id="f-land"></span></div>
+      <div class="row" id="row-hazard" hidden><span class="k" id="f-hazard-k">HEAT</span><span class="v" id="f-hazard"></span></div>
+    </section>
+
+    <!-- The current objective and the target: top. -->
+    <section class="panel objective" aria-label="Objective">
+      <div class="obj-head"><span class="tag" id="obj-tag"></span><span id="obj-title"></span><span class="timer" id="obj-timer" hidden></span></div>
+      <div class="obj-text" id="obj-text"></div>
+      <div class="obj-target"><span class="mark">TARGET</span><span id="tgt-name"></span><span class="dim" id="tgt-info"></span></div>
+    </section>
+
+    <section class="panel wallet" aria-label="Money and score">
+      <div class="row"><span class="k">CREDITS</span><span class="v" id="w-money"></span></div>
+      <div class="row"><span class="k">SCORE</span><span class="v" id="w-score"></span></div>
+      <div class="corner-buttons">
+        <button type="button" id="btn-map" tabindex="-1">MAP<kbd>T</kbd></button>
+        <button type="button" id="btn-menu" tabindex="-1">MENU<kbd>Esc</kbd></button>
+      </div>
+    </section>
+  </div>
+
+  <div class="bottom" id="hud-bottom">
+    <!-- Messages and dialogue: low on the screen. -->
+    <div class="messages" id="messages">
+      <div class="notices" id="notices"></div>
+      <div class="dialogue" id="dialogue" hidden>
+        <span class="who" id="dlg-who"></span><span id="dlg-text"></span><span class="skip" id="dlg-skip"></span>
+      </div>
+      <div class="alert" id="alert" hidden></div>
+    </div>
+
+    <!-- Actions that depend on the situation: open the port, call the tanker, autopilots. -->
+    <div class="context" id="context"></div>
+
+    <!-- Ship condition: along the bottom. -->
+    <section class="panel status" id="status" aria-label="Ship condition">
+      <div class="meter" id="m-fuel"><span class="k">FUEL</span><span class="bar"><i></i></span><span class="v"></span></div>
+      <div class="meter" id="m-hull"><span class="k">HULL</span><span class="bar"><i></i></span><span class="v"></span></div>
+      <div class="meter" id="m-engine"><span class="k">ENGINE</span><span class="bar"><i></i></span><span class="v"></span></div>
+      <div class="state" id="s-stab"><span class="k">STAB</span><span class="v"></span></div>
+      <div class="state" id="s-warp"><span class="k">WARP</span><span class="v"></span></div>
+      <div class="state zoom" id="s-zoom"><span class="k">ZOOM</span><span class="v"></span><span class="scale"><i></i></span><span class="len"></span></div>
+    </section>
+
+    <!-- Touch controls: the bottom edge on a phone. -->
+    <div class="touch" id="touch" hidden>
+      <div class="touch-row small">
+        <button type="button" data-tap="map">MAP</button>
+        <button type="button" data-tap="nextTarget">NEXT</button>
+        <button type="button" data-hold="system">SYS</button>
+        <button type="button" data-tap="stabilizer" id="t-stab">STAB</button>
+        <button type="button" data-hold="warp">WARP</button>
+        <button type="button" data-tap="pause">MENU</button>
+      </div>
+      <div class="touch-main">
+        <div class="left">
+          <button type="button" data-hold="prograde" class="aim">PRO</button>
+          <button type="button" data-hold="retrograde" class="aim">RETRO</button>
+          <button type="button" data-hold="left" class="turn" aria-label="Turn left">←</button>
+          <button type="button" data-hold="right" class="turn" aria-label="Turn right">→</button>
+        </div>
+        <button type="button" data-hold="engine" class="engine">ENGINE</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Menus and screens are built by the script inside this element. -->
+<div id="overlay" class="overlay" hidden></div>
+
+<script>/*__SCRIPT__*/</script>
+</body>
+</html>

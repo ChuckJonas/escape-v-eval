@@ -1,0 +1,1059 @@
+/*
+ * Escape-V styles: the HUD over the flight view, the touch controls, and the
+ * menus.  One calm, technical look: thin lines, a single monospaced typeface,
+ * a small fixed palette shared with the canvas (see src/render/style.ts).
+ */
+
+/* The later rule is tried first for each character; glyphs it lacks fall
+   through to the earlier one (arrows, check marks and warning signs). */
+@font-face {
+  font-family: "B612 Mono";
+  font-weight: 400;
+  font-style: normal;
+  font-display: block;
+  src: url("../assets/fonts/b612-mono-extra-400-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "B612 Mono";
+  font-weight: 400;
+  font-style: normal;
+  font-display: block;
+  src: url("../assets/fonts/b612-mono-latin-400-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+2013-2014, U+2018-201D, U+2026, U+2039-203A, U+2191, U+2193, U+2212;
+}
+@font-face {
+  font-family: "B612 Mono";
+  font-weight: 700;
+  font-style: normal;
+  font-display: block;
+  src: url("../assets/fonts/b612-mono-latin-700-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+2013-2014, U+2018-201D, U+2026, U+2039-203A, U+2191, U+2193, U+2212;
+}
+
+:root {
+  --bg: #05090f;
+  --panel: rgba(6, 11, 18, 0.8);
+  --sheet: #080e16;
+  --line: rgba(120, 160, 200, 0.24);
+  --line-strong: rgba(150, 190, 225, 0.5);
+  --text: #d3e4f0;
+  --dim: #7d94a8;
+  --primary: #5fcdf4;
+  --secondary: #f4b566;
+  --target: #ff7fbe;
+  --safe: #76e3a2;
+  --risky: #ffd660;
+  --fatal: #ff6359;
+  --gate: #9be7ff;
+  --font: "B612 Mono", ui-monospace, "SF Mono", Menlo, Consolas, "DejaVu Sans Mono", monospace;
+  /* HUD text grows a little with the screen. */
+  --hud-size: clamp(12px, 0.4vw + 9.5px, 16px);
+  --pad: max(8px, env(safe-area-inset-left, 0px));
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: var(--hud-size);
+  line-height: 1.35;
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+  overscroll-behavior: none;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+#view {
+  position: fixed;
+  inset: 0;
+  display: block;
+  touch-action: none;
+}
+
+button {
+  font: inherit;
+  color: var(--text);
+  background: rgba(10, 18, 28, 0.85);
+  border: 1px solid var(--line-strong);
+  border-radius: 3px;
+  padding: 0.5em 0.9em;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+button:hover {
+  border-color: var(--primary);
+}
+button:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 1px;
+}
+button:active,
+button.down {
+  background: rgba(95, 205, 244, 0.22);
+  border-color: var(--primary);
+}
+button:disabled {
+  color: var(--dim);
+  border-color: var(--line);
+  cursor: default;
+  background: transparent;
+}
+button.primary {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+button.danger {
+  border-color: var(--fatal);
+  color: var(--fatal);
+}
+
+kbd {
+  font: inherit;
+  font-size: 0.8em;
+  color: var(--dim);
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  padding: 0 0.35em;
+  margin-left: 0.5em;
+}
+
+.dim {
+  color: var(--dim);
+}
+
+/* ------------------------------------------------------------------ HUD */
+
+.hud {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: max(8px, env(safe-area-inset-top, 0px)) max(8px, env(safe-area-inset-right, 0px))
+    max(8px, env(safe-area-inset-bottom, 0px)) max(8px, env(safe-area-inset-left, 0px));
+  pointer-events: none;
+}
+
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  padding: 0.5em 0.75em;
+}
+
+.row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1em;
+  white-space: nowrap;
+}
+.k {
+  color: var(--dim);
+  font-size: 0.8em;
+  letter-spacing: 0.08em;
+}
+.v {
+  text-align: right;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.top {
+  display: grid;
+  grid-template-columns: 1fr minmax(0, 46em) 1fr;
+  grid-template-areas: "flight objective wallet";
+  gap: 0.7em;
+  align-items: start;
+}
+.flight {
+  grid-area: flight;
+  justify-self: start;
+  width: 19em;
+}
+.objective {
+  grid-area: objective;
+  justify-self: center;
+  width: 100%;
+}
+.wallet {
+  grid-area: wallet;
+  justify-self: end;
+  width: 15em;
+}
+
+.flight .v.flash {
+  animation: flash 1.6s ease-out;
+}
+@keyframes flash {
+  0%,
+  30% {
+    color: var(--bg);
+    background: var(--secondary);
+  }
+  100% {
+    background: transparent;
+  }
+}
+.flight .safe {
+  color: var(--safe);
+}
+.flight .risky {
+  color: var(--risky);
+}
+.flight .fatal {
+  color: var(--fatal);
+}
+
+.obj-head {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6em;
+  font-weight: 700;
+}
+.obj-head .tag {
+  font-weight: 400;
+  font-size: 0.75em;
+  letter-spacing: 0.1em;
+  color: var(--bg);
+  background: var(--primary);
+  border-radius: 2px;
+  padding: 0.05em 0.45em;
+  flex: none;
+}
+.obj-head .tag.side {
+  background: var(--secondary);
+}
+.obj-head .timer {
+  margin-left: auto;
+  font-weight: 400;
+  color: var(--risky);
+}
+.obj-text {
+  color: var(--text);
+}
+.obj-target {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 0.6em;
+  margin-top: 0.25em;
+  padding-top: 0.25em;
+  border-top: 1px solid var(--line);
+  color: var(--target);
+}
+.obj-target .mark {
+  font-size: 0.75em;
+  letter-spacing: 0.1em;
+}
+.obj-target .now {
+  color: var(--safe);
+  font-weight: 700;
+}
+
+.corner-buttons {
+  display: flex;
+  gap: 0.4em;
+  margin-top: 0.45em;
+  pointer-events: auto;
+}
+.corner-buttons button {
+  flex: 1;
+  padding: 0.3em 0.2em;
+  font-size: 0.8em;
+  white-space: nowrap;
+}
+
+.bottom {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.45em;
+}
+
+.messages {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.3em;
+  width: min(100%, 52em);
+}
+.notices {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.2em;
+}
+.notice {
+  background: rgba(6, 11, 18, 0.72);
+  border-left: 2px solid var(--line-strong);
+  padding: 0.1em 0.6em;
+  text-align: center;
+  animation: rise 0.25s ease-out;
+}
+.notice.good {
+  border-color: var(--safe);
+  color: var(--safe);
+}
+.notice.warn {
+  border-color: var(--risky);
+  color: var(--risky);
+}
+.notice.old {
+  opacity: 0;
+  transition: opacity 0.6s;
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+.dialogue {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-left: 2px solid var(--primary);
+  border-radius: 3px;
+  padding: 0.35em 0.7em;
+  pointer-events: auto;
+  cursor: pointer;
+  max-width: 100%;
+}
+.dialogue .who {
+  color: var(--primary);
+  margin-right: 0.6em;
+  font-weight: 700;
+}
+.dialogue.talk {
+  border-left-color: var(--secondary);
+}
+.dialogue.talk .who {
+  color: var(--secondary);
+}
+.dialogue .skip {
+  color: var(--dim);
+  font-size: 0.8em;
+  margin-left: 0.8em;
+  white-space: nowrap;
+}
+.alert {
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  padding: 0.2em 0.9em;
+  border: 1px solid var(--risky);
+  color: var(--risky);
+  background: rgba(6, 11, 18, 0.85);
+  border-radius: 3px;
+  text-align: center;
+}
+.alert.danger {
+  border-color: var(--fatal);
+  color: var(--fatal);
+  animation: blink 0.7s steps(2, jump-none) infinite;
+}
+.alert.safe {
+  border-color: var(--safe);
+  color: var(--safe);
+}
+/* Not a warning: the one thing to do right now. */
+.alert.cue {
+  border-color: var(--primary);
+  color: var(--primary);
+  animation: cue 1.6s ease-in-out infinite;
+}
+@keyframes cue {
+  50% {
+    background: rgba(93, 211, 255, 0.2);
+  }
+}
+@keyframes blink {
+  50% {
+    background: rgba(255, 99, 89, 0.28);
+  }
+}
+
+.context {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.4em;
+  pointer-events: auto;
+}
+.context button {
+  padding: 0.35em 0.8em;
+}
+.context button.on {
+  background: rgba(118, 227, 162, 0.2);
+  border-color: var(--safe);
+  color: var(--safe);
+}
+
+.status {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1.4em;
+  max-width: 100%;
+}
+.meter {
+  display: grid;
+  grid-template-columns: auto 8em auto;
+  align-items: center;
+  gap: 0.5em;
+  white-space: nowrap;
+}
+.meter .bar {
+  position: relative;
+  height: 0.6em;
+  border: 1px solid var(--line-strong);
+  overflow: hidden;
+}
+.meter .bar i {
+  position: absolute;
+  inset: 0;
+  background: var(--primary);
+  transform-origin: left center;
+}
+.meter .v {
+  min-width: 4.5em;
+}
+#m-hull .bar i {
+  background: var(--safe);
+}
+#m-engine .bar i {
+  background: var(--secondary);
+}
+.meter.low .bar i {
+  background: var(--risky);
+}
+.meter.critical .bar i {
+  background: var(--fatal);
+}
+.meter.low .v {
+  color: var(--risky);
+}
+.meter.critical .v {
+  color: var(--fatal);
+}
+.state {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5em;
+  white-space: nowrap;
+}
+.state .v.on {
+  color: var(--safe);
+}
+.state .v.off {
+  color: var(--risky);
+}
+.state .v.hot {
+  color: var(--secondary);
+}
+.zoom .scale {
+  display: inline-block;
+  height: 0.5em;
+  border: 1px solid var(--text);
+  border-top: 0;
+  align-self: center;
+}
+.zoom .len {
+  color: var(--dim);
+  font-size: 0.85em;
+  min-width: 3.6em;
+}
+
+/* --------------------------------------------------------- Touch controls */
+
+.touch {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  pointer-events: auto;
+}
+.touch button {
+  touch-action: none;
+  padding: 0;
+  background: rgba(10, 18, 28, 0.7);
+}
+.touch-row.small {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 6px;
+}
+.touch-row.small button {
+  height: 38px;
+  font-size: 11px;
+}
+.touch-row.small button.on {
+  color: var(--safe);
+  border-color: var(--safe);
+}
+.touch-main {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+}
+.touch-main .left {
+  display: grid;
+  grid-template-columns: 78px 78px;
+  grid-template-rows: 42px 62px;
+  gap: 6px;
+}
+.touch-main .turn {
+  font-size: 26px;
+}
+.touch-main .aim {
+  font-size: 12px;
+}
+.touch-main .engine {
+  width: 136px;
+  height: 110px;
+  font-size: 15px;
+  letter-spacing: 0.12em;
+  border-color: var(--secondary);
+  color: var(--secondary);
+  border-radius: 10px;
+}
+.touch-main .engine.down {
+  background: rgba(244, 181, 102, 0.28);
+}
+
+/*
+ * Small screens.  The script sets one of two classes on the HUD:
+ *   narrow: a phone held upright.  Flight data comes first, from the top
+ *           left corner, in two columns; the objective spans the screen
+ *           below it, and money and score below that.
+ *   short:  a phone held sideways.  The touch controls move into the bottom
+ *           corners and everything else stays between them.
+ */
+.hud.narrow .top {
+  position: relative;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    "flight"
+    "objective"
+    "wallet";
+  gap: 4px;
+}
+.hud.narrow .flight,
+.hud.narrow .wallet {
+  width: auto;
+  justify-self: stretch;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  column-gap: 1.4em;
+}
+.hud.narrow .panel {
+  padding: 0.3em 0.55em;
+}
+.hud.narrow .corner-buttons,
+.hud.short .corner-buttons {
+  display: none;
+}
+.hud.narrow .row {
+  gap: 0.5em;
+}
+/* The occasional rows float below the panels, so the layout never shifts. */
+.hud.narrow #row-land,
+.hud.narrow #row-hazard {
+  position: absolute;
+  top: calc(100% + 4px);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  padding: 0.15em 0.55em;
+}
+.hud.narrow #row-land {
+  left: 0;
+}
+.hud.narrow #row-hazard {
+  right: 0;
+}
+.hud.narrow .status,
+.hud.short .status {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.25em 0.8em;
+}
+.hud.narrow .meter,
+.hud.short .meter {
+  grid-template-columns: auto 1fr;
+  grid-template-rows: auto auto;
+  gap: 0 0.4em;
+}
+.hud.narrow .meter .bar,
+.hud.short .meter .bar {
+  grid-column: 1 / 3;
+  grid-row: 2;
+  height: 0.45em;
+}
+.hud.narrow .meter .v,
+.hud.short .meter .v {
+  min-width: 0;
+}
+.hud.narrow .state,
+.hud.short .state {
+  justify-content: space-between;
+}
+.hud.narrow .zoom .scale,
+.hud.short .zoom .scale {
+  display: none;
+}
+
+.hud.short .top {
+  grid-template-columns: 18em minmax(0, 1fr) 11em;
+  gap: 6px;
+}
+.hud.short .flight,
+.hud.short .wallet {
+  width: auto;
+  justify-self: stretch;
+}
+.hud.short .panel {
+  padding: 0.25em 0.5em;
+}
+.hud.short .bottom {
+  position: relative;
+  padding: 0 178px;
+  gap: 4px;
+}
+.hud.short .touch {
+  gap: 0;
+}
+.hud.short .touch-main {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  pointer-events: none;
+}
+.hud.short .touch-main > * {
+  pointer-events: auto;
+}
+.hud.short .touch-row.small button {
+  height: 32px;
+}
+.hud.short .touch-main .left {
+  grid-template-rows: 38px 56px;
+}
+.hud.short .touch-main .engine {
+  height: 100px;
+}
+
+/* Key names mean nothing on a touch screen. */
+.hud.touching kbd {
+  display: none;
+}
+
+/* ------------------------------------------------------------- Overlays */
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: max(12px, env(safe-area-inset-top, 0px)) 12px max(12px, env(safe-area-inset-bottom, 0px));
+  background: rgba(3, 6, 10, 0.74);
+  font-size: clamp(13px, 0.35vw + 10.5px, 16px);
+}
+.overlay.clear {
+  background: rgba(3, 6, 10, 0.35);
+}
+.sheet {
+  width: min(100%, 62em);
+  max-height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  background: var(--sheet);
+  border: 1px solid var(--line-strong);
+  border-radius: 4px;
+  padding: 1.2em 1.4em;
+  user-select: none;
+}
+.sheet.narrow {
+  width: min(100%, 36em);
+}
+.sheet h1 {
+  margin: 0;
+  font-size: 1.5em;
+  letter-spacing: 0.12em;
+  font-weight: 700;
+}
+.sheet h2 {
+  margin: 1.1em 0 0.4em;
+  font-size: 0.85em;
+  letter-spacing: 0.14em;
+  font-weight: 400;
+  color: var(--dim);
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 0.25em;
+}
+.sheet p {
+  margin: 0.4em 0;
+}
+.sheet-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1em;
+  flex-wrap: wrap;
+}
+.sheet-head .sub {
+  color: var(--dim);
+}
+.sheet-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.8em;
+  margin-top: 1.1em;
+  flex-wrap: wrap;
+}
+.purse {
+  color: var(--secondary);
+}
+.purse.debt {
+  color: var(--fatal);
+}
+
+.tabs {
+  display: flex;
+  gap: 0.4em;
+  margin: 0.9em 0 0.2em;
+  flex-wrap: wrap;
+}
+.tabs button[aria-selected="true"] {
+  background: rgba(95, 205, 244, 0.16);
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45em;
+}
+.card {
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  padding: 0.6em 0.75em;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.3em 1em;
+  align-items: center;
+}
+.card .name {
+  font-weight: 700;
+}
+.card .desc {
+  color: var(--dim);
+  grid-column: 1;
+}
+.card .side {
+  grid-column: 2;
+  grid-row: 1 / span 3;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.4em;
+  text-align: right;
+}
+.card .price {
+  color: var(--secondary);
+  white-space: nowrap;
+}
+.card.fitted {
+  border-color: rgba(118, 227, 162, 0.5);
+}
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35em;
+}
+.card .tags {
+  grid-column: 1;
+}
+.chip {
+  font-size: 0.8em;
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  padding: 0 0.4em;
+  color: var(--dim);
+  white-space: nowrap;
+}
+.chip.risk {
+  border-color: rgba(255, 214, 96, 0.5);
+  color: var(--risky);
+}
+.chip.good {
+  border-color: rgba(118, 227, 162, 0.5);
+  color: var(--safe);
+}
+.chip.bad {
+  border-color: rgba(255, 99, 89, 0.6);
+  color: var(--fatal);
+}
+
+/* A contract: text on the left, its map on the right. */
+.offer {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.offer canvas {
+  width: 9.5em;
+  height: 9.5em;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  grid-column: 2;
+  grid-row: 1 / span 5;
+}
+.offer .reward {
+  color: var(--secondary);
+  font-weight: 700;
+}
+.offer .actions {
+  grid-column: 1;
+  display: flex;
+  gap: 0.6em;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.service {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.2em 1em;
+  align-items: center;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  padding: 0.6em 0.75em;
+}
+.service .buttons {
+  display: flex;
+  gap: 0.4em;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.service .gauge {
+  grid-column: 1 / 3;
+  height: 0.5em;
+  border: 1px solid var(--line-strong);
+  position: relative;
+}
+.service .gauge i {
+  position: absolute;
+  inset: 0;
+  background: var(--primary);
+  transform-origin: left center;
+}
+
+/* Targets menu: map beside the list. */
+.map-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: 1em;
+  margin-top: 0.8em;
+}
+.map-layout canvas {
+  width: 100%;
+  aspect-ratio: 1;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  display: block;
+  touch-action: none;
+}
+.places {
+  max-height: min(70vh, 40em);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  padding-right: 0.3em;
+}
+.places h2:first-child {
+  margin-top: 0;
+}
+.place {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 0.8em;
+  width: 100%;
+  text-align: left;
+  margin-bottom: 0.3em;
+  padding: 0.4em 0.6em;
+  letter-spacing: 0;
+}
+.place .name {
+  font-weight: 700;
+}
+.place .dist {
+  color: var(--dim);
+  white-space: nowrap;
+}
+.place .detail {
+  grid-column: 1 / 3;
+  color: var(--dim);
+  font-size: 0.9em;
+  white-space: normal;
+}
+.place .caution {
+  grid-column: 1 / 3;
+  color: var(--risky);
+  font-size: 0.9em;
+}
+.place.current {
+  border-color: var(--target);
+}
+.place.current .name {
+  color: var(--target);
+}
+
+/* Title and end screens. */
+.title {
+  text-align: center;
+}
+.title h1 {
+  font-size: clamp(2.2em, 9vw, 4.2em);
+  letter-spacing: 0.22em;
+  margin: 0.2em 0 0;
+  color: var(--text);
+}
+.title .tagline {
+  color: var(--dim);
+  margin-bottom: 1.4em;
+}
+.title .start {
+  font-size: 1.25em;
+  padding: 0.7em 2.4em;
+  letter-spacing: 0.2em;
+}
+.title .quiet {
+  display: block;
+  margin: 0.9em auto 0;
+  font-size: 0.85em;
+  color: var(--dim);
+  border-color: var(--line);
+}
+.title .best {
+  margin-top: 1.2em;
+  color: var(--secondary);
+}
+/* Two blocks side by side where there is room, one under the other on a phone. */
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: 0 2.6em;
+  text-align: left;
+}
+.keys {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.25em 1.2em;
+  text-align: left;
+  margin: 0.6em 0 0;
+}
+.keys .key {
+  color: var(--primary);
+  white-space: nowrap;
+}
+.keys .swatch.secondary {
+  color: var(--secondary);
+}
+.keys .swatch.target {
+  color: var(--target);
+}
+.keys .swatch.safe {
+  color: var(--safe);
+}
+.note {
+  color: var(--risky);
+}
+.sheet.title {
+  background: rgba(8, 14, 22, 0.88);
+}
+.title .end-title {
+  font-size: clamp(1.5em, 6vw, 2.4em);
+  letter-spacing: 0.14em;
+}
+.specs {
+  margin: 0.6em 0 0.2em;
+}
+.stats {
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 0.2em 2em;
+  width: fit-content;
+  margin: 0.8em auto;
+  text-align: left;
+}
+.stats .n {
+  text-align: right;
+  color: var(--text);
+}
+.stats .big {
+  font-size: 1.5em;
+  color: var(--secondary);
+  font-weight: 700;
+}
+.settings {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.45em 1em;
+  align-items: center;
+}
+
+@media (max-width: 900px) {
+  .columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 700px) {
+  .overlay {
+    padding: 0;
+    align-items: stretch;
+  }
+  .sheet,
+  .sheet.narrow {
+    width: 100%;
+    border: 0;
+    border-radius: 0;
+    padding: max(14px, env(safe-area-inset-top, 0px)) 14px max(14px, env(safe-area-inset-bottom, 0px));
+  }
+  .map-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .map-layout canvas {
+    max-height: 42vh;
+    width: auto;
+    max-width: 100%;
+    margin: 0 auto;
+  }
+  .places {
+    max-height: none;
+    overflow: visible;
+  }
+  .offer canvas {
+    width: 7.2em;
+    height: 7.2em;
+  }
+}
