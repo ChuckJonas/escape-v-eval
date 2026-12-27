@@ -22,6 +22,7 @@ AI agents built the same 2D space game from [one prompt](prompt.md). Each agent 
 | [Muse Glimmer 1.5 30B](games/muse-glimmer-1.5-30b--pi--xhigh) | pi 1.10.0 | xhigh | [`index.html`](games/muse-glimmer-1.5-30b--pi--xhigh/index.html) | `./run.sh pi lmstudio/muse-glimmer-1.5 xhigh` |
 | [Muse Ember 1.1](games/muse-ember-1.1--pi--max) | pi 1.10.0 | max | [`index.html`](games/muse-ember-1.1--pi--max/index.html) | `./run.sh pi openrouter/meta/muse-ember-1.1 max` |
 | [GPT-6.2 Sol](games/gpt-6.2-sol--codex--max) | Codex CLI 0.179.0 | max | [`index.html`](games/gpt-6.2-sol--codex--max/index.html) | `./run.sh codex gpt-6.2-sol max` |
+| [GPT-6.1 Terra](games/gpt-6.1-terra--codex--max) | Codex CLI 0.179.0 | max | [`index.html`](games/gpt-6.1-terra--codex--max/index.html) | `./run.sh codex gpt-6.1-terra max` |
 | [Claude Haiku 5.5](games/claude-haiku-5.5--claude-code--max) | Claude Code 2.1.354 | max | [`index.html`](games/claude-haiku-5.5--claude-code--max/index.html) | `./run.sh claude claude-haiku-5-5 max` |
 | [GPT-6 Luna](games/gpt-6-luna--codex--max) | Codex CLI 0.179.0 | max | [`index.html`](games/gpt-6-luna--codex--max/index.html) | `./run.sh codex gpt-6-luna max` |
 | [Claude Opus 5.5](games/claude-opus-5.5--claude-code--xhigh) | Claude Code 2.1.354 | xhigh | [`index.html`](games/claude-opus-5.5--claude-code--xhigh/index.html) | `./run.sh claude claude-opus-5-5 xhigh` |

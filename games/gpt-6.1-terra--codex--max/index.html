@@ -1,0 +1,320 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover"
+    />
+    <link rel="icon" href="data:," />
+    <meta name="theme-color" content="#081014" />
+    <meta
+      name="description"
+      content="Escape V — a little ship in a very large universe."
+    />
+    <title>ESCAPE V — The long way out</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <canvas id="space" aria-label="Space flight view"></canvas>
+    <div id="grain"></div>
+    <div id="app">
+      <header class="topbar">
+        <div class="brand">
+          <span class="brand-mark">✳</span
+          ><span
+            >ESCAPE<span class="brand-v">V</span
+            ><small>DEEP SPACE COURIER</small></span
+          >
+        </div>
+        <div class="objective" id="objective">
+          <div class="objective-icon">✦</div>
+          <div>
+            <div class="eyebrow">
+              CURRENT CONTRACT <span id="mission-number">/ 01</span>
+            </div>
+            <div class="objective-title" id="objective-title">
+              Deliver to Morrow
+            </div>
+          </div>
+          <div class="objective-reward" id="objective-reward">+180 CR</div>
+        </div>
+        <div class="top-actions">
+          <span class="live-dot"></span
+          ><span class="top-status">FLIGHT COMPUTER <b>ONLINE</b></span
+          ><button
+            class="icon-button"
+            id="pause-button"
+            aria-label="Pause and settings"
+          >
+            Ⅱ
+          </button>
+        </div>
+      </header>
+
+      <section class="flight-panel panel">
+        <div class="panel-heading">
+          <span>FLIGHT DATA</span
+          ><span class="micro">LIVE <i class="pulse"></i></span>
+        </div>
+        <div class="primary-readout">
+          <span id="speed">0.0</span><span class="unit">m/s</span
+          ><small>REFERENCE SPEED</small>
+        </div>
+        <div class="data-grid">
+          <div>
+            <span>ALTITUDE</span><strong id="altitude">0 <em>m</em></strong>
+          </div>
+          <div><span>NEAREST</span><strong id="nearest">Haven</strong></div>
+          <div>
+            <span>GRAVITY REF</span><strong id="reference">Haven</strong>
+          </div>
+          <div><span>STABILIZER</span><strong id="stabilizer">ON</strong></div>
+          <div><span>RADIAL</span><strong id="radial">0.0 m/s</strong></div>
+          <div><span>CIRCULAR</span><strong id="circular">0.0 m/s</strong></div>
+        </div>
+        <div class="panel-footer">
+          <span id="warp-label">WARP 1×</span
+          ><span id="zoom-label">ZOOM 1.0×</span>
+        </div>
+        <div class="guidance-key">
+          <span>― COAST</span><span>― RELATIVE</span>
+        </div>
+      </section>
+
+      <section class="target-panel panel">
+        <div class="panel-heading">
+          <span>NAVIGATION</span
+          ><span class="micro">TARGET LOCK <i class="pulse"></i></span>
+        </div>
+        <div class="target-row">
+          <span class="target-symbol">◇</span>
+          <div>
+            <div class="eyebrow">DESTINATION</div>
+            <strong id="target-name">Morrow</strong>
+          </div>
+        </div>
+        <div class="nav-grid">
+          <div><span>DISTANCE</span><b id="target-distance">—</b></div>
+          <div><span>CLOSING</span><b id="target-closing">—</b></div>
+        </div>
+        <div id="target-description" class="target-description">
+          A small moon with a listening post.
+        </div>
+        <button id="map-button" class="text-button">
+          OPEN NAV MAP <kbd>T</kbd> <span>↗</span>
+        </button>
+      </section>
+
+      <div class="center-label" id="center-label">
+        <span class="crosshair">+</span
+        ><span id="center-label-text">HAVEN · SURFACE</span>
+      </div>
+      <div class="impact-alert" id="impact-alert"></div>
+      <div class="hint panel" id="hint">
+        <button
+          class="close-hint"
+          id="close-hint"
+          aria-label="Dismiss flight tips"
+        >
+          ×
+        </button>
+        <div class="eyebrow">
+          <span class="hint-dot"></span> FLIGHT SCHOOL / 01
+        </div>
+        <strong id="hint-title">A little ship. A lot of sky.</strong>
+        <p id="hint-copy">
+          Hold <kbd>SPACE</kbd> to lift off. Turn with <kbd>←</kbd>
+          <kbd>→</kbd>. Your first delivery is waiting on the moon.
+        </p>
+        <div class="hint-bottom" id="hint-bottom">
+          <span>THROTTLE UP, PILOT</span><span>↗</span>
+        </div>
+      </div>
+      <div class="message" id="message"></div>
+
+      <section class="bottom-hud">
+        <div class="condition">
+          <div class="condition-title">
+            <span>SHIP CONDITION</span><span class="ship-id">EV–01</span>
+          </div>
+          <div class="meters">
+            <div class="meter-block">
+              <div class="meter-label">
+                <span>FUEL</span><b id="fuel-value">100<span>%</span></b>
+              </div>
+              <div class="meter"><i id="fuel-bar"></i></div>
+            </div>
+            <div class="meter-block">
+              <div class="meter-label">
+                <span>HULL</span><b id="hull-value">100<span>%</span></b>
+              </div>
+              <div class="meter hull"><i id="hull-bar"></i></div>
+            </div>
+            <div class="meter-block engine-block">
+              <div class="meter-label">
+                <span>ENGINE</span><b id="engine-value">0<span>%</span></b>
+              </div>
+              <div class="meter engine"><i id="engine-bar"></i></div>
+            </div>
+          </div>
+        </div>
+        <div class="bottom-center">
+          <span class="tiny-orbit">◎</span>
+          <div>
+            <span>THE LONG WAY OUT</span><b id="system-name">SOLACE SYSTEM</b>
+          </div>
+        </div>
+        <div class="wallet">
+          <div><span>CREDITS</span><b id="credits">160</b></div>
+          <div><span>SCORE</span><b id="score">0</b></div>
+          <div><span>BEST</span><b id="best">0</b></div>
+        </div>
+      </section>
+
+      <div class="touch-controls" id="touch-controls">
+        <div class="touch-utility">
+          <button data-tap="map">MAP</button
+          ><button data-tap="next">NEXT</button
+          ><button data-tap="stabilize" id="touch-stab">STAB · ON</button
+          ><button data-hold="warp">WARP</button
+          ><button data-hold="system">SYSTEM</button
+          ><button data-tap="station">DOCK</button
+          ><button data-tap="pause">Ⅱ</button>
+        </div>
+        <div class="touch-main">
+          <div class="touch-group turn-group">
+            <button data-hold="left" aria-label="Turn left">◀</button
+            ><button data-hold="right" aria-label="Turn right">▶</button>
+          </div>
+          <div class="touch-group aim-group">
+            <button data-hold="prograde" aria-label="Point prograde">
+              ↑<small>PRO</small></button
+            ><button data-hold="retrograde" aria-label="Point retrograde">
+              ↓<small>RETRO</small>
+            </button>
+          </div>
+          <button class="thrust-button" data-hold="thrust">
+            <span>▲</span>THRUST
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="overlay hidden" id="map-overlay">
+      <div class="modal map-modal">
+        <div class="modal-top">
+          <div>
+            <div class="eyebrow">THE UNIVERSE IS CALLING</div>
+            <h1>Navigation <i>atlas.</i></h1>
+            <p>
+              Select a destination to set your target. Contracts remain active.
+            </p>
+          </div>
+          <button class="modal-close" data-close="map" aria-label="Close map">
+            ×
+          </button>
+        </div>
+        <div class="map-content">
+          <div class="map-visual">
+            <canvas id="map-canvas"></canvas>
+            <div class="map-caption">
+              <span>LOCAL SYSTEM / LIVE ORBITS</span><span>YOU ARE HERE ✳</span>
+            </div>
+          </div>
+          <div class="map-list-wrap">
+            <div class="list-heading">
+              <span>DESTINATIONS</span><span>DISTANCE</span>
+            </div>
+            <div id="destination-list" class="destination-list"></div>
+          </div>
+        </div>
+        <div class="modal-foot">
+          <span>◌ &nbsp; DISTANCES ARE MEASURED FROM YOUR SHIP</span
+          ><span>↑ ↓ / ENTER TO SELECT · ESC TO CLOSE</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="overlay hidden" id="station-overlay">
+      <div class="modal station-modal">
+        <div class="modal-top">
+          <div>
+            <div class="eyebrow">WELCOME ABOARD, COURIER</div>
+            <h1 id="station-title">Haven <i>outpost.</i></h1>
+            <p id="station-intro">
+              A little maintenance goes a long way out here.
+            </p>
+          </div>
+          <button
+            class="modal-close"
+            data-close="station"
+            aria-label="Close station"
+          >
+            ×
+          </button>
+        </div>
+        <div class="station-wallet">
+          AVAILABLE FUNDS <b id="station-credits">160 CR</b>
+        </div>
+        <div id="station-list" class="station-list"></div>
+        <div class="modal-foot">
+          <span>↑ ↓ / ENTER TO SELECT · UPGRADES SELL FOR HALF</span
+          ><button class="action-button" data-close="station">
+            BACK TO SHIP →
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="overlay hidden" id="pause-overlay">
+      <div class="modal pause-modal">
+        <div class="modal-top">
+          <div>
+            <div class="eyebrow">TAKE YOUR TIME</div>
+            <h1>Flight <i>paused.</i></h1>
+            <p>The universe can wait for a moment.</p>
+          </div>
+          <button class="modal-close" data-close="pause" aria-label="Resume">
+            ×
+          </button>
+        </div>
+        <div class="controls-list">
+          <div><span>TURN / POINT WITH TRAVEL</span><b>← → / ↑ ↓</b></div>
+          <div><span>MAIN ENGINE / STABILIZER</span><b>SPACE / S</b></div>
+          <div><span>HOLD WARP / SYSTEM VIEW</span><b>W / V</b></div>
+          <div><span>ZOOM / MAP / NEXT MISSION</span><b>− + / T / TAB</b></div>
+          <div><span>STATION WHEN LANDED</span><b>ENTER</b></div>
+          <div><span>MENU SELECTION</span><b>↑ ↓ / ENTER</b></div>
+          <div><span>TOUCH</span><b>BUTTONS / PINCH</b></div>
+        </div>
+        <div class="pause-actions">
+          <button class="secondary-button" id="sound-button">SOUND: ON</button
+          ><button class="action-button" data-close="pause">
+            RESUME FLIGHT →
+          </button>
+        </div>
+        <p class="pause-tip">
+          Tip: Watch the dotted coast line. Approach a surface slowly, with the
+          nose pointed away from it.
+        </p>
+      </div>
+    </div>
+
+    <div class="overlay hidden" id="end-overlay">
+      <div class="modal end-modal">
+        <div class="eyebrow">END OF TRANSMISSION</div>
+        <div class="end-symbol">✳</div>
+        <h1>Every journey<br /><i>leaves a trace.</i></h1>
+        <p id="end-reason">Your ship was lost among the stars.</p>
+        <div class="end-stats">
+          <div><span>CONTRACTS</span><b id="end-contracts">0</b></div>
+          <div><span>RUN SCORE</span><b id="end-score">0</b></div>
+          <div><span>PERSONAL BEST</span><b id="end-best">0</b></div>
+        </div>
+        <button class="action-button" id="new-run">BEGIN A NEW RUN →</button>
+      </div>
+    </div>
+    <script src="game.js"></script>
+  </body>
+</html>
