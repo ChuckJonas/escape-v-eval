@@ -1,0 +1,388 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no"
+    />
+    <meta name="theme-color" content="#071018" />
+    <title>Escape-V · A small rocket. An endless sky.</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23071018'/%3E%3Cpath d='M13 15h11l8 28 8-28h11L37 54H27z' fill='%2377e7dc'/%3E%3C/svg%3E"
+    />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <canvas id="game" aria-label="Escape-V space flight view"></canvas>
+
+    <header id="objective" class="objective hud">
+      <div class="objective-index">
+        <span id="missionType">CONTRACT 01 / LAND</span
+        ><span id="missionReward">95 CR</span>
+      </div>
+      <strong id="missionTitle">A Small First Step</strong>
+      <div id="missionDetail">Land at the Mote relay</div>
+      <div id="scanTrack" class="scan-track hidden"><i id="scanFill"></i></div>
+    </header>
+
+    <div class="brand" aria-hidden="true">
+      <span class="brand-v">V</span
+      ><span>ESCAPE—V<small id="systemName">THE FIRST LIGHT</small></span>
+    </div>
+    <nav class="top-actions" aria-label="Flight menus">
+      <button id="mapTop" class="icon-button" title="Targets and map (T)">
+        T <span>MAP</span>
+      </button>
+      <button
+        id="pauseTop"
+        class="icon-button"
+        title="Pause and controls (Esc)"
+      >
+        ESC <span>MENU</span>
+      </button>
+    </nav>
+
+    <aside
+      id="flightHud"
+      class="flight-hud hud"
+      aria-label="Flight information"
+    >
+      <div class="section-label">
+        <span>FLIGHT / <b id="referenceName">SOLACE</b></span
+        ><i id="flightDot"></i>
+      </div>
+      <div class="readout major">
+        <span id="speedValue">0.0</span
+        ><small>KM/S<br /><em id="speedRef">SURFACE</em></small>
+      </div>
+      <div class="readout-row">
+        <span>ALTITUDE</span><b id="altitudeValue">0.0 km</b>
+      </div>
+      <div class="readout-row">
+        <span>NEAREST</span><b id="nearestValue">HAVEN</b>
+      </div>
+      <div class="readout-row">
+        <span>INFLUENCE</span><b id="influenceValue">HAVEN · 9.3</b>
+      </div>
+      <div class="readout-row accent">
+        <span>LANDING LIMIT</span><b id="landingLimit">6.2 km/s</b>
+      </div>
+    </aside>
+
+    <aside id="targetHud" class="target-hud hud" aria-label="Current target">
+      <div class="section-label">
+        TARGET <span class="target-bracket">⌖</span>
+      </div>
+      <strong id="targetName">MOTE</strong>
+      <div class="target-distance" id="targetDistance">
+        40.0 <small>km</small>
+      </div>
+      <div class="target-line">
+        <span id="targetApproach">0.0 km/s closing</span>
+      </div>
+      <div class="target-line dim" id="targetEncounter">
+        Coast forecast ready
+      </div>
+      <div class="target-line brake" id="targetBrake">TAB · next contract</div>
+      <div class="mass-line" id="targetMass">MASS 400 · RELAY MOON</div>
+    </aside>
+
+    <div id="notice" class="notice hidden" role="status">
+      <span id="noticeMark">◆</span><span id="noticeText"></span
+      ><button id="dismissNotice" aria-label="Dismiss message">×</button>
+    </div>
+
+    <section id="shipHud" class="ship-hud hud" aria-label="Ship condition">
+      <div class="meter-block fuel">
+        <div class="meter-label">
+          <span>FUEL</span><b id="fuelValue">100 / 100</b>
+        </div>
+        <div class="meter"><i id="fuelFill"></i></div>
+      </div>
+      <div class="meter-block hull">
+        <div class="meter-label">
+          <span>HULL</span><b id="hullValue">100 / 100</b>
+        </div>
+        <div class="meter"><i id="hullFill"></i></div>
+      </div>
+      <div class="engine-block">
+        <span>ENGINE <b id="engineValue">IDLE</b></span>
+        <div class="power-ticks" id="powerTicks"></div>
+        <small id="stabValue">SAS ON · WARP ×1</small>
+      </div>
+      <div class="run-block">
+        <div><span>CREDITS</span><b id="moneyValue">110</b></div>
+        <div><span>SCORE</span><b id="scoreValue">0</b></div>
+        <small id="zoomValue">ZOOM 3.3 · BEST 0</small>
+      </div>
+    </section>
+
+    <div
+      id="touchControls"
+      class="touch-controls"
+      aria-label="Touch flight controls"
+    >
+      <div class="touch-utilities">
+        <button data-action="stabilizer" id="touchStabilizer">SAS</button>
+        <button data-action="warp" data-hold="true">
+          W<br /><small>WARP</small>
+        </button>
+        <button data-action="next">TAB<br /><small>NEXT</small></button>
+        <button data-action="map">T<br /><small>MAP</small></button>
+        <button data-action="systemView" data-hold="true">
+          V<br /><small>SYSTEM</small>
+        </button>
+        <button data-action="station" id="touchStation">
+          ↵<br /><small>PORT</small>
+        </button>
+        <button data-action="target" data-hold="true">
+          R<br /><small>AIM</small>
+        </button>
+        <button data-action="pause">Ⅱ<br /><small>MENU</small></button>
+      </div>
+      <div class="touch-left">
+        <button data-action="prograde" data-hold="true" class="vector-button">
+          ↑<small>PRO</small>
+        </button>
+        <button data-action="left" data-hold="true" class="turn-button">
+          ↶<small>TURN</small>
+        </button>
+        <button data-action="right" data-hold="true" class="turn-button">
+          ↷<small>TURN</small>
+        </button>
+        <button data-action="retrograde" data-hold="true" class="vector-button">
+          ↓<small>RETRO</small>
+        </button>
+      </div>
+      <button data-action="thrust" data-hold="true" class="thrust-button">
+        <span>MAIN</span><b>ENGINE</b><small>HOLD</small>
+      </button>
+    </div>
+
+    <div id="modalOverlay" class="modal-overlay active">
+      <section id="titlePanel" class="panel title-panel">
+        <div class="orbital-mark" aria-hidden="true">
+          <i></i><i></i><b>V</b>
+        </div>
+        <p class="eyebrow">INDEPENDENT FLIGHT NETWORK / 01</p>
+        <h1>ESCAPE<span>—</span>V</h1>
+        <p class="tagline">A small rocket. An endless sky.</p>
+        <div class="title-contract">
+          <span>FIRST CONTRACT</span><b>A SMALL FIRST STEP</b
+          ><small>Haven → Mote · 95 credits</small>
+        </div>
+        <div class="quick-controls">
+          <div><kbd>←</kbd><kbd>→</kbd><span>Turn</span></div>
+          <div><kbd>↑</kbd><kbd>↓</kbd><span>Pro / retro</span></div>
+          <div><kbd class="space-key">SPACE</kbd><span>Main engine</span></div>
+        </div>
+        <p class="title-help">
+          Take off with the engine. Hold ↑ to follow your path, ↓ to brake.<br />Land
+          slowly and upright. Everything you see is physics.
+        </p>
+        <button id="startButton" class="primary-button">
+          LAUNCH A NEW RUN <span>→</span>
+        </button>
+        <div class="title-footer">
+          <span>PERMADEATH · PROCEDURAL UNIVERSE</span
+          ><span id="titleBest">BEST SCORE 0</span>
+        </div>
+      </section>
+
+      <section id="gameoverPanel" class="panel gameover-panel hidden">
+        <p class="eyebrow danger">SIGNAL LOST / RUN COMPLETE</p>
+        <h2>THE SKY GOES ON.</h2>
+        <p id="endReason" class="end-reason">HULL DESTROYED</p>
+        <div class="run-stats">
+          <div><span>MISSION SCORE</span><b id="endScore">0</b></div>
+          <div><span>BEST</span><b id="endBest">0</b></div>
+          <div><span>LANDINGS</span><b id="endLandings">0</b></div>
+          <div><span>SYSTEMS</span><b id="endSystems">1</b></div>
+        </div>
+        <p id="newBest" class="new-best hidden">NEW BEST FLIGHT</p>
+        <button id="newRunButton" class="primary-button">
+          NEW RUN · NEW UNIVERSE <span>→</span>
+        </button>
+        <small class="key-note"
+          >Choose the button to begin again. There is no launch shortcut.</small
+        >
+      </section>
+
+      <section id="pausePanel" class="panel pause-panel hidden">
+        <div class="panel-heading">
+          <div>
+            <p class="eyebrow">FLIGHT SUSPENDED</p>
+            <h2>PAUSED</h2>
+          </div>
+          <button data-close="pause" class="close-button" aria-label="Resume">
+            ×
+          </button>
+        </div>
+        <button id="resumeButton" class="primary-button">
+          RESUME FLIGHT <span>ESC</span>
+        </button>
+        <button id="soundButton" class="secondary-button">
+          SOUND <b>ON</b>
+        </button>
+        <button id="rescueButton" class="secondary-button rescue hidden">
+          EMERGENCY RECOVERY <b>120 CR</b>
+        </button>
+        <div class="control-grid">
+          <div>
+            <span><kbd>←</kbd> <kbd>→</kbd></span
+            ><b>Turn left / right</b>
+          </div>
+          <div>
+            <span><kbd>↑</kbd> <kbd>↓</kbd></span
+            ><b>Point pro / retrograde</b>
+          </div>
+          <div>
+            <span><kbd>SPACE</kbd></span
+            ><b>Main engine · hold</b>
+          </div>
+          <div>
+            <span><kbd>S</kbd></span
+            ><b>Stabilizer on / off</b>
+          </div>
+          <div>
+            <span><kbd>W</kbd></span
+            ><b>Time warp ×8 · hold</b>
+          </div>
+          <div>
+            <span><kbd>−</kbd> <kbd>=</kbd></span
+            ><b>Zoom · wheel / pinch</b>
+          </div>
+          <div>
+            <span><kbd>TAB</kbd></span
+            ><b>Next mission target</b>
+          </div>
+          <div>
+            <span><kbd>T</kbd></span
+            ><b>Targets and map</b>
+          </div>
+          <div>
+            <span><kbd>V</kbd></span
+            ><b>Whole star system · hold</b>
+          </div>
+          <div>
+            <span><kbd>ENTER</kbd></span
+            ><b>Open landed station</b>
+          </div>
+          <div>
+            <span><kbd>R</kbd></span
+            ><b>Face target · optional RCS aim · hold</b>
+          </div>
+          <div><span></span><b>Aim uses thrusters, never teleportation</b></div>
+        </div>
+        <p class="panel-note">
+          STABILIZER stops rotation; it never steers. PRO / RETRO uses your
+          velocity relative to the strongest gravity source. In menus: arrows
+          select, Space confirms.
+        </p>
+        <p class="panel-note dim">
+          Start safe. Land below <span id="pauseLandingLimit">6.2</span> km/s,
+          upright. Cyan paths are star-relative; dashed paths follow local
+          gravity. Every forecast stops at impact.
+        </p>
+      </section>
+
+      <section id="mapPanel" class="panel map-panel hidden">
+        <div class="panel-heading">
+          <div>
+            <p class="eyebrow">NAVIGATION / LIVE POSITIONS</p>
+            <h2>COURSE PLANNER</h2>
+          </div>
+          <button data-close="map" class="close-button" aria-label="Close map">
+            ×
+          </button>
+        </div>
+        <div class="map-toolbar">
+          <div>
+            <button id="localMapButton" class="selected">LOCAL SYSTEM</button
+            ><button id="universeMapButton">KNOWN SPACE</button>
+          </div>
+          <span>ARROWS SELECT · SPACE SETS COURSE</span>
+        </div>
+        <div class="map-layout">
+          <div class="map-stage">
+            <canvas id="mapCanvas" aria-label="Orbital navigation map"></canvas>
+            <div class="map-legend">
+              <span class="you">◆ YOU</span
+              ><span class="contract">◇ CONTRACT</span
+              ><span class="selected">⌖ COURSE</span>
+            </div>
+          </div>
+          <aside class="map-sidebar">
+            <div class="map-tabs">
+              <button id="contractsTab" class="selected">CONTRACTS</button
+              ><button id="placesTab">PLACES</button>
+            </div>
+            <div id="mapList" class="map-list"></div>
+          </aside>
+        </div>
+        <div class="map-selection">
+          <div>
+            <span id="selectionType">SELECTED CONTRACT</span
+            ><b id="selectionTitle">A Small First Step</b
+            ><small id="selectionDetail"></small>
+          </div>
+          <button id="setCourseButton" class="primary-button">
+            SET COURSE <span>→</span>
+          </button>
+        </div>
+      </section>
+
+      <section id="stationPanel" class="panel station-panel hidden">
+        <div class="panel-heading">
+          <div>
+            <p class="eyebrow" id="stationEyebrow">INDEPENDENT PORT / HAVEN</p>
+            <h2 id="stationName">HAVEN SHIPYARD</h2>
+            <p id="stationGreeting" class="station-greeting">
+              “Back in one piece. That’s our favorite kind of customer.” — MARA
+            </p>
+          </div>
+          <button
+            data-close="station"
+            class="close-button"
+            aria-label="Leave station"
+          >
+            ×
+          </button>
+        </div>
+        <div class="station-balance">
+          <span>AVAILABLE</span><b id="stationMoney">110 CR</b
+          ><small>MISSION SCORE NEVER DECREASES</small>
+        </div>
+        <div class="service-grid">
+          <div>
+            <span>FUEL SERVICE</span><b id="stationFuel">100 / 100 kg</b
+            ><small>0.65 cr / kg · all landing sites</small
+            ><button id="buyFuelButton" class="secondary-button">
+              FILL TANK <b>FULL</b>
+            </button>
+          </div>
+          <div>
+            <span>HULL SERVICE</span><b id="stationHull">100 / 100</b
+            ><small>1.25 cr / point · all landing sites</small
+            ><button id="repairButton" class="secondary-button">
+              REPAIR HULL <b>FULL</b>
+            </button>
+          </div>
+        </div>
+        <div class="upgrade-heading">
+          <h3>SHIP SYSTEMS</h3>
+          <span>ARROWS SELECT · SPACE BUY / SELL · 60% RESALE</span>
+        </div>
+        <div id="upgradeGrid" class="upgrade-grid"></div>
+        <p id="stockNotice" class="panel-note hidden">
+          This outpost stocks fuel and repairs only. Larger ports carry ship
+          systems.
+        </p>
+      </section>
+    </div>
+
+    <script type="module" src="js/main.js"></script>
+  </body>
+</html>

@@ -1,0 +1,57 @@
+{
+  "launch": {
+    "fps": 57.058534185932096,
+    "time": 3.3666666666666596,
+    "landed": null,
+    "altitude": 21.206000709295388,
+    "power": 1,
+    "fuel": 99.63784313725517,
+    "hull": 100
+  },
+  "selected": "Red Horizon — Cinder",
+  "flight": {
+    "success": true,
+    "seconds": 18.93333333333354,
+    "landed": "s0-p0m0",
+    "hull": 71.83254558922778,
+    "fuel": 99.07032679738646,
+    "money": 205,
+    "contacts": [
+      {
+        "time": 18.93333333333354,
+        "body": "Mote",
+        "speed": 9.756818155917735
+      }
+    ]
+  },
+  "mobile": {
+    "fps": 54.10190832185716,
+    "time": 0.44999999999999996,
+    "width": 390,
+    "canvas": [
+      975,
+      2110
+    ],
+    "touch": "block",
+    "overflow": false
+  },
+  "errors": [],
+  "screenshots": [
+    "artifacts/desktop-title.png",
+    "artifacts/desktop-landed.png",
+    "artifacts/desktop-takeoff.png",
+    "artifacts/desktop-system.png",
+    "artifacts/desktop-map.png",
+    "artifacts/desktop-pause.png",
+    "artifacts/desktop-first-contract.png",
+    "artifacts/desktop-outpost.png",
+    "artifacts/desktop-station.png",
+    "artifacts/mobile-title.png",
+    "artifacts/mobile-landed.png",
+    "artifacts/mobile-map.png",
+    "artifacts/mobile-station.png",
+    "artifacts/mobile-pause.png",
+    "artifacts/mobile-flight.png"
+  ],
+  "runtimeRequestsAfterLoad": 10
+}

@@ -34,6 +34,7 @@ AI agents built the same 2D space game from [one prompt](prompt.md). Each agent 
 | [Gemini Carbon](games/gemini-carbon--antigravity--high) | Antigravity CLI 1.6.4 | high | [`index.html`](games/gemini-carbon--antigravity--high/index.html) | `./run.sh agy gemini-4-carbon high` |
 | [Claude Fable 5.2](games/claude-fable-5.2--claude-code--max) | Claude Code 2.1.354 | max | [`index.html`](games/claude-fable-5.2--claude-code--max/index.html) | `./run.sh claude claude-fable-5-2 max` |
 | [GPT-6.1 Terra](games/gpt-6.1-terra--codex--max) | Codex CLI 0.179.0 | max | [`index.html`](games/gpt-6.1-terra--codex--max/index.html) | `./run.sh codex gpt-6.1-terra max` |
+| [Kimi K3.1 Pro](games/kimi-3.1-pro--river-pilot--max) | River Pilot 261231-c0f2653b | max | [`index.html`](games/kimi-3.1-pro--river-pilot--max/index.html) | Not in `run.sh`. It needs the River Pilot app and a River account |
 | [Claude Haiku 5.5](games/claude-haiku-5.5--claude-code--max) | Claude Code 2.1.354 | max | [`index.html`](games/claude-haiku-5.5--claude-code--max/index.html) | `./run.sh claude claude-haiku-5-5 max` |
 | [GPT-6 Luna](games/gpt-6-luna--codex--max) | Codex CLI 0.179.0 | max | [`index.html`](games/gpt-6-luna--codex--max/index.html) | `./run.sh codex gpt-6-luna max` |
 | [Claude Opus 5.5](games/claude-opus-5.5--claude-code--xhigh) | Claude Code 2.1.354 | xhigh | [`index.html`](games/claude-opus-5.5--claude-code--xhigh/index.html) | `./run.sh claude claude-opus-5-5 xhigh` |
