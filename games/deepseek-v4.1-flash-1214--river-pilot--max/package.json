@@ -1,0 +1,11 @@
+{
+  "name": "escape-v",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Escape-V — a 2D orbital space roguelike that runs in the browser.",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node tests/run.mjs"
+  }
+}

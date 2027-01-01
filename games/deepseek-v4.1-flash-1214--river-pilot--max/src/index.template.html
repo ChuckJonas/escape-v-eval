@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#060a12">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Escape-V</title>
+<style>
+/*__STYLE__*/
+</style>
+</head>
+<body>
+<div id="app" class="mode-title">
+  <canvas id="view" aria-label="Escape-V flight view"></canvas>
+
+  <!-- ===== HUD ===== -->
+  <div id="hud">
+    <section id="flightCard" class="card" aria-label="Flight information">
+      <div class="fc-head">
+        <span class="lbl">SPEED</span>
+        <span id="hSpeed" class="val">0.00</span><span class="unit">km/s</span>
+        <span id="hRef" class="refTag">REF HAVEN</span>
+      </div>
+      <div class="fc-grid">
+        <div><span class="lbl">ALT</span><span id="hAlt" class="val2">0.0 km</span></div>
+        <div><span class="lbl">NEAR</span><span id="hNear" class="val2">Haven</span></div>
+        <div><span class="lbl">ORBIT</span><span id="hOrbit" class="val2">—</span></div>
+        <div><span class="lbl">MASS</span><span id="hMass" class="val2">—</span></div>
+      </div>
+      <div class="fc-pwr">
+        <span class="lbl">PWR</span>
+        <div class="bar pwr"><i id="hPwrFill"></i></div>
+        <span id="hPwr" class="val2">0%</span>
+      </div>
+      <div class="chips">
+        <span id="hStab" class="chip on">STAB ON</span>
+        <span id="hWarp" class="chip">WARP x3</span>
+        <button id="hZoom" class="chip btnchip" data-act="fit" title="Reset zoom (C)">ZOOM 1.0x</button>
+        <button id="hGyro" class="chip btnchip hidden" data-act="gyro" title="Steady gyro (H)">GYRO</button>
+      </div>
+      <div class="fc-money">
+        <span id="hCredits" class="val2">CR 0</span>
+        <span id="hScore" class="val2">SCORE 0</span>
+      </div>
+    </section>
+
+    <section id="refPanel" class="card" aria-label="Local frame">
+      <div class="rp-head"><span class="lbl">LOCAL FRAME</span><span id="rRef" class="refTag">HAVEN</span></div>
+      <div class="rp-grid">
+        <span><i>REL</i><b id="rSpeed">0.00 km/s</b></span>
+        <span><i>ALT</i><b id="rAlt">0.0 km</b></span>
+        <span><i>V/S</i><b id="rVs">+0.00</b></span>
+        <span><i>ORBIT</i><b id="rOrbit">—</b></span>
+      </div>
+    </section>
+
+    <section id="objectiveCard" class="card" aria-label="Objective">
+      <div class="ob-top">
+        <span id="obKind" class="ob-kind">MAIN</span>
+        <span id="obTitle" class="ob-title">—</span>
+        <span id="obReward" class="ob-reward">+0 cr</span>
+      </div>
+      <div class="ob-bottom">
+        <span id="obMode" class="chip amber">DOCK</span>
+        <span id="obTarget" class="ob-target">→ Helios Relay</span>
+        <span id="obSub" class="ob-sub"></span>
+      </div>
+    </section>
+
+    <div id="utility" role="group" aria-label="Controls">
+      <button class="ubtn" id="uMap" data-act="map"><span>MAP</span><kbd>T</kbd></button>
+      <button class="ubtn" id="uTarget" data-act="target"><span>TARGET</span><kbd>TAB</kbd></button>
+      <button class="ubtn" id="uSys" data-hold="showSystem"><span>SYSTEM</span><kbd>V</kbd></button>
+      <button class="ubtn" id="uMenu" data-act="pause"><span>MENU</span><kbd>ESC</kbd></button>
+    </div>
+
+    <div id="insetLegend" class="hidden"></div>
+
+    <section id="condition" aria-label="Ship condition">
+      <div class="cond-item">
+        <span class="lbl">HULL</span>
+        <div class="bar hull"><i id="cHullFill"></i></div>
+        <span id="cHull" class="val2">100</span>
+      </div>
+      <div class="cond-item">
+        <span class="lbl">FUEL</span>
+        <div class="bar fuel"><i id="cFuelFill"></i></div>
+        <span id="cFuel" class="val2">100</span>
+      </div>
+      <div id="cHazards" class="cond-haz">
+        <span id="cHeat" class="haz hidden">HEAT</span>
+        <span id="cRad" class="haz hidden">RAD</span>
+      </div>
+      <div id="cPrompt" class="cond-prompt hidden">ENTER · OPEN STATION</div>
+      <div id="cHint" class="cond-hint"></div>
+    </section>
+
+    <div id="landedPrompt" class="hidden">
+      <button id="landedBtn" data-act="station"><kbd>ENTER</kbd> OPEN STATION</button>
+    </div>
+
+    <div id="messages" aria-live="polite">
+      <div id="toasts"></div>
+      <div id="tugBox" class="hidden">
+        <span id="tugText">OUT OF FUEL · CALL A TUG (−35% CREDITS)</span>
+        <button id="tugBtn" data-act="tug"><kbd>R</kbd> CALL TUG</button>
+      </div>
+      <div id="dialogue" class="hidden">
+        <div class="dlg-avatar">VEE</div>
+        <div class="dlg-body">
+          <div id="dlgSpeaker" class="dlg-speaker">R.V. KESTREL · NAV AI</div>
+          <div id="dlgText" class="dlg-text"></div>
+        </div>
+        <button id="dlgSkip" class="dlg-skip" data-act="skip">SKIP <kbd>X</kbd></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== Touch controls ===== -->
+  <div id="touch" aria-label="Touch flight controls">
+    <div class="tLeft">
+      <div class="tRow">
+        <button class="tbtn tSmall" data-hold="prograde">PRO <i>▲</i></button>
+        <button class="tbtn tSmall" data-hold="retrograde">RETRO <i>▼</i></button>
+      </div>
+      <div class="tRow">
+        <button class="tbtn tTurn" data-hold="turnLeft" aria-label="Turn left">◀</button>
+        <button class="tbtn tTurn" data-hold="turnRight" aria-label="Turn right">▶</button>
+      </div>
+    </div>
+    <div class="tRight">
+      <div class="tCol">
+        <button class="tbtn tStation" id="tStation" data-tap="station">STATION</button>
+        <div class="tRow tight">
+          <button class="tbtn tMid" data-hold="warp">WARP <small>hold</small></button>
+          <button class="tbtn tMid" id="tStab" data-tap="stab">STAB</button>
+        </div>
+      </div>
+      <button class="tbtn tEngine" data-hold="engine">ENGINE</button>
+    </div>
+  </div>
+
+  <!-- ===== Overlays ===== -->
+  <div id="overlays">
+    <section id="title" class="overlay">
+      <div class="titlePanel">
+        <div class="titleKicker">R.V. KESTREL · FLIGHT LOG 001</div>
+        <h1 class="logo">ESCAPE<span>-</span><b>V</b></h1>
+        <div class="titleSub">A small rocket, a large sky, and a navigation AI with opinions.</div>
+        <p class="titleBlurb">The Kestrel is fuelled on Haven. The universe runs on orbital mechanics: planets and moons keep moving, gravity bends every path, and the next system is always one jump farther out. Land, trade, upgrade, and see how far the little ship goes.</p>
+        <div class="titleActions">
+          <button id="btnBegin" class="btn primary big">BEGIN FLIGHT</button>
+        </div>
+        <div class="titleBest">BEST SCORE <span id="titleBest">0</span></div>
+        <div class="titleKeys">
+          <span><kbd>←</kbd><kbd>→</kbd> turn</span>
+          <span><kbd>↑</kbd><kbd>↓</kbd> prograde / retrograde</span>
+          <span><kbd>Space</kbd> engine</span>
+          <span><kbd>S</kbd> stabilizer</span>
+          <span><kbd>W</kbd> time warp</span>
+          <span><kbd>Tab</kbd> target</span>
+          <span><kbd>T</kbd> map</span>
+          <span><kbd>V</kbd> system</span>
+          <span><kbd>Enter</kbd> station</span>
+          <span><kbd>Esc</kbd> menu</span>
+        </div>
+      </div>
+    </section>
+
+    <section id="pause" class="overlay hidden">
+      <div class="panel pausePanel">
+        <header class="panelHead">
+          <div>
+            <div class="kicker">FLIGHT PAUSED</div>
+            <h2>Menu</h2>
+          </div>
+          <button class="btn small" data-act="pause">RESUME <kbd>Esc</kbd></button>
+        </header>
+        <div class="pauseBody">
+          <div class="pauseCol">
+            <h3>Settings</h3>
+            <div class="settingRow">
+              <span>Sound</span>
+              <button id="btnSound" class="btn toggle" data-act="toggleSound">ON</button>
+            </div>
+            <div class="settingRow">
+              <span>Dialogue &amp; story</span>
+              <button id="btnDialogue" class="btn toggle" data-act="toggleDialogue">ON</button>
+            </div>
+            <p class="hint">The full game can be played with dialogue off and skipped at any time with <kbd>X</kbd> or the SKIP button.</p>
+            <div class="pauseRun">
+              <button class="btn" data-act="toggleHelp">CONTROLS HELP</button>
+              <button class="btn danger" data-act="restart">ABANDON &amp; NEW RUN</button>
+            </div>
+          </div>
+          <div class="pauseCol">
+            <h3>Controls</h3>
+            <div id="helpTable" class="helpTable"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="map" class="overlay hidden">
+      <div class="panel mapPanel">
+        <header class="panelHead">
+          <div>
+            <div class="kicker" id="mapKicker">SYSTEM 1 · THE CRADLE</div>
+            <h2>Targets &amp; Chart</h2>
+          </div>
+          <button class="btn small" data-act="closeOverlay">CLOSE <kbd>T</kbd></button>
+        </header>
+        <div class="mapBody">
+          <div class="mapChartWrap">
+            <canvas id="mapCanvas"></canvas>
+            <div class="mapLegend">
+              <span><i class="lg ship"></i> Kestrel</span>
+              <span><i class="lg tgt"></i> Target</span>
+              <span><i class="lg main"></i> Main job</span>
+              <span><i class="lg side"></i> Side job</span>
+            </div>
+          </div>
+          <div class="mapSide">
+            <div id="mapInfo" class="mapInfo"></div>
+            <div id="mapList" class="mapList"></div>
+            <div class="mapFoot">
+              <button id="mapSetBtn" class="btn primary" data-act="setTarget">SET TARGET</button>
+              <button id="mapMainBtn" class="btn" data-act="followMain">MAIN JOB</button>
+              <button class="btn" data-act="closeOverlay">BACK</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="station" class="overlay hidden">
+      <div class="panel stationPanel">
+        <header class="panelHead">
+          <div>
+            <div class="kicker" id="stKicker">DOCKED</div>
+            <h2 id="stName">Station</h2>
+            <div id="stSub" class="sub"></div>
+          </div>
+          <button class="btn small" data-act="closeOverlay">CLOSE <kbd>Enter</kbd></button>
+        </header>
+        <div id="stContent" class="stationBody"></div>
+      </div>
+    </section>
+
+    <section id="end" class="overlay hidden">
+      <div class="panel endPanel">
+        <div class="kicker">SIGNAL LOST</div>
+        <h2 id="endTitle">Kestrel Lost</h2>
+        <div id="endCause" class="endCause"></div>
+        <div class="endScore">
+          <div class="endScoreMain"><span>SCORE</span><b id="endScore">0</b></div>
+          <div id="endBest" class="endBest">BEST 0</div>
+        </div>
+        <div id="endStats" class="endStats"></div>
+        <div class="titleActions">
+          <button id="btnNewRun" class="btn primary big">NEW RUN</button>
+        </div>
+        <div class="endHint">New sky. New seed. Same little rocket.</div>
+      </div>
+    </section>
+
+    <div id="jumpFlash" class="hidden"><div class="jfText">JUMP</div></div>
+  </div>
+</div>
+<script>
+/*__APP__*/
+</script>
+</body>
+</html>
